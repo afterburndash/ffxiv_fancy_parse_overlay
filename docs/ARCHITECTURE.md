@@ -1,0 +1,421 @@
+# Architecture
+
+For the current handoff state, commands, and change recipes, see
+[AGENTS.md](../AGENTS.md).
+
+## Goals
+
+1. **Correctness before decoration.** Every number shown must come from a source
+   value or a documented derivation. Missing values must stay missing.
+2. **One integration boundary.** OverlayPlugin's global API and ACT payload quirks
+   are isolated from React, the store, and the simulation.
+3. **Source independence.** Live ACT and simulation implement the same
+   `CombatSource` interface, so UI and orchestration code do not branch on source.
+4. **Future backend readiness.** Normalized domain models are serializable and
+   backend-agnostic. No Node/Fastify/SQLite code exists yet by design.
+5. **Overlay-sized resilience.** Bounded buffers, validated payloads, tolerant
+   startup, and explicit connection health instead of crashes when ACT is absent.
+
+## Non-goals for this milestone
+
+- Persistent fight history, report pages, sharing, or user accounts.
+- Full FFXIV log decoding or damage attribution from action-effect data.
+- Rotation suggestions, game automation, injection, or input simulation.
+- A configuration surface for every ACT/OverlayPlugin option.
+
+## Layering
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ React presentation                                               │
+│ index.html dashboard: header, party, focus, stats, trend,        │
+│   simulation dock, settings, diagnostics                         │
+│ overlay.html compact: header, DPS rows, footer, overlay settings │
+└──────────────────────────────┬───────────────────────────────────┘
+                               │ props / Zustand selectors
+┌──────────────────────────────▼───────────────────────────────────┐
+│ View-model derivation (pure)                                     │
+│ core/combat/partyViewModel · encounterSummary · core/events      │
+└──────────────────────────────┬───────────────────────────────────┘
+                               │ normalized models
+┌──────────────────────────────▼───────────────────────────────────┐
+│ State + orchestration                                            │
+│ store/combatStore · store/settingsStore                          │
+│ services/CombatSessionController · sourceResolution              │
+└──────────────────────────────┬───────────────────────────────────┘
+                               │ DomainEvent stream
+┌──────────────────────────────▼───────────────────────────────────┐
+│ Source boundary: CombatSource                                    │
+├───────────────────────────────┬──────────────────────────────────┤
+│ Live                          │ Simulation                       │
+│ integrations/overlayplugin    │ mocks/simulation                 │
+│ · common.js loader            │ · deterministic engine           │
+│ · Zod schemas                 │ · fixtures                       │
+│ · normalization               │ · synthetic log lines            │
+│ · heartbeat + status          │ · controls                       │
+└───────────────────────────────┴──────────────────────────────────┘
+```
+
+## Surfaces
+
+The app has two independent HTML entry points built from one source tree:
+
+| Entry | Module | Purpose |
+| --- | --- | --- |
+| `index.html` | `src/main.tsx` → `App` | Detailed dashboard for a second monitor. |
+| `overlay.html` | `src/overlay/main.tsx` → `OverlayApp` | Compact transparent overlay for the game window. |
+
+Each surface is a separate browser/CEF document with its own
+`CombatSessionController` instance, so either can connect to ACT on its own. They
+share every layer below the presentation:
+
+- the same live and simulation `CombatSource` implementations,
+- the same normalization and bounded stores,
+- the same pure view-model calculations,
+- the same persisted settings key when running on the same origin.
+
+The compact surface uses its own plain-CSS stylesheet in
+`src/overlay/overlay.css`, deliberately avoiding cascade layers and
+`color-mix()`. OverlayPlugin ships CEF/Chromium 95, which discards Tailwind 4's
+modern CSS; the dashboard remains on Tailwind for modern browsers. The compact
+panel fills the resizable overlay window and switches the document background to
+transparent when OverlayPlugin is detected or `?overlay=1` is present. Its stat
+table uses a fixed-track grid with only the job and name columns left-anchored;
+all numeric columns are right-anchored so resizing widens the name column without
+shifting the metrics. Row density (`compact`, `standard`, `roomy`) is a separate
+preference from text size, so operators can fit eight players vertically without
+reducing legibility. Three independent opacity preferences control the panel
+surface (`--ol-bg-opacity`), job-colored bars (a `barOpacity` prop multiplied into
+each gradient), and extra header/footer shading (`--ol-chrome-opacity`). Numeric
+values stay opaque and use a dark text shadow so they remain legible over bright
+job-color bars. The dashboard link uses a CEF-safe clipboard helper that tries
+`document.execCommand('copy')` before the Clipboard API and selects the URL for
+manual Ctrl+C if both fail. The browser preview renders the panel as a wide table
+card. Outside that environment it adds a preview backdrop and setup hint instead
+of rendering invisibly.
+
+Display settings written by one same-origin window are rehydrated in the other by
+`useSettingsSync`, which listens for `storage` events and calls the Zustand
+persist `rehydrate()`. OverlayPlugin CEF windows are separate storage origins,
+so they keep independent display settings by design.
+
+## Directory map
+
+```text
+src/
+  components/          Reusable presentation primitives and job badge
+  config/              App-wide limits and constants
+  core/
+    combat/            ACT parsers, party/encounter calculations, pull history
+    events/            Bounded buffer, LogLine parser
+    models/            Framework-free domain types and job metadata
+  features/
+    compact/           Compact header, party rows, footer, overlay settings
+    diagnostics/       Diagnostics sheet
+    overlay/           Dashboard header, roster, focus, totals, trend, dock
+    settings/          Dashboard settings sheet and cross-window sync
+  integrations/
+    overlayplugin/     The only place that knows OverlayPlugin exists
+  lib/                 Formatting, colors, clipboard, ids, helpers, lazy ECharts
+  mocks/
+    fixtures/          Synthetic encounter definitions
+    simulation/        Simulation engine and CombatSource implementation
+  overlay/             Compact overlay entry point, page composition, plain CSS
+  services/            Session controller and source resolution
+  store/               Zustand combat and persisted settings stores
+tests/
+  components/          Testing Library component tests
+  core/                Parsers, buffers, view models
+  e2e/                 Playwright dashboard and compact overlay tests
+  integrations/        Normalization and adapter tests
+  lib/                 Page-link parameter preservation
+  services/            Source-resolution tests
+  simulation/          Determinism and control tests
+  store/               Buffer bounds and state transitions
+```
+
+## Runtime flow
+
+1. `index.html` mounts `App`; `overlay.html` mounts `OverlayApp`.
+2. Each surface calls `sessionController.start()` once in an effect.
+3. The controller asks `resolveSourceMode` for a source:
+   - `?mode=live|simulation` wins.
+   - Otherwise an explicit saved preference wins.
+   - Otherwise OverlayPlugin detection decides.
+   - Otherwise simulation is used.
+4. The controller activates a source and subscribes to its `DomainEvent` stream.
+5. Every event is applied to `combatStore`.
+6. `useOverlayViewModel` resolves whether to show live or last-completed stats,
+   then derives `EncounterViewModel` and `PartyViewModel` with pure functions and
+   memoizes them.
+7. Each surface renders only from computed props and its own presentation
+   preferences.
+
+StrictMode can mount, unmount, and remount the shell in development. The
+controller is a module singleton and uses a generation counter so events from a
+torn-down source cannot mutate the new session.
+
+## Source contract
+
+```ts
+interface CombatSource {
+  readonly kind: 'live' | 'simulation';
+  readonly simulationControls?: SimulationControls;
+  start(): Promise<void>;
+  stop(): void;
+  subscribe(listener: (event: DomainEvent) => void): () => void;
+}
+```
+
+`DomainEvent` variants:
+
+- `snapshot` — normalized CombatData state.
+- `party` — authoritative party roster.
+- `zone` — zone change.
+- `primary-player` — local character identity.
+- `log-line` — normalized diagnostic combat event.
+- `connection` — transport/status health.
+- `simulation` — phase, elapsed time, speed, and next pull.
+- `warning` — validation or processing failure.
+
+## Live adapter behavior
+
+`OverlayPluginAdapter`:
+
+1. Detects transport via `?OVERLAY_WS=` or `window.OverlayPluginApi`.
+2. Reports `unavailable` if neither exists, without throwing.
+3. Loads the official `common.min.js` if the API is not already on `window`.
+   The loader is idempotent, times out, removes failed script tags, and can be
+   redirected with `VITE_OVERLAYPLUGIN_COMMON_URL`.
+4. Registers five listeners: `CombatData`, `LogLine`, `ChangeZone`,
+   `ChangePrimaryPlayer`, `PartyChanged`.
+5. Calls `startOverlayEvents()`.
+6. Validates every payload with Zod. Invalid payloads become `warning` events and
+   never crash the stream.
+7. Normalizes valid payloads into domain events.
+8. Runs a `getVersion` heartbeat every 10 seconds with a 4-second timeout. Two
+   consecutive failures mark the source `stale`; four mark it `disconnected`.
+   A recent event stream suppresses heartbeat downgrades because an unsupported
+   heartbeat handler is less reliable than actual data.
+9. Removes every listener and timer on `stop()`.
+
+`common.js` reconnects WebSockets internally and exposes no disconnect callback,
+which is why health is inferred from events plus heartbeat rather than socket
+state.
+
+## Encounter identity
+
+ACT CombatData is a latest-state snapshot, not a delta. A new encounter is
+inferred in the live adapter when any of these is true:
+
+- the encounter title changed,
+- `isActive` changed from `false` to `true`,
+- the reported duration dropped by more than one second.
+
+The generated ID (`live-N`) remains stable for the encounter's lifetime. The
+simulation uses `fixtureId#runNumber` and is explicit rather than inferred.
+
+If the overlay opens mid-fight, the first CombatData snapshot already contains
+ACT's current totals; no replay is required for the roster. Historical log lines
+before the overlay loaded are unavailable.
+
+## Calculations
+
+All calculations live in `core/combat` and are covered by tests.
+
+### Party merge
+
+`buildPartyViewModel`:
+
+1. Indexes combatants by case-insensitive name.
+2. Uses `PartyChanged` as the authoritative roster when present, excluding
+   `inParty === false`; this prevents pets and summons from appearing as members.
+3. Recovers job-bearing combatants that are missing from a stale roster when the
+   roster has at least two members. This prevents ACT from silently dropping a
+   player while still excluding jobless pets and summons.
+4. Always includes the local player if identity is known.
+5. Falls back to combatant names when no roster exists.
+6. Maps ACT's local-player `YOU` combatant entry onto the primary-player row.
+7. Merges job data: combat snapshot job first, roster job second.
+8. Prefers source DPS/HPS; derives a rate from damage/healing and duration only
+   when both are available.
+9. Carries critical-hit, direct-hit, critical-direct-hit, and max-hit fields used
+   by the compact stat table.
+10. Derives damage/healing share only when the source omits it and totals exist.
+11. Computes bar width relative to the top damage dealer.
+12. Sorts by damage, then DPS, then name. Rows without damage sort last.
+13. Resolves the local-player view from the same merged row.
+14. Uses the shared FFLogs job color to tint each row's relative-damage bar;
+    unknown jobs fall back to the active theme accent. Bar alpha is computed with
+    `hexToRgba` for compatibility with OverlayPlugin's CEF 95.
+
+### Encounter summary
+
+`buildEncounterSummary`:
+
+- Uses reported totals, or sums combatants only if every combatant has a value.
+- Derives raid DPS/HPS from totals and duration only when both exist.
+- Uses reported deaths, or sums combatant deaths only if all are present.
+- Never substitutes zero for missing data.
+
+### DPS history
+
+`buildDpsPoint` requires a positive duration and at least one available metric.
+It captures raid DPS and, when the local player is identified, personal DPS from
+that combatant's encounter DPS (or damage divided by duration). It also stores
+cumulative raid and personal damage, which power the rolling-chart mode. Missing
+metrics remain `undefined`.
+
+The chart supports two calculations:
+
+- **Total** — the reported cumulative encounter DPS at each snapshot.
+- **Current** — damage delta over a trailing five-second window, divided by the
+  actual elapsed time in that window. Points before a full window exists are
+  rendered as gaps. The same calculation is applied to every prior-pull line.
+
+Each point also retains a compact `members` array with each job-bearing
+combatant's name, job, DPS, and cumulative damage. When the Raid metric is active,
+the card exposes a **Combined / Members** scope control. Members renders one
+job-colored line per member for the displayed pull using the same Total or Current
+calculation; prior pulls are hidden in that view to avoid dozens of overlapping
+lines. The member union is collected across points so a member who leaves keeps
+their earlier line. Jobless pets and summons are excluded.
+
+The store only appends strictly increasing elapsed timestamps, resets the current
+series on encounter change, and caps it at 600 points. The chart renders an empty
+state until at least two real points exist for the selected metric and mode.
+
+When ACT has already reset the live series between pulls, `buildTrendDisplay`
+substitutes the latest archived pull's points. This keeps the chart reviewable
+after an encounter ends; the card labels it as the latest pull.
+
+### Pull comparison history
+
+On combat end or an encounter-ID change, the current series is archived into
+`pastPulls`:
+
+- at least two usable points and three seconds are required,
+- entries are deduplicated by encounter ID,
+- at most 40 pulls are retained in memory,
+- the newest ten matching pulls are drawn beneath the active pull, with opacity
+  decreasing for older entries,
+- pulls are matched by case-insensitive encounter title, so different bosses or
+  encounters do not mix,
+- the active encounter is always excluded from the grey comparison lines.
+
+Personal and raid DPS are both stored per point, so switching the chart metric
+does not require re-fetching data. The chart option is a pure function of the
+active points, matching prior pulls, metric, and theme colors. Previous series
+use grey with opacity increasing by recency; the active series alone uses the
+theme accent and area fill.
+
+History is deliberately in-memory for this milestone. It survives source
+reconnects in the same tab, is cleared when changing data sources or simulation
+scenarios, and is not persisted or shared between windows.
+
+### Completed pull display
+
+ACT can clear an encounter and reduce `PartyChanged` to the local player as soon
+as combat ends. Blanking the overlay there makes between-pull review impossible,
+so the store keeps a single `lastCompletedPull` archive containing the final
+snapshot and the party roster active at completion.
+
+`selectPullDisplay` chooses the archive while the live snapshot is not active and
+switches back to live data on the first active snapshot of the next pull. The
+archive prefers the fuller of the final two snapshots, so a one-player or empty
+post-combat payload cannot overwrite the real party result. This is independent
+of the chart archive in `pastPulls`; the chart can still fall back to its latest
+series while the stat table shows the same completed pull.
+
+## State
+
+### `combatStore`
+
+Ephemeral, non-persisted state:
+
+- latest snapshot, roster, primary player, zone,
+- connection and simulation state,
+- bounded log events (300), warnings (50), DPS history (600),
+- retained completed pulls (40; newest ten used for comparison),
+- the final completed-pull snapshot and roster shown between pulls,
+- counters for diagnostics.
+
+The raw payload is retained only on the latest snapshot.
+
+### `settingsStore`
+
+Persisted to `localStorage` under `ffxiv-combat-companion:settings`:
+
+- theme (`abyss`, `nebula`, `frost`),
+- dashboard layout (`compact`, `expanded`),
+- source preference (`auto`, `live`, `simulation`),
+- dashboard statistic toggles and compact overlay toggles
+  (`overlayShowShare`, `overlayShowBars`, `overlayShowFooter`),
+- compact overlay typeface (`overlayFont`), text-size scale
+  (`overlayTextSize`), and row density (`overlayDensity`),
+- compact overlay opacity percentages (`overlayBackgroundOpacity`,
+  `overlayBarOpacity`, `overlayChromeOpacity`),
+- simulation scenario and speed.
+
+A small inline script in both HTML files applies the saved theme, overlay font,
+text size, and row density before React mounts to avoid a palette or layout flash.
+Same-origin dashboard/overlay windows rehydrate on `storage` events through
+`useSettingsSync`.
+
+## Error handling
+
+- Zod failures and normalization failures emit warnings and preserve the raw
+  payload in diagnostics. They do not stop the stream.
+- `common.js` load failures report `unavailable` with an actionable message.
+- Listener and source cleanup failures are logged, not silently swallowed.
+- Unexpected errors inside domain listeners are caught per listener so one
+  consumer cannot break others.
+- The UI renders explicit empty states for loading, waiting, unavailable, stale,
+  disconnected, and simulation modes.
+
+## Extensibility
+
+- **Backend:** implement `CombatSource` over a WebSocket and swap it in
+  `CombatSessionController`; the store and UI remain unchanged. Persist the
+  normalized models as-is.
+- **New OverlayPlugin events:** add a Zod schema, raw type, normalization
+  function, domain event variant, store handling, and tests. Keep registration in
+  `OVERLAY_EVENT_NAMES`.
+- **New log line types:** extend `parseKnownLine` and add fixture-based tests.
+  Never decode ambiguous fields without a source-of-truth layout.
+- **New metrics:** add a pure calculation in `core/combat`, test it, then expose
+  it through the view model. Components must not compute.
+- **New themes:** add CSS variable values under a new `data-theme` and a
+  `ThemeId` entry. No component changes should be necessary.
+- **New surfaces:** add an HTML entry to `build.rolldownOptions.input`, mount the
+  shared stores/controller in its entry module, and compose existing view-model
+  hooks. Keep OverlayPlugin access out of the new components.
+- **Persistent pull comparison:** promote `pastPulls` into a dedicated persisted
+  store or backend endpoint. The chart only needs the `PullHistoryEntry[]` shape,
+  so rendering and selection code can remain unchanged.
+
+## Testing strategy
+
+- **Unit:** parsers, bounded buffer, state transitions, source resolution, pull
+  archiving/selection, and pure chart-option construction.
+- **Integration:** Zod normalization against representative ACT payloads;
+  adapter behavior with a mocked OverlayPlugin API, including malformed events,
+  heartbeat degradation, and cleanup.
+- **Simulation:** determinism across runs and speeds, pause/resume, scripted
+  death, completion phase, and source labelling.
+- **Component:** dashboard roster rendering, placeholder policy, optional
+  columns, header states, local-player focus; compact panel rows, footer,
+  simulation controls, and column hiding.
+- **End-to-end:** Playwright tests for dashboard rendering, runtime duration
+  progression, settings/theme changes, diagnostics, compact overlay size and
+  transparency, overlay column settings, font/text-size/density controls,
+  independent opacity changes, CEF-style dashboard URL copying, cross-window
+  theme sync, and pull-comparison history on the dashboard chart.
+
+## Security and privacy
+
+- No game client interaction; only the public OverlayPlugin event stream.
+- No network uploads. Raw payloads and diagnostics stay in memory.
+- `common.min.js` is the only third-party runtime script and is loaded from an
+  official URL by default. It can be vendored for offline overlays.
+- Persisted settings contain display preferences only.

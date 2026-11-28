@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="abyss">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#070b10" />
+    <meta
+      name="description"
+      content="FFXIV Combat Companion — a modern combat overlay and fight-analysis companion for ACT and OverlayPlugin."
+    />
+    <script>
+      // Apply the saved theme before React mounts to avoid a palette flash.
+      (function () {
+        try {
+          var raw = localStorage.getItem('ffxiv-combat-companion:settings');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          var theme = parsed && parsed.state && parsed.state.theme;
+          if (theme === 'abyss' || theme === 'nebula' || theme === 'frost') {
+            document.documentElement.dataset.theme = theme;
+          }
+        } catch (error) {
+          console.warn('Could not read saved display settings.', error);
+        }
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>FFXIV Combat Companion</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      FFXIV Combat Companion requires JavaScript. Enable it in your overlay
+      browser to use the combat overlay.
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

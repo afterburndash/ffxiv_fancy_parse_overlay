@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  DEFAULT_SETTINGS,
+  useSettingsStore,
+} from '@/store/settingsStore';
+
+describe('settingsStore overlay preferences', () => {
+  beforeEach(() => {
+    useSettingsStore.setState(DEFAULT_SETTINGS);
+  });
+
+  it('defaults to a narrow overlay with share and bars', () => {
+    const state = useSettingsStore.getState();
+
+    expect(state.overlayShowShare).toBe(true);
+    expect(state.overlayShowBars).toBe(true);
+    expect(state.overlayShowFooter).toBe(true);
+    expect(state.overlayFont).toBe('segoe');
+    expect(state.overlayTextSize).toBe('large');
+    expect(state.overlayDensity).toBe('compact');
+    expect(state.overlayBackgroundOpacity).toBe(92);
+    expect(state.overlayBarOpacity).toBe(100);
+    expect(state.overlayChromeOpacity).toBe(20);
+  });
+
+  it('stores compact overlay typeface and text size', () => {
+    const store = useSettingsStore.getState();
+
+    store.setOverlayFont('consolas');
+    store.setOverlayTextSize('xlarge');
+
+    const state = useSettingsStore.getState();
+    expect(state.overlayFont).toBe('consolas');
+    expect(state.overlayTextSize).toBe('xlarge');
+  });
+
+  it('stores overlay row density independently of text size', () => {
+    const store = useSettingsStore.getState();
+
+    store.setOverlayDensity('roomy');
+
+    const state = useSettingsStore.getState();
+    expect(state.overlayDensity).toBe('roomy');
+    expect(state.overlayTextSize).toBe('large');
+  });
+
+  it('stores and clamps overlay opacity percentages', () => {
+    const store = useSettingsStore.getState();
+
+    store.setOverlayOpacity('overlayBackgroundOpacity', 60);
+    store.setOverlayOpacity('overlayBarOpacity', 45);
+    store.setOverlayOpacity('overlayChromeOpacity', 140);
+    store.setOverlayOpacity('overlayBarOpacity', -20);
+
+    const state = useSettingsStore.getState();
+    expect(state.overlayBackgroundOpacity).toBe(60);
+    expect(state.overlayBarOpacity).toBe(0);
+    expect(state.overlayChromeOpacity).toBe(100);
+  });
+
+  it('toggles compact overlay columns independently from the dashboard', () => {
+    const store = useSettingsStore.getState();
+
+    store.toggleSetting('overlayShowShare');
+    store.toggleSetting('overlayShowBars');
+    store.toggleSetting('overlayShowFooter');
+
+    const state = useSettingsStore.getState();
+    expect(state.overlayShowShare).toBe(false);
+    expect(state.overlayShowBars).toBe(false);
+    expect(state.overlayShowFooter).toBe(false);
+
+    // Dashboard defaults are untouched.
+    expect(state.showHps).toBe(DEFAULT_SETTINGS.showHps);
+    expect(state.showDamagePercent).toBe(DEFAULT_SETTINGS.showDamagePercent);
+    expect(state.showDamageBars).toBe(DEFAULT_SETTINGS.showDamageBars);
+  });
+});

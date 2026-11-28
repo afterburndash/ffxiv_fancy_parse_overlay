@@ -1,0 +1,18 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import OverlayApp from './OverlayApp';
+import '../overlay/overlay.css';
+
+const rootElement = document.getElementById('root');
+
+if (!rootElement) {
+  throw new Error(
+    'Compact overlay root element #root was not found. Check overlay.html.',
+  );
+}
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <OverlayApp />
+  </StrictMode>,
+);

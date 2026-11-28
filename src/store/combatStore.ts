@@ -1,0 +1,415 @@
+import { create } from 'zustand';
+import {
+  DPS_HISTORY_LIMIT,
+  LOG_BUFFER_LIMIT,
+  PULL_HISTORY_LIMIT,
+  WARNING_LIMIT,
+} from '@/config/app';
+import { appendBounded } from '@/core/events/boundedBuffer';
+import { buildDpsPoint } from '@/core/combat/encounterSummary';
+import type {
+  CompletedPull,
+  ConnectionState,
+  DataSource,
+  DpsPoint,
+  EncounterSnapshot,
+  EventCounters,
+  PartyMember,
+  PrimaryPlayer,
+  ProtocolWarning,
+  PullHistoryEntry,
+  SimulationState,
+  ZoneInfo,
+} from '@/core/models/combat';
+import type { CombatEvent, DomainEvent } from '@/core/models/events';
+
+const EMPTY_CONNECTION: ConnectionState = {
+  status: 'idle',
+  transport: 'unknown',
+  receivedEvents: 0,
+};
+
+const EMPTY_COUNTERS: EventCounters = {
+  snapshots: 0,
+  logLines: 0,
+  partyChanges: 0,
+  zoneChanges: 0,
+  playerChanges: 0,
+  warnings: 0,
+};
+
+export interface ResetSessionOptions {
+  /** Keep completed pull comparison history when reconnecting a source. */
+  preserveHistory?: boolean;
+}
+
+export interface CombatStoreState {
+  source: DataSource | null;
+  snapshot: EncounterSnapshot | null;
+  party: readonly PartyMember[];
+  primaryPlayer: PrimaryPlayer | null;
+  zone: ZoneInfo | null;
+  connection: ConnectionState;
+  simulation: SimulationState | null;
+  logEvents: readonly CombatEvent[];
+  warnings: readonly ProtocolWarning[];
+  dpsHistory: readonly DpsPoint[];
+  pastPulls: readonly PullHistoryEntry[];
+  /** Final party/stat snapshot retained between pulls. */
+  lastCompletedPull: CompletedPull | null;
+  /** Completed pull the user explicitly cleared; prevents immediate re-archiving. */
+  clearedEncounterId?: string;
+  counters: EventCounters;
+  lastSnapshotAt?: number;
+
+  setSource(source: DataSource | null): void;
+  applyEvent(event: DomainEvent): void;
+  clearWarnings(): void;
+  clearPullHistory(): void;
+  resetSession(options?: ResetSessionOptions): void;
+}
+
+function initialState(): Pick<
+  CombatStoreState,
+  | 'source'
+  | 'snapshot'
+  | 'party'
+  | 'primaryPlayer'
+  | 'zone'
+  | 'connection'
+  | 'simulation'
+  | 'logEvents'
+  | 'warnings'
+  | 'dpsHistory'
+  | 'pastPulls'
+  | 'lastCompletedPull'
+  | 'clearedEncounterId'
+  | 'counters'
+  | 'lastSnapshotAt'
+> {
+  return {
+    source: null,
+    snapshot: null,
+    party: [],
+    primaryPlayer: null,
+    zone: null,
+    connection: EMPTY_CONNECTION,
+    simulation: null,
+    logEvents: [],
+    warnings: [],
+    dpsHistory: [],
+    pastPulls: [],
+    lastCompletedPull: null,
+    clearedEncounterId: undefined,
+    counters: EMPTY_COUNTERS,
+    lastSnapshotAt: undefined,
+  };
+}
+
+/**
+ * Turn the current chart series into a retained pull. Very short pulls and
+ * pulls without at least two data points are ignored so the comparison chart
+ * does not fill with noise.
+ */
+function createPullHistoryEntry(
+  snapshot: EncounterSnapshot,
+  points: readonly DpsPoint[],
+): PullHistoryEntry | undefined {
+  const usable = points.filter(
+    (point) => point.raidDps !== undefined || point.personalDps !== undefined,
+  );
+  const lastPoint = usable.at(-1);
+
+  if (usable.length < 2 || !lastPoint) return undefined;
+
+  const durationMs = Math.max(
+    lastPoint.elapsedMs,
+    snapshot.durationMs ?? 0,
+  );
+  if (durationMs < 3_000) return undefined;
+
+  return {
+    encounterId: snapshot.encounterId,
+    title: snapshot.title,
+    zoneName: snapshot.zoneName,
+    durationMs,
+    completedAt: snapshot.receivedAt,
+    points: usable,
+  };
+}
+
+function appendPullHistory(
+  entries: readonly PullHistoryEntry[],
+  entry: PullHistoryEntry,
+): PullHistoryEntry[] {
+  // A pull can be archived once when ACT reports combat ended and again when a
+  // new encounter ID appears. Replace rather than duplicate it.
+  const withoutDuplicate = entries.filter(
+    (candidate) => candidate.encounterId !== entry.encounterId,
+  );
+
+  return [...withoutDuplicate, entry].slice(-PULL_HISTORY_LIMIT);
+}
+
+/**
+ * Build the final display snapshot for a completed pull.
+ *
+ * ACT sometimes sends a last `CombatData` with only the local player, or an
+ * empty encounter after the fight. In that case the previous active snapshot
+ * still contains the full party statistics and is the better archive.
+ */
+function createCompletedPull(
+  previous: EncounterSnapshot,
+  ended: EncounterSnapshot,
+  party: readonly PartyMember[],
+  completedAt: number,
+): CompletedPull | undefined {
+  const endedCount = ended.combatants.length;
+  const previousCount = previous.combatants.length;
+
+  const finalSnapshot: EncounterSnapshot | undefined =
+    endedCount > 0 && endedCount >= previousCount
+      ? ended
+      : previousCount > 0
+        ? {
+            ...previous,
+            active: false,
+            durationMs: ended.durationMs ?? previous.durationMs,
+            title: ended.title ?? previous.title,
+            zoneName: ended.zoneName ?? previous.zoneName,
+            receivedAt: ended.receivedAt,
+          }
+        : undefined;
+
+  if (!finalSnapshot) return undefined;
+
+  return {
+    snapshot:
+      finalSnapshot.active === false
+        ? finalSnapshot
+        : { ...finalSnapshot, active: false },
+    // If the roster has already been reduced to the local player, leave it
+    // empty so the view model can fall back to the archived combatants instead
+    // of rendering a one-person party.
+    party: party.length > 1 ? [...party] : [],
+    completedAt,
+  };
+}
+
+function applyCompletedPull(
+  current: CompletedPull | null,
+  next: CompletedPull,
+): CompletedPull {
+  if (!current) return next;
+
+  if (current.snapshot.encounterId === next.snapshot.encounterId) {
+    // A later empty snapshot for the same encounter must not replace a full
+    // archive. Keep the richest roster if ACT has already cleared the party.
+    if (
+      next.snapshot.combatants.length < current.snapshot.combatants.length
+    ) {
+      return current;
+    }
+
+    return {
+      ...next,
+      party:
+        next.party.length >= current.party.length
+          ? next.party
+          : current.party,
+    };
+  }
+
+  return next;
+}
+
+export const useCombatStore = create<CombatStoreState>()((set) => ({
+  ...initialState(),
+
+  setSource: (source) => set({ source }),
+
+  applyEvent: (event) =>
+    set((state) => {
+      switch (event.type) {
+        case 'snapshot': {
+          const previous = state.snapshot;
+          const encounterChanged =
+            previous !== null &&
+            previous.encounterId !== event.snapshot.encounterId;
+
+          let dpsHistory = encounterChanged ? [] : state.dpsHistory;
+          let pastPulls = state.pastPulls;
+          let lastCompletedPull = state.lastCompletedPull;
+
+          if (encounterChanged && previous) {
+            const archived = createPullHistoryEntry(previous, state.dpsHistory);
+            if (archived && archived.encounterId !== state.clearedEncounterId) {
+              pastPulls = appendPullHistory(pastPulls, archived);
+            }
+
+            const completed = createCompletedPull(
+              previous,
+              event.snapshot,
+              state.party,
+              event.snapshot.receivedAt,
+            );
+            if (completed) {
+              lastCompletedPull = applyCompletedPull(
+                lastCompletedPull,
+                completed,
+              );
+            }
+          }
+
+          const point = buildDpsPoint(
+            event.snapshot,
+            state.primaryPlayer?.name,
+          );
+          const previousPoint = dpsHistory.at(-1);
+
+          if (
+            point &&
+            (!previousPoint || point.elapsedMs > previousPoint.elapsedMs)
+          ) {
+            dpsHistory = appendBounded(dpsHistory, point, DPS_HISTORY_LIMIT);
+          }
+
+          const combatEnded =
+            !encounterChanged &&
+            previous?.active === true &&
+            event.snapshot.active === false;
+
+          if (combatEnded && previous) {
+            const archived = createPullHistoryEntry(
+              event.snapshot,
+              dpsHistory,
+            );
+            if (archived && archived.encounterId !== state.clearedEncounterId) {
+              pastPulls = appendPullHistory(pastPulls, archived);
+            }
+
+            const completed = createCompletedPull(
+              previous,
+              event.snapshot,
+              state.party,
+              event.snapshot.receivedAt,
+            );
+            if (completed) {
+              lastCompletedPull = applyCompletedPull(
+                lastCompletedPull,
+                completed,
+              );
+            }
+          }
+
+          // Once a new active pull starts, stop showing the archived result.
+          const newPullStarting =
+            event.snapshot.active === true &&
+            (previous === null || previous.active !== true || encounterChanged);
+          if (newPullStarting) {
+            lastCompletedPull = null;
+          }
+
+          return {
+            snapshot: event.snapshot,
+            dpsHistory,
+            pastPulls,
+            lastCompletedPull,
+            lastSnapshotAt: event.snapshot.receivedAt,
+            counters: {
+              ...state.counters,
+              snapshots: state.counters.snapshots + 1,
+            },
+          };
+        }
+
+        case 'party':
+          return {
+            party: event.members,
+            counters: {
+              ...state.counters,
+              partyChanges: state.counters.partyChanges + 1,
+            },
+          };
+
+        case 'zone':
+          return {
+            zone: event.zone,
+            counters: {
+              ...state.counters,
+              zoneChanges: state.counters.zoneChanges + 1,
+            },
+          };
+
+        case 'primary-player':
+          return {
+            primaryPlayer: event.player,
+            // Do not carry another character's completed pull into a new login.
+            lastCompletedPull:
+              state.primaryPlayer !== null &&
+              state.primaryPlayer.name !== event.player.name
+                ? null
+                : state.lastCompletedPull,
+            counters: {
+              ...state.counters,
+              playerChanges: state.counters.playerChanges + 1,
+            },
+          };
+
+        case 'log-line':
+          return {
+            logEvents: appendBounded(
+              state.logEvents,
+              event.event,
+              LOG_BUFFER_LIMIT,
+            ),
+            counters: {
+              ...state.counters,
+              logLines: state.counters.logLines + 1,
+            },
+          };
+
+        case 'connection':
+          return { connection: event.connection };
+
+        case 'simulation':
+          return { simulation: event.state };
+
+        case 'warning':
+          return {
+            warnings: appendBounded(
+              state.warnings,
+              event.warning,
+              WARNING_LIMIT,
+            ),
+            counters: {
+              ...state.counters,
+              warnings: state.counters.warnings + 1,
+            },
+          };
+      }
+    }),
+
+  clearWarnings: () => set({ warnings: [] }),
+
+  clearPullHistory: () =>
+    set((state) => ({
+      pastPulls: [],
+      // If the current pull already ended, do not immediately re-add it when
+      // the next encounter starts. Clearing during an active pull still allows
+      // that pull to be archived on completion.
+      clearedEncounterId:
+        state.snapshot?.active === false
+          ? state.snapshot.encounterId
+          : undefined,
+    })),
+
+  resetSession: (options) =>
+    set((state) => ({
+      ...initialState(),
+      pastPulls: options?.preserveHistory ? state.pastPulls : [],
+      lastCompletedPull: options?.preserveHistory
+        ? state.lastCompletedPull
+        : null,
+    })),
+}));

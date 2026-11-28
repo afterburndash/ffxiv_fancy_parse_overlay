@@ -1,0 +1,229 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('compact overlay', () => {
+  test('renders a small transparent overlay for the game window', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 520, height: 700 });
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    const panel = page.getByTestId('compact-overlay');
+    await expect(panel).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'The Gilded Crucible' }),
+    ).toBeVisible();
+    await expect(page.getByText('Aria Voss')).toBeVisible();
+    await expect(page.getByText('Sim').first()).toBeVisible();
+
+    const box = await panel.boundingBox();
+    expect(box).not.toBeNull();
+    // In overlay mode the panel fills the resizable OverlayPlugin viewport.
+    expect(box?.width).toBeGreaterThanOrEqual(500);
+    expect(box?.height).toBeGreaterThanOrEqual(680);
+
+    const panelStyles = await panel.evaluate((element) => {
+      const styles = getComputedStyle(element);
+      return {
+        borderWidth: styles.borderTopWidth,
+        backgroundImage: styles.backgroundImage,
+        borderRadius: styles.borderTopLeftRadius,
+      };
+    });
+    expect(panelStyles.borderWidth).toBe('1px');
+    expect(panelStyles.backgroundImage).toContain('linear-gradient');
+    expect(panelStyles.borderRadius).not.toBe('0px');
+
+    const bodyBackground = await page.evaluate(
+      () => getComputedStyle(document.body).backgroundColor,
+    );
+    expect(bodyBackground).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('changes compact columns from the overlay settings sheet', async ({
+    page,
+  }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    await expect(page.locator('.ol-row .ol-dpct')).toHaveCount(8);
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await expect(
+      page.getByRole('dialog', { name: 'Overlay settings' }),
+    ).toBeVisible();
+
+    await page.getByRole('switch', { name: 'Damage share' }).click();
+    await page.getByRole('button', { name: 'Close panel' }).click();
+
+    await expect(page.locator('.ol-row .ol-dpct')).toHaveCount(0);
+    await expect(page.getByText('Aria Voss')).toBeVisible();
+  });
+
+  test('shows a preview backdrop outside OverlayPlugin', async ({ page }) => {
+    await page.goto('/overlay.html?mode=simulation');
+
+    await expect(page.getByText('Compact overlay preview')).toBeVisible();
+    await expect(page.getByText(/Use overlay\.html as the/)).toBeVisible();
+
+    const previewBackground = await page
+      .locator('.overlay-preview')
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(previewBackground).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('changes the simulation scenario with a CEF-friendly button list', async ({
+    page,
+  }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    const drill = page.getByRole('button', {
+      name: /Comparison Drill/,
+    });
+    await drill.click();
+    await expect(drill).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('changes font and text size from overlay settings', async ({ page }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await page.getByRole('button', { name: 'Consolas' }).click();
+    await page.getByRole('button', { name: 'Extra large overlay text' }).click();
+
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'consolas');
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-text-size',
+      'xlarge',
+    );
+  });
+
+  test('anchors metric columns to the right and changes row density', async ({
+    page,
+  }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    const alignment = await page.evaluate(() => {
+      const align = (selector: string): string => {
+        const element = document.querySelector<HTMLElement>(selector);
+        return element ? getComputedStyle(element).textAlign : '';
+      };
+
+      return {
+        name: align('.ol-column-name'),
+        share: align('.ol-column-dpct'),
+        maxHit: align('.ol-column-maxhit'),
+        deaths: align('.ol-column-deaths'),
+      };
+    });
+
+    expect(alignment.name).toBe('left');
+    expect(alignment.share).toBe('right');
+    expect(alignment.maxHit).toBe('right');
+    expect(alignment.deaths).toBe('right');
+
+    const compactHeight = await page
+      .locator('.ol-row')
+      .first()
+      .evaluate((element) => Number.parseFloat(getComputedStyle(element).height));
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await page.getByRole('button', { name: 'Roomy row density' }).click();
+
+    await expect(page.locator('html')).toHaveAttribute('data-density', 'roomy');
+
+    const roomyHeight = await page
+      .locator('.ol-row')
+      .first()
+      .evaluate((element) => Number.parseFloat(getComputedStyle(element).height));
+
+    expect(roomyHeight).toBeGreaterThan(compactHeight);
+  });
+
+  test('adjusts panel, bar, and chrome opacity', async ({ page }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+
+    const setRange = async (label: string, value: string) => {
+      await page.getByLabel(label).evaluate((element, next) => {
+        const input = element as HTMLInputElement;
+        const setter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          'value',
+        )?.set;
+        setter?.call(input, next);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }, value);
+    };
+
+    await setRange('Background opacity', '60');
+    await setRange('Damage bar opacity', '50');
+    await setRange('Header and footer opacity', '50');
+
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.documentElement.style.getPropertyValue('--ol-bg-opacity'),
+        ),
+      )
+      .toBe('0.6');
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          document.documentElement.style.getPropertyValue(
+            '--ol-chrome-opacity',
+          ),
+        ),
+      )
+      .toBe('0.275');
+
+    await page.getByRole('button', { name: 'Close panel' }).click();
+    const barBackground = await page
+      .locator('.ol-row-bar')
+      .first()
+      .evaluate((element) => (element as HTMLElement).style.background);
+    expect(barBackground).toContain('rgba(65, 100, 205, 0.15');
+  });
+
+  test('copies the dashboard URL instead of opening it inside CEF', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.OverlayPluginApi = { ready: true };
+    });
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Copy dashboard URL' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Copy dashboard URL' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Copied dashboard URL' }),
+    ).toBeVisible();
+    await expect(page.locator('.ol-dashboard-url')).toHaveValue(
+      /index\.html\?mode=simulation/,
+    );
+  });
+
+  test('syncs theme changes between the dashboard and overlay windows', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/?mode=simulation&overlay=1');
+    const overlayPage = await context.newPage();
+    await overlayPage.goto('/overlay.html?mode=simulation&overlay=1');
+
+    await expect(
+      overlayPage.getByRole('heading', { name: 'The Gilded Crucible' }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByRole('button', { name: /Nebula/ }).click();
+
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nebula');
+    await expect(overlayPage.locator('html')).toHaveAttribute(
+      'data-theme',
+      'nebula',
+    );
+  });
+});

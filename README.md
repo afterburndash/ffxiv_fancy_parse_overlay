@@ -1,0 +1,343 @@
+# FFXIV Combat Companion
+
+A modern combat overlay and fight-analysis companion for Final Fantasy XIV,
+built around ACT and OverlayPlugin. It ships as two surfaces that can run at the
+same time:
+
+- **`overlay.html`** — a compact, transparent in-game overlay for the FFXIV
+  window.
+- **`index.html`** — a detailed dashboard for a second monitor.
+
+**Compact in-game overlay (`overlay.html`):**
+
+![Compact overlay](docs/assets/overlay-compact.png)
+
+**Detailed dashboard (`index.html`):**
+
+![Dashboard](docs/assets/overlay-simulation.png)
+
+> **Prototype status:** both surfaces, live OverlayPlugin integration, and the
+> deterministic simulation are implemented and tested. Data in the screenshots is
+> synthetic. The live adapter has been exercised against a mocked OverlayPlugin
+> API, not yet against a full ACT session in this repository.
+
+## What it does
+
+### Compact overlay
+
+- Responsive transparent panel that fills the OverlayPlugin window; the browser
+  preview uses a wide table card.
+- Encounter title, duration, combat state, and a small connection indicator.
+- Party rows with job, name, damage share, DPS, critical-hit rate, direct-hit
+  rate, critical-direct-hit rate (`!!!`), max-hit ability and damage, and deaths.
+  Job and name are left-anchored; every metric column is right-anchored so the
+  table stays predictable while the overlay window is resized.
+- Damage bars tinted with each member's FFLogs job color, with the theme accent
+  used for unknown jobs.
+- White numeric values with a dark text shadow for legibility over colored bars.
+- Local player highlight and a compact raid-DPS footer.
+- Keeps the just-completed pull's party statistics on screen after combat ends,
+  until ACT reports an active snapshot for the next pull.
+- Typeface options (Segoe UI, Bahnschrift, Consolas), four text-size presets, and
+  three row-density presets; **Large** text with **Compact** rows is the default
+  for high-resolution displays.
+- Independent opacity controls for the panel background, damage bars, and
+  header/footer shading.
+- Simulation controls and an amber **Sim** label when synthetic data is active.
+- Its own settings sheet for theme, typeface, text size, row density, opacity,
+  damage-share visibility, damage bars, footer, and data source.
+- Transparent document background when loaded inside OverlayPlugin.
+
+![Overlay opacity and appearance settings](docs/assets/overlay-opacity-settings.png)
+
+### Detailed dashboard
+
+- Connects to ACT through OverlayPlugin's official `common.min.js` API.
+- Shows encounter title, zone, duration, combat state, and connection health.
+- Lists the party sorted by damage, with job, DPS, damage share, optional HPS,
+  damage taken, deaths, and job-tinted damage bars.
+- Highlights the local player with personal DPS/HPS and encounter contribution.
+- Supports compact and expanded layouts, three themes, and configurable columns.
+- Plots a DPS trend that toggles between personal and raid DPS, with up to ten
+  earlier pulls of the same encounter drawn as low-opacity grey comparison lines.
+- Keeps completed pull histories in memory for the current session and lets you
+  clear the comparison explicitly.
+- When a pull ends and ACT resets the live series, the chart falls back to the
+  latest completed pull so it remains reviewable between attempts.
+- Retention covers the full party table as well: the final snapshot and roster are
+  archived so ACT's post-combat empty data does not blank the overlay before the
+  next pull starts.
+- Ships a deterministic 8-player / 4-player simulation with burst windows,
+  a scripted death and revive, speed controls, and clear simulation labelling.
+- Keeps a bounded diagnostics view of warnings, recent log lines, and the raw
+  CombatData payload.
+- Uses explicit placeholders (`—`) whenever a source has not reported a value.
+
+Both surfaces share the same combat sources, normalization, store, and
+view-model calculations. They can connect to ACT independently, and display
+settings sync between same-origin browser windows.
+
+### Pull-to-pull DPS comparison
+
+The dashboard's DPS trend starts on personal DPS and can switch to raid DPS. It
+also toggles between **Total** (fight-to-date average DPS) and **Current** (the
+damage rate over a rolling five-second window). When **Raid** is selected, a third
+control switches between **Combined** and **Members**; Members draws one
+job-colored line per party member for the displayed pull. Each completed pull of
+the same encounter is retained in memory, and the newest ten are drawn as grey
+lines beneath the active pull. Older lines are progressively fainter. Hovering the
+chart lists each pull's value at that elapsed time, and a clear button removes the
+comparison history for the session.
+
+![DPS comparison across pulls](docs/assets/overlay-dps-comparison.png)
+
+![Current DPS view](docs/assets/overlay-dps-current.png)
+
+![Individual party member DPS lines](docs/assets/overlay-dps-members.png)
+
+### Between-pull retention
+
+When combat ends, the full party table and encounter totals stay on screen until
+the next pull becomes active. ACT can emit an empty encounter or reduce the party
+roster to the local player at that moment; the app keeps the richer final snapshot
+instead of blanking the overlay.
+
+![Completed pull retained between attempts](docs/assets/overlay-completed-pull.png)
+
+## Quick start
+
+Requirements: Node.js 22.12 or newer and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://127.0.0.1:5173/> for the detailed dashboard. Outside of
+OverlayPlugin the app defaults to simulation mode, so no ACT installation is
+needed to explore the UI.
+
+Open <http://127.0.0.1:5173/overlay.html> for the compact overlay preview. In a
+normal browser it shows a backdrop and setup note; inside OverlayPlugin the
+background becomes transparent.
+
+Force a mode explicitly:
+
+- `http://127.0.0.1:5173/?mode=simulation` — synthetic dashboard.
+- `http://127.0.0.1:5173/overlay.html?mode=simulation` — synthetic overlay.
+- `?mode=live` — require ACT/OverlayPlugin on either page.
+- Add `&overlay=1` to a page to force transparent, borderless presentation.
+
+## Connecting to ACT
+
+1. Install ACT with the OverlayPlugin addon.
+2. Build or run the app:
+
+   ```bash
+   npm run build
+   npm run preview
+   ```
+
+3. Create a new overlay in ACT → Plugins → OverlayPlugin using either:
+   - the compact preview URL `http://127.0.0.1:4173/overlay.html` (recommended;
+     works with both WebSocket and CEF transports), or
+   - another HTTP URL serving `dist/overlay.html`.
+   Keep `npm run preview` running while using the preview URL. Chromium blocks
+   ES-module imports from `file://`, so do not open `dist/*.html` directly.
+4. To position or resize the overlay, uncheck **Enable Clickthrough** and
+   **Lock Overlay**, drag from a non-interactive part of the panel, then lock the
+   overlay and re-enable clickthrough. Clickthrough ignores all mouse input, so it
+   must be off while moving the window.
+5. OverlayPlugin appends `?OVERLAY_WS=...` for WebSocket overlays. The compact
+   overlay detects that automatically. No ACT host or port is hardcoded.
+6. Optionally, open the dashboard in a normal browser on a second monitor with
+   the WebSocket transport explicitly appended:
+
+   ```text
+   http://127.0.0.1:4173/?OVERLAY_WS=ws://127.0.0.1:10501/ws
+   ```
+
+   Start OverlayPlugin's WSServer first. A normal browser does not receive
+   OverlayPlugin's CEF API injection, so without this parameter the dashboard
+   will correctly fall back to simulation mode. Adjust the host/port if your
+   OverlayPlugin WebSocket server uses different settings.
+
+   The full dashboard is a modern-browser surface. Do not open it through the
+   overlay's embedded CEF browser; when the compact overlay runs in CEF, its
+   **Views** setting copies the dashboard URL instead, ready to paste into
+   Chrome or Edge. The copy action uses the CEF-compatible `execCommand` path
+   first, then the Clipboard API. If both are blocked, the URL field is selected
+   so you can press **Ctrl+C**.
+7. Start a pull in FFXIV. CombatData arrives once per second while ACT considers
+   combat active; silence out of combat is normal.
+
+The compact overlay ships its own plain-CSS bundle so it renders in
+OverlayPlugin's current Chromium 95 CEF, which ignores Tailwind 4's cascade
+layers and `color-mix()` rules. The dashboard keeps using Tailwind and should be
+opened in a current browser.
+
+The compact overlay fills its OverlayPlugin window and resizes with it. Its full
+nine-column table is most comfortable around **680–900 px wide**; with the default
+Large text and Compact row density, **680 × 400** shows all eight players at once.
+In a normal browser, the preview renders the panel with the same table layout.
+
+In the dashboard, the panel icon in the header or Settings → **Compact overlay**
+opens the compact page in a new window and preserves the current `mode` and
+`OVERLAY_WS` parameters. Inside a browser, theme and column settings sync between
+both windows; OverlayPlugin CEF windows use their own local storage.
+
+The shared OverlayPlugin library is loaded from its official CDN on first live
+use. If the overlay machine cannot reach it, point `VITE_OVERLAYPLUGIN_COMMON_URL`
+at a vendored copy and rebuild:
+
+```bash
+VITE_OVERLAYPLUGIN_COMMON_URL=https://your-host/common.min.js npm run build
+```
+
+On PowerShell:
+
+```powershell
+$env:VITE_OVERLAYPLUGIN_COMMON_URL = 'https://your-host/common.min.js'
+npm run build
+```
+
+Connection states are surfaced in the header:
+
+| State | Meaning |
+| --- | --- |
+| `loading` | Loading the OverlayPlugin shared library. |
+| `waiting` | Listeners registered; no event or heartbeat yet. |
+| `connected` | Events or a `getVersion` heartbeat succeeded. |
+| `stale` | Heartbeats are failing, but recent events existed. |
+| `disconnected` | Repeated heartbeat failures and no recent events. |
+| `unavailable` | No OverlayPlugin transport, or `common.js` failed to load. |
+| `simulation` | Local synthetic source, not ACT. |
+
+## Simulation mode
+
+Simulation is a first-class source, not a screenshot mock. It implements the same
+`CombatSource` interface as the live adapter and emits the same normalized domain
+events.
+
+- `Gilded Crucible · Raid` — eight players, 5:30 pull, deterministic jitter,
+  burst/healing windows, and a death/revive for Nyx Ardent.
+- `Gilded Crucible · Light Party` — four players, 3:20 pull.
+- `Gilded Crucible · Comparison Drill` — eight players, 0:45 pull. Useful for
+  exercise pull-to-pull comparison quickly at higher playback speeds.
+
+The dashboard provides a simulation dock with pause, resume, restart, and
+1×/2×/4×/8× speed. The compact overlay exposes pause/restart in its footer. A
+simulated pull restarts automatically six seconds after completion. Every
+snapshot carries `source: 'simulation'`, and both surfaces show amber simulation
+labelling.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Vite dev server on `127.0.0.1:5173`. |
+| `npm run build` | Typecheck and build both entry points into `dist/`. |
+| `npm run preview` | Serve both built pages on `127.0.0.1:4173`. |
+| `npm run typecheck` | TypeScript project build with no emit. |
+| `npm run lint` | ESLint over the project. |
+| `npm test` | Vitest unit, normalization, store, simulation, and component tests. |
+| `npm run test:watch` | Vitest in watch mode. |
+| `npm run test:e2e:install` | Install Playwright Chromium once. |
+| `npm run test:e2e` | Playwright smoke tests against the dev server. |
+
+## Architecture at a glance
+
+```text
+ACT / OverlayPlugin                  Local simulation
+        │                                  │
+        ▼                                  ▼
+OverlayPluginAdapter  ────────┐   SimulationSource
+  common.js loading           │     deterministic engine
+  Zod validation              │     synthetic log lines
+  normalization               │
+        └─────────────┬───────┘
+                      ▼
+             CombatSource boundary
+             (normalized domain events)
+                      ▼
+          CombatSessionController
+          lifecycle · source switching · guards
+                      ▼
+        Zustand combatStore / settingsStore
+                      ▼
+      Pure view-model functions (core/combat)
+              ┌───────┴────────┐
+              ▼                ▼
+       index.html        overlay.html
+       dashboard          compact panel
+       second monitor     transparent game overlay
+```
+
+React components never call `addOverlayListener`, `callOverlayHandler`, or
+`startOverlayEvents`. The integration layer owns all OverlayPlugin specifics.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design,
+[docs/EVENT_SCHEMA.md](docs/EVENT_SCHEMA.md) for payload contracts, and
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for contributor workflows.
+
+## Data fidelity policy
+
+- Missing or placeholder ACT values become `undefined` and render as `—`.
+- Percentages and rates are derived only when the required source values and
+  encounter duration/totals exist.
+- `encdps`/`enchps` are used for overlay consistency instead of ACT's shorter
+  active-time `DPS`/`HPS`.
+- Log line types 21/22 contain encoded action-effect pairs; this milestone does
+  **not** guess damage amounts from them. Raw lines are retained for future work.
+- Raw payloads stay in memory for diagnostics and are never uploaded.
+
+## Third-party tool policy
+
+This project is a read-only display companion for ACT and OverlayPlugin.
+
+- It does not inject into the game client, modify game memory, automate input,
+  or simulate keystrokes.
+- It does not provide rotation advice that could be construed as automation.
+- It consumes the same public overlay event stream that other community
+  overlays use.
+
+Third-party addon and overlay use remains subject to Square Enix's terms and the
+user's own risk assessment. This project makes no claim that any third-party tool
+is explicitly permitted. Do not add features that cross into automation,
+injection, or gameplay modification.
+
+## Known limitations
+
+- The live path has unit/integration coverage with a mocked OverlayPlugin API,
+  but has not been validated against a real ACT install in this repository.
+- Encounter boundaries are inferred from CombatData title, `isActive`, and
+  duration resets. Zone changes and unusual ACT configurations may require
+  further heuristics.
+- Only a small set of network log lines is decoded (20/21/22/25/26/30), and those
+  are used for diagnostics rather than damage attribution.
+- No backend, persistence, historical fights, or sharing yet. The architecture
+  keeps those behind the `CombatSource` boundary.
+- Job visuals are text badges; no licensed job icons are bundled.
+- ECharts is lazy-loaded and only used for the DPS comparison trend.
+- The compact overlay fills its OverlayPlugin window and offers typeface,
+  text-size, row-density, and opacity controls, but metric columns use fixed
+  widths. At very narrow widths those columns can clip; use roughly 680 px or
+  wider with Large text, or reduce text size. Per-encounter overlay profiles are
+  not implemented yet.
+- Theme/column sync between surfaces works for same-origin browser windows.
+  OverlayPlugin CEF windows keep independent local settings.
+- Pull comparison history is session-only and in-memory: it is not written to
+  storage, shared between dashboard windows, or sent to a backend. Retained pulls
+  reset when the data source changes or the dashboard reloads. Up to ten prior
+  pulls are shown, and only pulls with a matching encounter title are compared.
+- The production build uses ES modules and must be served over HTTP (for example
+  `npm run preview`); opening `dist/*.html` from `file://` is blocked by Chromium.
+
+## Documentation
+
+- [Agent handoff guide](AGENTS.md) — start here when taking over the project.
+- [Architecture](docs/ARCHITECTURE.md)
+- [Event schema and normalization](docs/EVENT_SCHEMA.md)
+- [Development guide](docs/DEVELOPMENT.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Project status](PROJECT_STATUS.md)

@@ -1,0 +1,554 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  DPS_HISTORY_LIMIT,
+  LOG_BUFFER_LIMIT,
+  PULL_HISTORY_LIMIT,
+  WARNING_LIMIT,
+} from '@/config/app';
+import type { EncounterSnapshot } from '@/core/models/combat';
+import type { CombatEvent } from '@/core/models/events';
+import { useCombatStore } from '@/store/combatStore';
+
+function makeLogEvent(index: number): CombatEvent {
+  return {
+    id: `log-${index}`,
+    timestamp: 1_700_000_000_000 + index,
+    eventType: 'ability',
+    summary: `Event ${index}`,
+    networkType: 21,
+  };
+}
+
+function makeSnapshot(
+  index: number,
+  overrides: Partial<EncounterSnapshot> = {},
+): EncounterSnapshot {
+  return {
+    encounterId: 'encounter-a',
+    durationMs: (index + 1) * 1_000,
+    raidDps: 10_000 + index,
+    totalDamage: (10_000 + index) * ((index + 1) * 1_000) / 1000,
+    combatants: [],
+    receivedAt: 1_700_000_000_000 + index * 1_000,
+    source: 'simulation',
+    ...overrides,
+  };
+}
+
+describe('combatStore', () => {
+  beforeEach(() => {
+    useCombatStore.getState().resetSession();
+  });
+
+  it('starts from an empty session', () => {
+    const state = useCombatStore.getState();
+    expect(state.snapshot).toBeNull();
+    expect(state.party).toEqual([]);
+    expect(state.logEvents).toEqual([]);
+    expect(state.connection.status).toBe('idle');
+  });
+
+  it('bounds the log buffer to the configured limit', () => {
+    const store = useCombatStore.getState();
+
+    for (let index = 0; index < LOG_BUFFER_LIMIT + 40; index += 1) {
+      store.applyEvent({ type: 'log-line', event: makeLogEvent(index) });
+    }
+
+    const state = useCombatStore.getState();
+    expect(state.logEvents).toHaveLength(LOG_BUFFER_LIMIT);
+    expect(state.logEvents[0]?.id).toBe(`log-${40}`);
+    expect(state.logEvents.at(-1)?.id).toBe(
+      `log-${LOG_BUFFER_LIMIT + 39}`,
+    );
+    expect(state.counters.logLines).toBe(LOG_BUFFER_LIMIT + 40);
+  });
+
+  it('bounds protocol warnings', () => {
+    const store = useCombatStore.getState();
+
+    for (let index = 0; index < WARNING_LIMIT + 10; index += 1) {
+      store.applyEvent({
+        type: 'warning',
+        warning: {
+          id: `warning-${index}`,
+          at: index,
+          eventType: 'CombatData',
+          message: `Warning ${index}`,
+        },
+      });
+    }
+
+    const state = useCombatStore.getState();
+    expect(state.warnings).toHaveLength(WARNING_LIMIT);
+    expect(state.counters.warnings).toBe(WARNING_LIMIT + 10);
+  });
+
+  it('appends DPS history and resets it for a new encounter', () => {
+    const store = useCombatStore.getState();
+
+    for (let index = 0; index < 4; index += 1) {
+      store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(index) });
+    }
+
+    let state = useCombatStore.getState();
+    expect(state.dpsHistory).toHaveLength(4);
+    expect(state.dpsHistory.map((point) => point.elapsedMs)).toEqual([
+      1_000, 2_000, 3_000, 4_000,
+    ]);
+    expect(state.counters.snapshots).toBe(4);
+
+    state.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { encounterId: 'encounter-b' }),
+    });
+
+    state = useCombatStore.getState();
+    expect(state.dpsHistory).toHaveLength(1);
+    expect(state.snapshot?.encounterId).toBe('encounter-b');
+  });
+
+  it('caps the DPS history buffer', () => {
+    const store = useCombatStore.getState();
+
+    for (let index = 0; index < DPS_HISTORY_LIMIT + 20; index += 1) {
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: makeSnapshot(index, { durationMs: (index + 1) * 1_000 }),
+      });
+    }
+
+    expect(useCombatStore.getState().dpsHistory).toHaveLength(
+      DPS_HISTORY_LIMIT,
+    );
+  });
+
+  it('does not append duplicate or decreasing chart points', () => {
+    const store = useCombatStore.getState();
+
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(2) });
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(2) });
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(1) });
+
+    expect(useCombatStore.getState().dpsHistory).toHaveLength(1);
+  });
+
+  it('does not chart snapshots without a duration or raid DPS', () => {
+    const store = useCombatStore.getState();
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { durationMs: undefined, raidDps: undefined }),
+    });
+
+    expect(useCombatStore.getState().dpsHistory).toHaveLength(0);
+    expect(useCombatStore.getState().snapshot).not.toBeNull();
+  });
+
+  it('records party, zone, and player events', () => {
+    const store = useCombatStore.getState();
+
+    store.applyEvent({
+      type: 'party',
+      members: [{ id: '1', name: 'Aria Voss', job: 'DRG', inParty: true }],
+      receivedAt: 1,
+    });
+    store.applyEvent({
+      type: 'zone',
+      zone: { id: 1, name: 'The Aetherial Crucible', changedAt: 2 },
+    });
+    store.applyEvent({
+      type: 'primary-player',
+      player: { name: 'Aria Voss' },
+    });
+
+    const state = useCombatStore.getState();
+    expect(state.party[0]?.job).toBe('DRG');
+    expect(state.zone?.name).toBe('The Aetherial Crucible');
+    expect(state.primaryPlayer?.name).toBe('Aria Voss');
+    expect(state.counters.partyChanges).toBe(1);
+    expect(state.counters.zoneChanges).toBe(1);
+    expect(state.counters.playerChanges).toBe(1);
+  });
+
+  it('resets all session data', () => {
+    const store = useCombatStore.getState();
+    store.setSource('simulation');
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(0) });
+    store.resetSession();
+
+    const state = useCombatStore.getState();
+    expect(state.source).toBeNull();
+    expect(state.snapshot).toBeNull();
+    expect(state.dpsHistory).toEqual([]);
+    expect(state.counters.snapshots).toBe(0);
+  });
+
+  it('archives completed pulls and records personal chart values', () => {
+    const store = useCombatStore.getState();
+    store.applyEvent({
+      type: 'primary-player',
+      player: { name: 'Aria Voss' },
+    });
+
+    const combatants = [
+      {
+        id: 'Aria Voss',
+        name: 'Aria Voss',
+        job: 'DRG' as const,
+        dps: 14_200,
+        damage: 14_200,
+      },
+    ];
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: true,
+        combatants,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: true,
+        combatants,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(2, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: false,
+        combatants,
+      }),
+    });
+
+    let state = useCombatStore.getState();
+    expect(state.dpsHistory).toHaveLength(3);
+    expect(state.dpsHistory[2]?.personalDps).toBe(14_200);
+    expect(state.dpsHistory[2]?.raidDps).toBe(10_002);
+    expect(state.pastPulls).toHaveLength(1);
+
+    const archived = state.pastPulls[0];
+    expect(archived?.encounterId).toBe('pull-a');
+    expect(archived?.title).toBe('The Gilded Crucible');
+    expect(archived?.durationMs).toBe(3_000);
+    expect(archived?.points).toHaveLength(3);
+    expect(archived?.points[2]?.personalDps).toBe(14_200);
+
+    // A new encounter archives nothing twice and starts a fresh chart.
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-b',
+        title: 'The Gilded Crucible',
+        active: true,
+        combatants,
+      }),
+    });
+
+    state = useCombatStore.getState();
+    expect(state.pastPulls).toHaveLength(1);
+    expect(state.pastPulls[0]?.encounterId).toBe('pull-a');
+    expect(state.dpsHistory).toHaveLength(1);
+  });
+
+  it('bounds the retained pull history', () => {
+    const store = useCombatStore.getState();
+
+    for (let index = 0; index < PULL_HISTORY_LIMIT + 4; index += 1) {
+      const encounterId = `pull-${index}`;
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: makeSnapshot(0, {
+          encounterId,
+          title: 'The Gilded Crucible',
+          active: true,
+        }),
+      });
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: makeSnapshot(1, {
+          encounterId,
+          title: 'The Gilded Crucible',
+          active: false,
+          durationMs: 3_000,
+        }),
+      });
+    }
+
+    expect(useCombatStore.getState().pastPulls).toHaveLength(
+      PULL_HISTORY_LIMIT,
+    );
+  });
+
+  it('does not re-add a cleared completed pull when the next pull starts', () => {
+    const store = useCombatStore.getState();
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-a',
+        active: true,
+        durationMs: 2_000,
+        title: 'The Gilded Crucible',
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        active: false,
+        durationMs: 3_000,
+        title: 'The Gilded Crucible',
+      }),
+    });
+    expect(useCombatStore.getState().pastPulls).toHaveLength(1);
+
+    store.clearPullHistory();
+    expect(useCombatStore.getState().pastPulls).toEqual([]);
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-b',
+        active: true,
+        durationMs: 1_000,
+        title: 'The Gilded Crucible',
+      }),
+    });
+
+    expect(useCombatStore.getState().pastPulls).toEqual([]);
+  });
+
+  it('preserves or clears pull history according to the reset mode', () => {
+    const store = useCombatStore.getState();
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { encounterId: 'pull-a', active: true }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        active: false,
+        durationMs: 3_000,
+      }),
+    });
+    expect(useCombatStore.getState().pastPulls).toHaveLength(1);
+
+    store.resetSession({ preserveHistory: true });
+    expect(useCombatStore.getState().pastPulls).toHaveLength(1);
+    expect(useCombatStore.getState().snapshot).toBeNull();
+    expect(useCombatStore.getState().dpsHistory).toEqual([]);
+
+    store.clearPullHistory();
+    expect(useCombatStore.getState().pastPulls).toEqual([]);
+
+    // The pull that was just cleared must not be re-added when the next pull
+    // starts, or the clear button would appear ineffective.
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-b',
+        active: true,
+        title: 'The Gilded Crucible',
+      }),
+    });
+    expect(useCombatStore.getState().pastPulls).toEqual([]);
+  });
+
+  it('retains full party stats after ACT clears the encounter', () => {
+    const store = useCombatStore.getState();
+    const combatants = [
+      {
+        id: 'Aria Voss',
+        name: 'Aria Voss',
+        job: 'DRG' as const,
+        dps: 14_200,
+        damage: 852_000,
+        damagePercent: 60,
+      },
+      {
+        id: 'Elowen Ash',
+        name: 'Elowen Ash',
+        job: 'WHM' as const,
+        dps: 9_400,
+        damage: 564_000,
+        damagePercent: 40,
+      },
+    ];
+    const party = [
+      { id: '1', name: 'Aria Voss', job: 'DRG' as const, inParty: true },
+      { id: '2', name: 'Elowen Ash', job: 'WHM' as const, inParty: true },
+    ];
+
+    store.applyEvent({ type: 'party', members: party, receivedAt: 1 });
+    store.applyEvent({
+      type: 'primary-player',
+      player: { name: 'Aria Voss' },
+    });
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: true,
+        durationMs: 1_000,
+        combatants,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: true,
+        durationMs: 2_000,
+        combatants,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(2, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: false,
+        durationMs: 3_000,
+        combatants,
+      }),
+    });
+
+    let state = useCombatStore.getState();
+    expect(state.lastCompletedPull?.snapshot.encounterId).toBe('pull-a');
+    expect(state.lastCompletedPull?.snapshot.active).toBe(false);
+    expect(state.lastCompletedPull?.snapshot.combatants).toHaveLength(2);
+    expect(state.lastCompletedPull?.party).toHaveLength(2);
+
+    // ACT clears the roster and immediately emits a fresh empty encounter.
+    store.applyEvent({
+      type: 'party',
+      members: [{ id: '1', name: 'Aria Voss', job: 'DRG', inParty: true }],
+      receivedAt: 4,
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-b',
+        title: undefined,
+        active: false,
+        durationMs: 0,
+        totalDamage: 0,
+        raidDps: undefined,
+        combatants: [],
+      }),
+    });
+
+    state = useCombatStore.getState();
+    expect(state.lastCompletedPull?.snapshot.encounterId).toBe('pull-a');
+    expect(state.lastCompletedPull?.snapshot.combatants).toHaveLength(2);
+    expect(state.lastCompletedPull?.party.map((member) => member.name)).toEqual([
+      'Aria Voss',
+      'Elowen Ash',
+    ]);
+
+    store.resetSession({ preserveHistory: true });
+    expect(useCombatStore.getState().lastCompletedPull).not.toBeNull();
+
+    // The next active pull replaces the archived result immediately.
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-c',
+        title: 'The Gilded Crucible',
+        active: true,
+        durationMs: 1_000,
+        combatants,
+      }),
+    });
+    expect(useCombatStore.getState().lastCompletedPull).toBeNull();
+  });
+
+  it('clears the archived pull when a different character logs in', () => {
+    const store = useCombatStore.getState();
+    const combatant = {
+      id: 'Aria Voss',
+      name: 'Aria Voss',
+      job: 'DRG' as const,
+      dps: 14_200,
+    };
+
+    store.applyEvent({
+      type: 'primary-player',
+      player: { name: 'Aria Voss' },
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-a',
+        active: true,
+        durationMs: 1_000,
+        combatants: [combatant],
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        active: false,
+        durationMs: 2_000,
+        combatants: [combatant],
+      }),
+    });
+    expect(useCombatStore.getState().lastCompletedPull).not.toBeNull();
+
+    store.applyEvent({
+      type: 'primary-player',
+      player: { name: 'Someone Else' },
+    });
+    expect(useCombatStore.getState().lastCompletedPull).toBeNull();
+  });
+
+  it('does not replace a full archive with a one-player final snapshot', () => {
+    const store = useCombatStore.getState();
+    const fullParty = [
+      { id: '1', name: 'Aria Voss', job: 'DRG' as const, dps: 14_200 },
+      { id: '2', name: 'Elowen Ash', job: 'WHM' as const, dps: 9_400 },
+    ];
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: true,
+        durationMs: 1_000,
+        combatants: fullParty,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: false,
+        durationMs: 2_000,
+        combatants: [
+          { id: 'Aria Voss', name: 'Aria Voss', job: 'DRG', dps: 14_200 },
+        ],
+      }),
+    });
+
+    const archived = useCombatStore.getState().lastCompletedPull;
+    expect(archived?.snapshot.combatants).toHaveLength(2);
+    expect(archived?.party).toEqual([]);
+  });
+});
