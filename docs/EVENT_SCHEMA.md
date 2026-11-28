@@ -107,8 +107,10 @@ though some community typings describe a boolean. The schema accepts either.
 | `maxhit` | `maxHitName` + fallback `maxHitAmount` | Ability name and damage split at the final numeric segment. |
 | `MAXHIT` | `maxHitAmount` | Preferred numeric maximum hit when present. |
 
-A combatant named `Limit Break` is discarded. Pets and summons are not discarded
-here; the party merge excludes them when a `PartyChanged` roster is available.
+A combatant named `Limit Break` is kept as a damage row; it is merged into the
+party table alongside players but is not counted as a party member. Pets and
+summons are not discarded here; the party merge excludes them when a
+`PartyChanged` roster is available.
 
 ACT may expose the local player's CombatData entry under the literal key/name
 `YOU`, while `PartyChanged` and `ChangePrimaryPlayer` use the real character

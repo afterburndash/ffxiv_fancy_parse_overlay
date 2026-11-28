@@ -57,7 +57,7 @@ function normalizeCombatant(
 ): CombatantSnapshot | undefined {
   const read = createFieldReader(value);
   const name = readNonEmptyString(read('name')) ?? readNonEmptyString(key);
-  if (!name || name.toLowerCase() === 'limit break') return undefined;
+  if (!name) return undefined;
 
   const job = normalizeJobAbbreviation(read('Job'));
   const maxHit = parseActMaxHit(read('maxhit'));

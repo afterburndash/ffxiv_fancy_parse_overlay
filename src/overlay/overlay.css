@@ -282,26 +282,10 @@ html[data-overlay='true'] {
 }
 
 /*
- * OverlayPlugin derives the native window's draggable area from CEF's
- * -webkit-app-region. With no drag region the entire client area is draggable,
- * which makes a range thumb drag the window instead of the slider. Define one
- * drag handle in each presentation and exclude every control and the settings
- * sheet from it.
+ * Never declare -webkit-app-region in an overlay document: CEF's
+ * draggable-region callback crashes OverlayPlugin's HtmlRenderer on reload.
+ * The whole overlay stays draggable as a result; range thumbs included.
  */
-html[data-overlay='true'] .ol-header,
-html[data-overlay='true'] .grc-header,
-html[data-overlay='true'] .roc-header {
-  -webkit-app-region: drag;
-}
-
-html[data-overlay='true'] button,
-html[data-overlay='true'] input,
-html[data-overlay='true'] textarea,
-html[data-overlay='true'] a,
-html[data-overlay='true'] .ol-settings-root,
-html[data-overlay='true'] .ol-settings-root * {
-  -webkit-app-region: no-drag;
-}
 
 .overlay-mode,
 .overlay-mode-inner {
@@ -1133,7 +1117,6 @@ html[data-overlay='true'] .ol-footer {
   padding: 0;
   background: transparent;
   cursor: pointer;
-  -webkit-app-region: no-drag;
 }
 
 .ol-range::-webkit-slider-runnable-track {

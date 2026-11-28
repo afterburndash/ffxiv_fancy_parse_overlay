@@ -1,3 +1,4 @@
+import { LIMIT_BREAK_NAME } from '@/core/models/combat';
 import { getJobDefinition, type Job } from '@/core/models/jobs';
 import { cn } from '@/lib/utils';
 
@@ -40,7 +41,8 @@ export function JobBadge({
   bare = false,
 }: JobBadgeProps) {
   const definition = getJobDefinition(job);
-  const label = definition?.abbreviation ?? '—';
+  const label =
+    definition?.abbreviation ?? (jobName === LIMIT_BREAK_NAME ? 'LB' : '—');
   const name = definition?.name ?? jobName ?? 'Unknown job';
   const icon = definition ? iconSrc(definition.abbreviation) : undefined;
 

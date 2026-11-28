@@ -160,6 +160,9 @@ verification state are captured below.
   inactive, including when ACT sends an empty encounter or reduces the roster to
   the local player.
 - A one-player or empty post-combat payload cannot replace a fuller archive.
+- The roster attached to the archive is the one from the previous snapshot, so a
+  new `PartyChanged` roster received between pulls (e.g. while instancing) does
+  not add players to the displayed party until the next pull starts.
 - The first active snapshot for the next pull immediately switches the party table
   back to live data.
 - The retained result survives source reconnects that preserve pull history and is

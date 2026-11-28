@@ -4,6 +4,7 @@ import type {
   PartyMember,
   PrimaryPlayer,
 } from '@/core/models/combat';
+import { isLimitBreakName, LIMIT_BREAK_NAME } from '@/core/models/combat';
 import {
   getJobDefinition,
   getJobRole,
@@ -121,6 +122,7 @@ function makeRow(
 ): PartyRow {
   const job = combatant?.job ?? member?.job;
   const definition = getJobDefinition(job);
+  const isLimitBreak = isLimitBreakName(name);
   const durationMs = snapshot?.durationMs;
 
   const damage = combatant?.damage;
@@ -132,7 +134,9 @@ function makeRow(
     key: member?.id ?? combatant?.id ?? name,
     name,
     job,
-    jobName: definition?.name ?? 'Unknown job',
+    jobName: isLimitBreak
+      ? LIMIT_BREAK_NAME
+      : (definition?.name ?? 'Unknown job'),
     jobColor: definition?.color,
     role: getJobRole(job),
     isPrimary: primaryName !== undefined && normalizeName(primaryName) === normalizeName(name),
@@ -215,6 +219,14 @@ export function buildPartyViewModel({
       // primary-player row below instead of becoming a second row named YOU.
       if (primaryName && normalized === LOCAL_PLAYER_ALIAS) continue;
       names.add(normalized);
+    }
+  }
+
+  // Limit Break deals damage but never appears in PartyChanged. Add it to the
+  // table explicitly; the job filter above still keeps pets and summons out.
+  for (const combatant of snapshot?.combatants ?? []) {
+    if (isLimitBreakName(combatant.name)) {
+      names.add(normalizeName(combatant.name));
     }
   }
 

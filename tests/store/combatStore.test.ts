@@ -600,4 +600,73 @@ describe('combatStore', () => {
     expect(archived?.snapshot.combatants).toHaveLength(2);
     expect(archived?.party).toEqual([]);
   });
+
+  it('keeps the completed pull party when instancing sends a new larger roster', () => {
+    const store = useCombatStore.getState();
+    const oldCombatants = [
+      { id: 'Aria Voss', name: 'Aria Voss', job: 'DRG' as const, dps: 14_200 },
+      { id: 'Elowen Ash', name: 'Elowen Ash', job: 'WHM' as const, dps: 9_400 },
+    ];
+
+    store.applyEvent({
+      type: 'party',
+      members: [
+        { id: '1', name: 'Aria Voss', job: 'DRG', inParty: true },
+        { id: '2', name: 'Elowen Ash', job: 'WHM', inParty: true },
+      ],
+      receivedAt: 1,
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: true,
+        durationMs: 2_000,
+        combatants: oldCombatants,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, {
+        encounterId: 'pull-a',
+        title: 'The Gilded Crucible',
+        active: false,
+        durationMs: 3_000,
+        combatants: oldCombatants,
+      }),
+    });
+
+    expect(
+      useCombatStore.getState().lastCompletedPull?.party.map((m) => m.name),
+    ).toEqual(['Aria Voss', 'Elowen Ash']);
+
+    // Instance in: a fresh roster arrives, followed by an inactive snapshot for
+    // the next encounter (no combat has started yet).
+    store.applyEvent({
+      type: 'party',
+      members: [
+        { id: '1', name: 'Aria Voss', job: 'DRG', inParty: true },
+        { id: '3', name: 'Bryn Teague', job: 'GNB', inParty: true },
+        { id: '4', name: 'Cael Indalo', job: 'RDM', inParty: true },
+        { id: '5', name: 'Dara Sol', job: 'SCH', inParty: true },
+      ],
+      receivedAt: 4,
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(2, {
+        encounterId: 'pull-b',
+        active: false,
+        durationMs: 0,
+        totalDamage: 0,
+        raidDps: undefined,
+        combatants: [],
+      }),
+    });
+
+    expect(
+      useCombatStore.getState().lastCompletedPull?.party.map((m) => m.name),
+    ).toEqual(['Aria Voss', 'Elowen Ash']);
+  });
 });

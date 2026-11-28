@@ -37,7 +37,8 @@ same time:
 - White numeric values with a dark text shadow for legibility over colored bars.
 - Compact raid-DPS footer.
 - Keeps the just-completed pull's party statistics on screen after combat ends,
-  until ACT reports an active snapshot for the next pull.
+  until ACT reports an active snapshot for the next pull. A new party roster
+  received while instancing does not change the view before that point.
 - Typeface options (Segoe UI, Bahnschrift, Consolas), four text-size presets, and
   three row-density presets; **Large** text with **Compact** rows is the default
   for high-resolution displays.
@@ -55,7 +56,8 @@ same time:
 - Connects to ACT through OverlayPlugin's official `common.min.js` API.
 - Shows encounter title, zone, duration, combat state, and connection health.
 - Lists the party sorted by damage, with job, DPS, damage share, optional HPS,
-  damage taken, deaths, and job-tinted damage bars.
+  damage taken, deaths, and job-tinted damage bars. Limit Break appears as its
+  own row when ACT reports damage for it.
 - Shows personal DPS/HPS and encounter contribution in a side panel.
 - Supports compact and expanded layouts, three themes, and configurable columns.
 - Plots a DPS trend that toggles between personal and raid DPS, with up to ten
@@ -171,11 +173,11 @@ Force a mode explicitly:
    Keep `npm run preview` running while using the preview URL. Chromium blocks
    ES-module imports from `file://`, so do not open `dist/*.html` directly.
 4. To position or resize the overlay, uncheck **Enable Clickthrough** and
-   **Lock Overlay**, drag the overlay by its header, then lock the overlay and
-   re-enable clickthrough. Buttons, inputs and the settings sheet are excluded
-   from the drag region, so sliders and toggles do not move the window.
-   Clickthrough ignores all mouse input, so it must be off while moving the
-   window.
+   **Lock Overlay**, drag the overlay, then lock the overlay and re-enable
+   clickthrough. The overlay defines no CEF drag region (that callback crashes
+   OverlayPlugin on reload), so the whole panel is draggable — grab the header,
+   not a slider, when moving it. Clickthrough ignores all mouse input, so it
+   must be off while moving the window.
 5. OverlayPlugin appends `?OVERLAY_WS=...` for WebSocket overlays. The compact
    overlay detects that automatically. No ACT host or port is hardcoded.
 6. Optionally, open the dashboard in a normal browser on a second monitor with

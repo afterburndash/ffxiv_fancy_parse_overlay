@@ -153,6 +153,36 @@ describe('buildPartyViewModel', () => {
     expect(view.rows.map((entry) => entry.name)).not.toContain('Carbuncle');
   });
 
+  it('includes Limit Break damage alongside the party without admitting pets', () => {
+    const party: PartyMember[] = [
+      { id: '1', name: 'Aria Voss', job: 'DRG', inParty: true },
+      { id: '2', name: 'Elowen Ash', job: 'WHM', inParty: true },
+    ];
+    const combatants: CombatantSnapshot[] = [
+      { id: 'Aria Voss', name: 'Aria Voss', job: 'DRG', damage: 500_000 },
+      { id: 'Elowen Ash', name: 'Elowen Ash', job: 'WHM', damage: 100_000 },
+      { id: 'Limit Break', name: 'Limit Break', damage: 300_000 },
+      { id: 'Carbuncle', name: 'Carbuncle', damage: 40_000 },
+    ];
+
+    const view = buildPartyViewModel({
+      snapshot: snapshot(combatants),
+      party,
+      primaryPlayer: null,
+    });
+
+    expect(view.rows.map((row) => row.name)).toEqual([
+      'Aria Voss',
+      'Limit Break',
+      'Elowen Ash',
+    ]);
+    const limitBreak = view.rows.find((row) => row.name === 'Limit Break');
+    expect(limitBreak?.damage).toBe(300_000);
+    expect(limitBreak?.jobName).toBe('Limit Break');
+    expect(limitBreak?.barPercent).toBeCloseTo(60);
+    expect(limitBreak?.isPrimary).toBe(false);
+  });
+
   it('falls back to combatants when no roster is available', () => {
     const view = buildPartyViewModel({
       snapshot: snapshot([

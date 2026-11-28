@@ -51,6 +51,9 @@ const COMBAT_DATA = {
     'Limit Break': {
       name: 'Limit Break',
       Job: '',
+      encdps: '9000.0',
+      damage: '2,970,000',
+      'damage%': '43.7%',
     },
   },
   isActive: 'true',
@@ -78,8 +81,14 @@ describe('normalizeCombatData', () => {
     expect(snapshot.source).toBe('live');
     expect(snapshot.raw).toBe(COMBAT_DATA);
 
-    // Limit Break is filtered out; it is not a party member.
-    expect(snapshot.combatants).toHaveLength(2);
+    // Limit Break is retained so its damage contribution can be displayed.
+    expect(snapshot.combatants).toHaveLength(3);
+
+    const limitBreak = snapshot.combatants.find((c) => c.name === 'Limit Break');
+    expect(limitBreak?.job).toBeUndefined();
+    expect(limitBreak?.dps).toBeCloseTo(9000);
+    expect(limitBreak?.damage).toBe(2_970_000);
+    expect(limitBreak?.damagePercent).toBe(43.7);
 
     const aria = snapshot.combatants.find((c) => c.name === 'Aria Voss');
     expect(aria).toBeDefined();

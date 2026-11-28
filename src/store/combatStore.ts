@@ -47,6 +47,8 @@ export interface CombatStoreState {
   source: DataSource | null;
   snapshot: EncounterSnapshot | null;
   party: readonly PartyMember[];
+  /** Roster as of the last snapshot, used to archive the right party. */
+  partyAtSnapshot: readonly PartyMember[];
   primaryPlayer: PrimaryPlayer | null;
   zone: ZoneInfo | null;
   connection: ConnectionState;
@@ -74,6 +76,7 @@ function initialState(): Pick<
   | 'source'
   | 'snapshot'
   | 'party'
+  | 'partyAtSnapshot'
   | 'primaryPlayer'
   | 'zone'
   | 'connection'
@@ -91,6 +94,7 @@ function initialState(): Pick<
     source: null,
     snapshot: null,
     party: [],
+    partyAtSnapshot: [],
     primaryPlayer: null,
     zone: null,
     connection: EMPTY_CONNECTION,
@@ -277,7 +281,7 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
 
             const completed = archiveEncounterChange(
               previous,
-              state.party,
+              state.partyAtSnapshot,
               event.snapshot.receivedAt,
             );
             if (completed) {
@@ -318,7 +322,7 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
             const completed = createCompletedPull(
               previous,
               event.snapshot,
-              state.party,
+              state.partyAtSnapshot,
               event.snapshot.receivedAt,
             );
             if (completed) {
@@ -339,6 +343,7 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
 
           return {
             snapshot: event.snapshot,
+            partyAtSnapshot: state.party,
             dpsHistory,
             pastPulls,
             lastCompletedPull,

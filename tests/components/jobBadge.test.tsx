@@ -23,6 +23,12 @@ describe('JobBadge', () => {
     expect(icon?.style.backgroundColor).toBe('');
   });
 
+  it('labels Limit Break as LB instead of an unknown job', () => {
+    render(<JobBadge jobName="Limit Break" />);
+
+    expect(screen.getByLabelText('Limit Break').textContent).toBe('LB');
+  });
+
   it('falls back to a dash for an unknown job', () => {
     render(<JobBadge job={undefined} />);
 

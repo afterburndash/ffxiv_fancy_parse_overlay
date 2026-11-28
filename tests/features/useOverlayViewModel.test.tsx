@@ -104,6 +104,138 @@ describe('useOverlayViewModel', () => {
     expect(result.current.partyView.rows[0]?.dps).toBe(11_000);
   });
 
+  it('freezes the view through instancing and switches when the next pull starts', () => {
+    const store = useCombatStore.getState();
+    const oldCombatants = [
+      {
+        id: 'Aria Voss',
+        name: 'Aria Voss',
+        job: 'DRG' as const,
+        dps: 14_200,
+        damage: 300_000,
+      },
+      {
+        id: 'Elowen Ash',
+        name: 'Elowen Ash',
+        job: 'WHM' as const,
+        dps: 9_400,
+        damage: 200_000,
+      },
+    ];
+
+    store.applyEvent({ type: 'primary-player', player: { name: 'Aria Voss' } });
+    store.applyEvent({
+      type: 'party',
+      members: [
+        { id: '1', name: 'Aria Voss', job: 'DRG', inParty: true },
+        { id: '2', name: 'Elowen Ash', job: 'WHM', inParty: true },
+      ],
+      receivedAt: 1,
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: snapshot({
+        encounterId: 'pull-a',
+        active: true,
+        durationMs: 2_000,
+        combatants: oldCombatants,
+      }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: snapshot({
+        encounterId: 'pull-a',
+        active: false,
+        durationMs: 3_000,
+        combatants: oldCombatants,
+      }),
+    });
+
+    const { result } = renderHook(() => useOverlayViewModel());
+    expect(result.current.viewingCompletedPull).toBe(true);
+    expect(result.current.partyView.rows.map((row) => row.name)).toEqual([
+      'Aria Voss',
+      'Elowen Ash',
+    ]);
+
+    // Instance in: a new roster and a fresh inactive encounter arrive before
+    // the next pull. The displayed party must not change.
+    act(() => {
+      store.applyEvent({
+        type: 'party',
+        members: [
+          { id: '1', name: 'Aria Voss', job: 'DRG', inParty: true },
+          { id: '3', name: 'Bryn Teague', job: 'GNB', inParty: true },
+          { id: '4', name: 'Cael Indalo', job: 'RDM', inParty: true },
+          { id: '5', name: 'Dara Sol', job: 'SCH', inParty: true },
+        ],
+        receivedAt: 4,
+      });
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: snapshot({
+          encounterId: 'pull-b',
+          active: false,
+          durationMs: 0,
+          totalDamage: 0,
+          combatants: [],
+        }),
+      });
+    });
+
+    expect(result.current.viewingCompletedPull).toBe(true);
+    expect(result.current.partyView.rows.map((row) => row.name)).toEqual([
+      'Aria Voss',
+      'Elowen Ash',
+    ]);
+
+    // The next real pull goes active: now the current roster is shown.
+    act(() => {
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: snapshot({
+          encounterId: 'pull-b',
+          active: true,
+          durationMs: 3_000,
+          combatants: [
+            {
+              id: 'Aria Voss',
+              name: 'Aria Voss',
+              job: 'DRG',
+              dps: 13_000,
+            },
+            {
+              id: 'Bryn Teague',
+              name: 'Bryn Teague',
+              job: 'GNB',
+              dps: 12_000,
+            },
+            {
+              id: 'Cael Indalo',
+              name: 'Cael Indalo',
+              job: 'RDM',
+              dps: 11_000,
+            },
+            {
+              id: 'Dara Sol',
+              name: 'Dara Sol',
+              job: 'SCH',
+              dps: 8_000,
+            },
+          ],
+        }),
+      });
+    });
+
+    expect(result.current.viewingCompletedPull).toBe(false);
+    expect(result.current.partyView.rows.map((row) => row.name).sort()).toEqual([
+      'Aria Voss',
+      'Bryn Teague',
+      'Cael Indalo',
+      'Dara Sol',
+    ]);
+  });
+
   it('updates when the store leaves the intermission', () => {
     useCombatStore.setState({
       primaryPlayer: { name: 'Aria Voss' },

@@ -181,4 +181,17 @@ describe('buildEncounterSummary', () => {
     expect(summary.totalDamage).toBeUndefined();
     expect(summary.deaths).toBeUndefined();
   });
+
+  it('does not count Limit Break as a party member', () => {
+    const summary = buildEncounterSummary(
+      snapshot({
+        combatants: [
+          ...snapshot().combatants,
+          { id: 'Limit Break', name: 'Limit Break', damage: 90_000 },
+        ],
+      }),
+    );
+
+    expect(summary.playerCount).toBe(2);
+  });
 });

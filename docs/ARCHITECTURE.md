@@ -361,7 +361,10 @@ snapshot and the party roster active at completion.
 `selectPullDisplay` chooses the archive while the live snapshot is not active and
 switches back to live data on the first active snapshot of the next pull. The
 archive prefers the fuller of the final two snapshots, so a one-player or empty
-post-combat payload cannot overwrite the real party result. This is independent
+post-combat payload cannot overwrite the real party result. The archive uses the
+roster recorded with the previous snapshot, so a `PartyChanged` roster arriving
+between pulls (for example while instancing into a new duty) cannot replace the
+completed pull's party. This is independent
 of the chart archive in `pastPulls`; the chart can still fall back to its latest
 series while the stat table shows the same completed pull.
 
@@ -371,7 +374,7 @@ series while the stat table shows the same completed pull.
 
 Ephemeral, non-persisted state:
 
-- latest snapshot, roster, primary player, zone,
+- latest snapshot and its roster at the time of that snapshot, plus the live roster,
 - connection and simulation state,
 - bounded log events (300), warnings (50), DPS history (600),
 - retained completed pulls (40; newest ten used for comparison),

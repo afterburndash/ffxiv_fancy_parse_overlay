@@ -3,6 +3,7 @@ import type {
   DpsPoint,
   EncounterSnapshot,
 } from '@/core/models/combat';
+import { isLimitBreakName } from '@/core/models/combat';
 
 export interface EncounterViewModel {
   title?: string;
@@ -72,7 +73,10 @@ export function buildEncounterSummary(
     raidDps: resolveRate(snapshot.raidDps, totalDamage, snapshot.durationMs),
     raidHps: resolveRate(snapshot.raidHps, totalHealing, snapshot.durationMs),
     deaths,
-    playerCount: snapshot.combatants.length,
+    // Limit Break is a damage row, not a party member.
+    playerCount: snapshot.combatants.filter(
+      (combatant) => !isLimitBreakName(combatant.name),
+    ).length,
   };
 }
 

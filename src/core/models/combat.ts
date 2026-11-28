@@ -72,6 +72,13 @@ export interface PartyMember {
   partyType?: string;
 }
 
+/** ACT reports Limit Break as a combatant, not as a party member. */
+export const LIMIT_BREAK_NAME = 'Limit Break';
+
+export function isLimitBreakName(name: string): boolean {
+  return name.trim().toLocaleLowerCase('en-US') === 'limit break';
+}
+
 export interface PrimaryPlayer {
   charId?: string;
   name: string;
