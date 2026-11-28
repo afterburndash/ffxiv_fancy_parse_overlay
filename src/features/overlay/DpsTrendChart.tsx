@@ -15,6 +15,7 @@ import {
   lastSeriesValue,
 } from './dpsChartOptions';
 import type {
+  DpsChartPresentation,
   DpsChartScope,
   DpsMetric,
   DpsTrendMode,
@@ -28,6 +29,7 @@ interface DpsTrendChartProps {
   scope: DpsChartScope;
   durationMs?: number;
   theme: ThemeId;
+  presentation?: DpsChartPresentation;
 }
 
 function cssVariable(name: string, fallback: string): string {
@@ -51,6 +53,7 @@ export function DpsTrendChart({
   scope,
   durationMs,
   theme,
+  presentation = 'standard',
 }: DpsTrendChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<EChartsType | null>(null);
@@ -107,17 +110,40 @@ export function DpsTrendChart({
         mode,
         scope,
         durationMs,
+        presentation,
         colors: {
           accent: cssVariable('--accent', '#7ee7f5'),
           muted: cssVariable('--muted', '#93a6b9'),
           foreground: cssVariable('--foreground', '#e8f1f8'),
           gridLine: cssVariable('--grid-line', 'rgba(255,255,255,0.055)'),
+          ...(presentation === 'telemetry'
+            ? {
+                primary: cssVariable('--gr-chart-primary', '#9fc6be'),
+                comparison: cssVariable('--gr-chart-comparison', '#5b6264'),
+                axis: cssVariable('--gr-chart-axis', '#7b8283'),
+                tooltipBackground: cssVariable(
+                  '--gr-chart-tooltip-background',
+                  'rgba(11,12,13,0.96)',
+                ),
+              }
+            : {}),
         },
       }),
       { notMerge: true },
     );
-    // `theme` is a dependency because CSS variables are read at render time.
-  }, [status, points, previousPulls, metric, mode, scope, durationMs, theme]);
+    // `theme` and `presentation` are dependencies because CSS variables are
+    // read at render time and are overridden by the active visual mode.
+  }, [
+    status,
+    points,
+    previousPulls,
+    metric,
+    mode,
+    scope,
+    durationMs,
+    theme,
+    presentation,
+  ]);
 
   const memberView = metric === 'raid' && scope === 'members';
 

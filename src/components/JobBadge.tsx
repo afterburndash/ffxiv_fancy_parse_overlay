@@ -6,6 +6,8 @@ interface JobBadgeProps {
   jobName?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
+  /** Render only the icon art, without the badge background or border. */
+  bare?: boolean;
 }
 
 const sizeClasses = {
@@ -15,26 +17,59 @@ const sizeClasses = {
   lg: 'size-12 rounded-xl text-sm',
 } as const;
 
+const iconModules = import.meta.glob('../assets/job-icons/*.png', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+function iconSrc(abbreviation: string): string | undefined {
+  return iconModules[`../assets/job-icons/${abbreviation.toLowerCase()}.png`];
+}
+
 /**
- * A text job badge instead of game icons, so the prototype has no third-party
- * art licensing dependency. The job color is metadata, not a damage signal.
+ * A job icon on the job-color badge, or a standalone icon with `bare`. The
+ * icon is decorative in badge mode; the wrapper keeps an accessible job name via
+ * aria-label and title. If an icon is unavailable, the three-letter abbreviation
+ * remains as a fallback.
  */
 export function JobBadge({
   job,
   jobName,
   size = 'md',
   className,
+  bare = false,
 }: JobBadgeProps) {
   const definition = getJobDefinition(job);
   const label = definition?.abbreviation ?? '—';
   const name = definition?.name ?? jobName ?? 'Unknown job';
+  const icon = definition ? iconSrc(definition.abbreviation) : undefined;
+
+  if (bare) {
+    return icon ? (
+      <img
+        src={icon}
+        alt={name}
+        title={name}
+        draggable={false}
+        className={cn('shrink-0 object-contain', className)}
+      />
+    ) : (
+      <span
+        aria-label={name}
+        title={name}
+        className={cn('shrink-0 font-semibold', className)}
+      >
+        {label}
+      </span>
+    );
+  }
 
   return (
     <span
       aria-label={name}
       title={name}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center border font-semibold tracking-[0.04em]',
+        'inline-flex shrink-0 items-center justify-center overflow-hidden border font-semibold tracking-[0.04em]',
         definition
           ? 'border-current/25'
           : 'border-border bg-white/[0.04] text-faint',
@@ -47,11 +82,23 @@ export function JobBadge({
               color: definition.color,
               backgroundColor: `${definition.color}18`,
               borderColor: `${definition.color}3d`,
+              padding: 2,
             }
-          : undefined
+          : { padding: 2 }
       }
     >
-      {label}
+      {icon ? (
+        <img
+          src={icon}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          style={{ width: '70%', height: '70%' }}
+          className="object-contain"
+        />
+      ) : (
+        label
+      )}
     </span>
   );
 }

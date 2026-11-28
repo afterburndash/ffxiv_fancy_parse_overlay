@@ -29,6 +29,7 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatDuration } from '@/lib/format';
 import {
   THEMES,
+  VISUAL_MODES,
   type OverlayDensity,
   type OverlayFont,
   type OverlayTextSize,
@@ -173,6 +174,7 @@ export function CompactSettingsSheet({
 }: CompactSettingsSheetProps) {
   const {
     theme,
+    visualMode,
     sourcePreference,
     simulationScenarioId,
     overlayShowShare,
@@ -185,6 +187,7 @@ export function CompactSettingsSheet({
     overlayBarOpacity,
     overlayChromeOpacity,
     setTheme,
+    setVisualMode,
     setSourcePreference,
     setOverlayFont,
     setOverlayTextSize,
@@ -194,6 +197,7 @@ export function CompactSettingsSheet({
   } = useSettingsStore(
     useShallow((state) => ({
       theme: state.theme,
+      visualMode: state.visualMode,
       sourcePreference: state.sourcePreference,
       simulationScenarioId: state.simulationScenarioId,
       overlayShowShare: state.overlayShowShare,
@@ -206,6 +210,7 @@ export function CompactSettingsSheet({
       overlayBarOpacity: state.overlayBarOpacity,
       overlayChromeOpacity: state.overlayChromeOpacity,
       setTheme: state.setTheme,
+      setVisualMode: state.setVisualMode,
       setSourcePreference: state.setSourcePreference,
       setOverlayFont: state.setOverlayFont,
       setOverlayTextSize: state.setOverlayTextSize,
@@ -387,6 +392,35 @@ export function CompactSettingsSheet({
                   </button>
                 );
               })}
+            </div>
+          </SettingsSection>
+
+          <SettingsSection
+            title="Presentation"
+            description="Standard is the original overlay. Graphic Realism is an experimental instrument-style view with the same data."
+            icon={LayoutList}
+          >
+            <div
+              className="ol-segments"
+              role="group"
+              aria-label="Overlay visual presentation"
+            >
+              {VISUAL_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-label={`${mode.name} visual presentation`}
+                  aria-pressed={visualMode === mode.id}
+                  onClick={() => setVisualMode(mode.id)}
+                  className={
+                    visualMode === mode.id
+                      ? 'ol-segment is-active'
+                      : 'ol-segment'
+                  }
+                >
+                  {mode.name}
+                </button>
+              ))}
             </div>
           </SettingsSection>
 

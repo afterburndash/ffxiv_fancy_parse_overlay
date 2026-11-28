@@ -11,6 +11,7 @@ import { formatCompact, formatDuration, formatRate } from '@/lib/format';
 export type DpsMetric = 'personal' | 'raid';
 export type DpsTrendMode = 'total' | 'current';
 export type DpsChartScope = 'combined' | 'members';
+export type DpsChartPresentation = 'standard' | 'telemetry';
 
 /** Rolling window used by the "Current" DPS view. */
 export const CURRENT_DPS_WINDOW_MS = 5_000;
@@ -20,6 +21,11 @@ export interface DpsChartColors {
   muted: string;
   foreground: string;
   gridLine: string;
+  /** Graphic Realism overrides. Standard callers omit them. */
+  primary?: string;
+  comparison?: string;
+  axis?: string;
+  tooltipBackground?: string;
 }
 
 export interface DpsChartOptionInput {
@@ -30,6 +36,7 @@ export interface DpsChartOptionInput {
   scope: DpsChartScope;
   durationMs?: number;
   colors: DpsChartColors;
+  presentation?: DpsChartPresentation;
 }
 
 export const DPS_METRIC_LABELS: Record<DpsMetric, string> = {
@@ -297,7 +304,12 @@ export function buildDpsChartOption({
   scope,
   durationMs,
   colors,
+  presentation = 'standard',
 }: DpsChartOptionInput): EChartsCoreOption {
+  const telemetry = presentation === 'telemetry';
+  const primaryColor = colors.primary ?? colors.accent;
+  const comparisonColor = colors.comparison ?? colors.muted;
+  const axisColor = colors.axis ?? colors.muted;
   const memberView = metric === 'raid' && scope === 'members';
   const currentData = buildDpsSeries(points, metric, mode);
 
@@ -308,7 +320,7 @@ export function buildDpsChartOption({
           ? 1
           : (index + 1) / previousPulls.length;
         const alpha = 0.12 + recency * 0.24;
-        const color = colorWithAlpha(colors.muted, alpha);
+        const color = colorWithAlpha(comparisonColor, alpha);
 
         return {
           name:
@@ -349,11 +361,11 @@ export function buildDpsChartOption({
     name: 'Current pull',
     type: 'line' as const,
     data: currentData,
-    smooth: 0.22,
+    smooth: telemetry ? 0.08 : 0.22,
     showSymbol: false,
     connectNulls: false,
-    lineStyle: { width: 2.2, color: colors.accent },
-    itemStyle: { color: colors.accent },
+    lineStyle: { width: telemetry ? 2.4 : 2.2, color: primaryColor },
+    itemStyle: { color: primaryColor },
     areaStyle: {
       color: {
         type: 'linear' as const,
@@ -362,8 +374,8 @@ export function buildDpsChartOption({
         x2: 0,
         y2: 1,
         colorStops: [
-          { offset: 0, color: colorWithAlpha(colors.accent, 0.2) },
-          { offset: 1, color: colorWithAlpha(colors.accent, 0) },
+          { offset: 0, color: colorWithAlpha(primaryColor, telemetry ? 0.08 : 0.2) },
+          { offset: 1, color: colorWithAlpha(primaryColor, 0) },
         ],
       },
     },
@@ -374,17 +386,18 @@ export function buildDpsChartOption({
   return {
     animationDuration: 280,
     animationEasing: 'cubicOut',
-    grid: { left: 46, right: 14, top: 16, bottom: 26 },
+    grid: { left: telemetry ? 52 : 46, right: 14, top: 16, bottom: 26 },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: 'rgba(8, 12, 18, 0.94)',
-      borderColor: colorWithAlpha(colors.accent, 0.28),
+      backgroundColor:
+        colors.tooltipBackground ?? 'rgba(8, 12, 18, 0.94)',
+      borderColor: colorWithAlpha(primaryColor, 0.28),
       borderWidth: 1,
       padding: [8, 10],
       textStyle: { color: colors.foreground, fontSize: 11 },
       axisPointer: {
         type: 'line',
-        lineStyle: { color: colorWithAlpha(colors.accent, 0.32) },
+        lineStyle: { color: colorWithAlpha(primaryColor, 0.32) },
       },
       formatter: (params: unknown) => buildTooltip(params, metric, mode),
     },
@@ -395,11 +408,13 @@ export function buildDpsChartOption({
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        color: colors.muted,
+        color: axisColor,
         fontSize: 9,
         formatter: (value: number) => formatDuration(value),
       },
-      splitLine: { show: false },
+      splitLine: telemetry
+        ? { show: true, lineStyle: { color: colors.gridLine, type: 'solid' } }
+        : { show: false },
     },
     yAxis: {
       type: 'value',
@@ -408,11 +423,16 @@ export function buildDpsChartOption({
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        color: colors.muted,
+        color: axisColor,
         fontSize: 9,
         formatter: (value: number) => formatCompact(value),
       },
-      splitLine: { lineStyle: { color: colors.gridLine, type: 'dashed' } },
+      splitLine: {
+        lineStyle: {
+          color: colors.gridLine,
+          type: telemetry ? 'solid' : 'dashed',
+        },
+      },
     },
     series: memberView ? memberSeries : [...previousSeries, currentSeries],
   };

@@ -104,6 +104,29 @@ instead of blanking the overlay.
 
 ![Completed pull retained between attempts](docs/assets/overlay-completed-pull.png)
 
+## Visual presentations
+
+Two presentations share one combat state, one set of calculations, and one
+ACT/OverlayPlugin integration. Switching only changes how the same data is
+drawn:
+
+- **Standard** — the original dashboard and compact overlay appearance. It is
+  the default and includes the Abyss, Nebula, and Frost accent palettes.
+- **Graphic Realism** — an experimental instrument-style view: graphite
+  surfaces, hard-edged geometry, rule-based hierarchy, typographic emphasis,
+  restrained color, and a telemetry-style DPS chart.
+
+Switch from the dashboard with **Settings → Appearance → Visual presentation**,
+or from the compact overlay with **Settings → Presentation**. The choice is
+saved locally and applies immediately to both surfaces; the encounter, selected
+player, chart data, and all other settings remain intact. Accent palette choice
+is preserved and applies again when Standard is selected.
+
+The Graphic Realism palette comes from a dedicated token module
+(`src/theme/graphicRealismTokens.ts`). Its compact overlay uses the same
+CEF-safe plain-CSS approach as Standard, and drops secondary metric columns at
+narrow overlay widths while keeping names, jobs, DPS, share, and status.
+
 ## Quick start
 
 Requirements: Node.js 22.12 or newer and npm.
@@ -317,7 +340,9 @@ injection, or gameplay modification.
   are used for diagnostics rather than damage attribution.
 - No backend, persistence, historical fights, or sharing yet. The architecture
   keeps those behind the `CombatSource` boundary.
-- Job visuals are text badges; no licensed job icons are bundled.
+- Job icons from an MIT-licensed collection are bundled locally; the art is
+  still derived from Square Enix IP and is used at the operator's discretion.
+  See `src/assets/job-icons/README.md` for provenance and the license notice.
 - ECharts is lazy-loaded and only used for the DPS comparison trend.
 - The compact overlay fills its OverlayPlugin window and offers typeface,
   text-size, row-density, and opacity controls, but metric columns use fixed

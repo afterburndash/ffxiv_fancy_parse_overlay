@@ -15,6 +15,14 @@ test.describe('compact overlay', () => {
     await expect(page.getByText('Aria Voss')).toBeVisible();
     await expect(page.getByText('Sim').first()).toBeVisible();
 
+    const iconWidths = await page.evaluate(() =>
+      [...document.querySelectorAll('.ol-job-icon')].map(
+        (image) => (image as HTMLImageElement).naturalWidth,
+      ),
+    );
+    expect(iconWidths).toHaveLength(8);
+    expect(iconWidths.every((width) => width > 0)).toBe(true);
+
     const box = await panel.boundingBox();
     expect(box).not.toBeNull();
     // In overlay mode the panel fills the resizable OverlayPlugin viewport.
@@ -37,6 +45,81 @@ test.describe('compact overlay', () => {
       () => getComputedStyle(document.body).backgroundColor,
     );
     expect(bodyBackground).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('keeps names and max-hit text above bars with the same white shadow', async ({
+    page,
+  }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    const styles = await page.evaluate(() => {
+      const row = document.querySelector('.ol-row');
+      const pick = (selector: string) => {
+        const element = row?.querySelector<HTMLElement>(selector);
+        if (!element) return null;
+        const computed = getComputedStyle(element);
+        return {
+          color: computed.color,
+          textShadow: computed.textShadow,
+          position: computed.position,
+        };
+      };
+      return {
+        metric: pick('.ol-metric'),
+        name: pick('.ol-player-name'),
+        nameWrap: pick('.ol-player'),
+        maxHit: pick('.ol-maxhit'),
+        maxHitName: pick('.ol-maxhit-name'),
+      };
+    });
+
+    expect(styles.metric?.textShadow).not.toBe('none');
+    expect(styles.name?.color).toBe('rgb(255, 255, 255)');
+    expect(styles.name?.textShadow).toBe(styles.metric?.textShadow);
+    expect(styles.maxHitName?.color).toBe('rgb(255, 255, 255)');
+    expect(styles.maxHitName?.textShadow).toBe(styles.metric?.textShadow);
+    expect(styles.nameWrap?.position).toBe('relative');
+    expect(styles.maxHit?.position).toBe('relative');
+  });
+
+  test('uses readable medium text sizing and compact job icons', async ({
+    page,
+  }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+    await page.evaluate(() => {
+      document.documentElement.dataset.textSize = 'medium';
+    });
+
+    const styles = await page.evaluate(() => {
+      const row = document.querySelector('.ol-row') as HTMLElement;
+      const header = document.querySelector('.ol-columns') as HTMLElement;
+      const measure = (selector: string) => {
+        const element = row.querySelector<HTMLElement>(selector);
+        return element ? getComputedStyle(element).fontSize : null;
+      };
+      const icon = row.querySelector<HTMLImageElement>('.ol-job-icon') as HTMLImageElement;
+      const iconStyles = getComputedStyle(icon);
+
+      return {
+        headerColor: getComputedStyle(header).color,
+        headerSize: getComputedStyle(header).fontSize,
+        dpctSize: measure('.ol-dpct'),
+        dpsSize: measure('.ol-dps'),
+        iconWidth: icon.getBoundingClientRect().width,
+        iconBorder: iconStyles.borderTopWidth,
+        iconBackground: iconStyles.backgroundColor,
+      };
+    });
+
+    expect(styles.headerColor).toBe('rgb(255, 255, 255)');
+    expect(parseFloat(styles.headerSize)).toBeGreaterThan(10);
+    expect(parseFloat(styles.dpctSize ?? '0')).toBeGreaterThanOrEqual(12);
+    expect(parseFloat(styles.dpsSize ?? '0')).toBeGreaterThan(
+      parseFloat(styles.dpctSize ?? '0'),
+    );
+    expect(styles.iconWidth).toBeLessThanOrEqual(20);
+    expect(styles.iconBorder).toBe('0px');
+    expect(styles.iconBackground).toBe('rgba(0, 0, 0, 0)');
   });
 
   test('changes compact columns from the overlay settings sheet', async ({
@@ -155,8 +238,8 @@ test.describe('compact overlay', () => {
       }, value);
     };
 
-    await setRange('Background opacity', '60');
-    await setRange('Damage bar opacity', '50');
+    await setRange('Background opacity', '20');
+    await setRange('Damage bar opacity', '100');
     await setRange('Header and footer opacity', '50');
 
     await expect
@@ -165,7 +248,7 @@ test.describe('compact overlay', () => {
           document.documentElement.style.getPropertyValue('--ol-bg-opacity'),
         ),
       )
-      .toBe('0.6');
+      .toBe('0.2');
     await expect
       .poll(() =>
         page.evaluate(() =>
@@ -177,11 +260,13 @@ test.describe('compact overlay', () => {
       .toBe('0.275');
 
     await page.getByRole('button', { name: 'Close panel' }).click();
-    const barBackground = await page
-      .locator('.ol-row-bar')
-      .first()
-      .evaluate((element) => (element as HTMLElement).style.background);
-    expect(barBackground).toContain('rgba(65, 100, 205, 0.15');
+    const bar = page.locator('.ol-row-bar').first();
+    await expect(bar).toHaveCSS('opacity', '1');
+    const barBackground = await bar.evaluate(
+      (element) => (element as HTMLElement).style.background,
+    );
+    expect(barBackground).toContain('rgba(65, 100, 205, 0.0');
+    expect(barBackground).toContain('rgb(65, 100, 205)');
   });
 
   test('copies the dashboard URL instead of opening it inside CEF', async ({

@@ -104,7 +104,8 @@ Priority is confidence against real ACT installations before adding a backend.
 
 4. **Presentation**
    - User-selectable dashboard columns and sorting.
-   - Optional job icons with properly licensed/original assets.
+   - Job icons from an MIT-licensed collection are bundled locally; original
+     in-house art remains a future option.
    - Additional themes and saved overlay presets.
 
 5. **Compact overlay polish**

@@ -262,3 +262,61 @@ describe('dpsChartOptions', () => {
     ]);
   });
 });
+
+describe('telemetry chart presentation', () => {
+  interface TelemetryOption {
+    grid: { left: number };
+    xAxis: { splitLine: { show: boolean } };
+    yAxis: { splitLine: { lineStyle: { type: string } } };
+    series: Array<{
+      name: string;
+      data: Array<[number, number | null]>;
+      lineStyle: { color: string; width: number };
+    }>;
+  }
+
+  function buildFull(overrides: Partial<DpsChartOptionInput> = {}): TelemetryOption {
+    return buildDpsChartOption({
+      points: CURRENT,
+      previousPulls: [prior('a', 12_000, 78_000), prior('b', 13_000, 79_000, 3_000)],
+      metric: 'personal',
+      mode: 'total',
+      scope: 'combined',
+      durationMs: 2_000,
+      colors: COLORS,
+      ...overrides,
+    }) as unknown as TelemetryOption;
+  }
+
+  it('keeps the exact same series data as the Standard chart', () => {
+    const standard = buildFull();
+    const telemetry = buildFull({
+      presentation: 'telemetry',
+      colors: {
+        ...COLORS,
+        primary: '#9fc6be',
+        comparison: '#5b6264',
+        axis: '#7b8283',
+      },
+    });
+
+    expect(telemetry.series.map((entry) => entry.data)).toEqual(
+      standard.series.map((entry) => entry.data),
+    );
+  });
+
+  it('uses instrument-style grid, axes and a stronger primary line', () => {
+    const option = buildFull({ presentation: 'telemetry' });
+    const standard = buildFull();
+    const current = option.series.at(-1);
+
+    expect(option.grid.left).toBe(52);
+    expect(standard.grid.left).toBe(46);
+    expect(option.xAxis.splitLine.show).toBe(true);
+    expect(standard.xAxis.splitLine.show).toBe(false);
+    expect(option.yAxis.splitLine.lineStyle.type).toBe('solid');
+    expect(standard.yAxis.splitLine.lineStyle.type).toBe('dashed');
+    expect(current?.lineStyle.width).toBe(2.4);
+    expect(standard.series.at(-1)?.lineStyle.width).toBe(2.2);
+  });
+});

@@ -40,7 +40,7 @@ describe('PlayerFocus', () => {
 
     expect(screen.getByText('Aria Voss')).toBeInTheDocument();
     expect(screen.getByText('14,200')).toBeInTheDocument();
-    expect(screen.getByText('22.4%')).toBeInTheDocument();
+    expect(screen.getByText('22%')).toBeInTheDocument();
     expect(screen.getByText('138,600')).toBeInTheDocument();
     expect(screen.getByText('You')).toBeInTheDocument();
   });

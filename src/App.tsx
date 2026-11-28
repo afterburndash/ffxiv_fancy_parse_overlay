@@ -13,9 +13,11 @@ import { SimulationDock } from '@/features/overlay/SimulationDock';
 import { useOverlayViewModel } from '@/features/overlay/useOverlayViewModel';
 import { SettingsSheet } from '@/features/settings/SettingsSheet';
 import { useSettingsSync } from '@/features/settings/useSettingsSync';
+import { GraphicRealismDashboard } from '@/features/graphic-realism/GraphicRealismDashboard';
 import { cn } from '@/lib/utils';
 
 export default function App() {
+  const vm = useOverlayViewModel();
   const {
     summary,
     partyView,
@@ -27,8 +29,9 @@ export default function App() {
     clearPullHistory,
     source,
     isSimulated,
-  } = useOverlayViewModel();
+  } = vm;
 
+  const visualMode = useSettingsStore((state) => state.visualMode);
   const theme = useSettingsStore((state) => state.theme);
   const layout = useSettingsStore((state) => state.layout);
   const showHps = useSettingsStore((state) => state.showHps);
@@ -48,10 +51,6 @@ export default function App() {
     () => new URLSearchParams(window.location.search).get('overlay') === '1',
     [],
   );
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
 
   useEffect(() => {
     document.documentElement.dataset.overlay = overlayMode ? 'true' : 'false';
@@ -83,6 +82,25 @@ export default function App() {
 
   return (
     <div className={cn('relative min-h-screen', overlayMode && 'min-h-0')}>
+      {visualMode === 'graphic-realism' ? (
+        <GraphicRealismDashboard
+          vm={vm}
+          settings={{
+            layout,
+            theme,
+            showHps,
+            showDamagePercent,
+            showDamageTaken,
+            showDeaths,
+            showDamageBars,
+            showTrend,
+          }}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+          onOpenCompactOverlay={() => openPageInNewWindow('overlay.html')}
+          docked={dockVisible}
+        />
+      ) : (
       <main
         id="main"
         className={cn(
@@ -155,6 +173,7 @@ export default function App() {
           </footer>
         ) : null}
       </main>
+      )}
 
       {dockVisible ? (
         <SimulationDock

@@ -41,8 +41,8 @@ gameplay modification. Keep it that way.
   | --- | --- |
   | `npm run typecheck` | Pass |
   | `npm run lint` | Pass, no warnings |
-  | `npm test` | 24 files, 178 tests pass |
-  | `npm run test:e2e` | 13 Playwright tests pass |
+  | `npm test` | 26 files, 185 tests pass |
+  | `npm run test:e2e` | 15 Playwright tests pass |
   | `npm run build` | Pass, two HTML entry points |
 
 - Two real ACT payload fixtures (single-player and eight-player) are covered by
@@ -165,11 +165,14 @@ material, not a specification of the current build.
 - **Serving:** both pages use ES modules. Serve `dist/` over HTTP
   (`npm run preview`); `file://` is blocked by Chromium.
 - **Metric fidelity:** prefer ACT's `encdps`/`enchps` over active-time
-  `DPS`/`HPS`. Do not decode ambiguous 21/22 action-effect fields.
+  `DPS`/`HPS`. Do not decode ambiguous 21/22 action-effect fields. Percentages
+  render as whole numbers; keep the `—` placeholder for missing values.
 - **Compact defaults:** Segoe UI, Large text, Compact row density, 92% panel
   opacity, 100% bar opacity, 20% header/footer shading.
 - **Job colors:** FFLogs palette in `src/core/models/jobs.ts`, including VPR and
-  PCT; Blue Mage keeps its existing blue.
+  PCT; Blue Mage keeps its existing blue. The compact overlay renders bare job
+  icons beside names; the dashboard keeps tinted badges. Provenance is documented
+  in `src/assets/job-icons/README.md`.
 - **Charts:** ECharts is lazy-loaded and dashboard-only. Total = cumulative
   encounter DPS; Current = rolling five-second damage delta. Prior pulls are grey
   lines, newest ten shown, scoped by encounter title.
@@ -190,14 +193,18 @@ These landed in the v0.4.0 working tree and are easy to break:
    - `overlayBackgroundOpacity` → `--ol-bg-opacity` as `value / 100`.
    - `overlayChromeOpacity` → `--ol-chrome-opacity` as
      `(value / 100) * 0.55` (the setting is an *additional* shade).
-   - `overlayBarOpacity` → the `barOpacity` prop, multiplied into bar gradient
-     alpha.
+   - `overlayBarOpacity` → the `barOpacity` prop, scaling each bar's gradient
+     from ~2.5% alpha on the left to full color on the right; 100% gives a fully
+     colored right edge, independent of panel alpha.
    The pre-mount inline script in `overlay.html` applies the first two to avoid a
    flash; keep it in sync if these settings change. `OverlayApp` also applies all
    appearance settings after mount.
-2. **White metric text with a dark text shadow** for legibility over job-colored
-   bars. Text stays opaque; do not reduce metric opacity as a shorthand for
-   contrast.
+2. **White text with a dark text shadow** — metrics, player names, max-hit
+   text, and column headers all use opaque white and the same shadow for
+   legibility over colored bars. Keep name and max-hit cells positioned above
+   the absolutely-positioned bar, and do not reduce text opacity as a shorthand
+   for contrast. Table values scale with the DPS size; DPS is one step larger and
+   player names keep their own size.
 3. **CEF-safe clipboard** — `src/lib/clipboard.ts` tries
    `document.execCommand('copy')` before the Clipboard API; on failure it selects
    the URL for manual Ctrl+C. Used by the overlay's dashboard link.

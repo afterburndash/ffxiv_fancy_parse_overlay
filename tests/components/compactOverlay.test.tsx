@@ -96,7 +96,7 @@ describe('CompactOverlay', () => {
     expect(screen.getByText(/2 members/)).toBeInTheDocument();
     expect(screen.getByText('Aria Voss')).toBeInTheDocument();
     expect(screen.getByText('14,200')).toBeInTheDocument();
-    expect(screen.getByText('18.0%')).toBeInTheDocument();
+    expect(screen.getByText('18%')).toBeInTheDocument();
     expect(screen.getByLabelText('Local player')).toBeInTheDocument();
     expect(screen.getByText('Raid')).toBeInTheDocument();
     expect(screen.getByText('80,428')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('CompactOverlay', () => {
   it('hides share and footer columns when configured', () => {
     renderOverlay({ showShare: false, showFooter: false });
 
-    expect(screen.queryByText('18.0%')).not.toBeInTheDocument();
+    expect(screen.queryByText('18%')).not.toBeInTheDocument();
     expect(screen.queryByText('Raid')).not.toBeInTheDocument();
   });
 
@@ -116,16 +116,28 @@ describe('CompactOverlay', () => {
 
     expect(bars).toHaveLength(2);
     // DRG #4164CD and WHM #EBDCC8 from the shared FFLogs-style job palette.
-    expect(bars[0]?.style.background).toContain('rgba(65, 100, 205');
-    expect(bars[1]?.style.background).toContain('rgba(235, 220, 200');
+    expect(bars[0]?.style.background).toContain('rgba(65, 100, 205, 0.0');
+    expect(bars[1]?.style.background).toContain('rgba(235, 220, 200, 0.0');
+  });
+
+  it('tapers damage bars from translucent left to fully colored right', () => {
+    const { container } = renderOverlay({ barOpacity: 1 });
+    const bar = container.querySelector<HTMLElement>('.ol-row-bar');
+
+    expect(bar?.style.background).toMatch(
+      /^linear-gradient\(90deg, rgba\(65, 100, 205, 0\.0\d+\), rgb\(65, 100, 205\)\)$/,
+    );
+    expect(bar?.style.opacity).toBe('');
   });
 
   it('scales bar shading with the configured opacity', () => {
     const { container } = renderOverlay({ barOpacity: 0.5 });
     const bar = container.querySelector<HTMLElement>('.ol-row-bar');
 
-    expect(bar?.style.background).toContain('rgba(65, 100, 205, 0.15');
-    expect(bar?.style.background).toContain('rgba(65, 100, 205, 0.02');
+    expect(bar?.style.opacity).toBe('');
+    expect(bar?.style.background).toMatch(
+      /^linear-gradient\(90deg, rgba\(65, 100, 205, 0\.0\d+\), rgba\(65, 100, 205, 0\.5\)\)$/,
+    );
   });
 
   it('renders the critical, direct, max-hit, and death columns', () => {
@@ -136,9 +148,9 @@ describe('CompactOverlay', () => {
     expect(screen.getByText('!!!')).toBeInTheDocument();
     expect(screen.getByText('Max Hit')).toBeInTheDocument();
     expect(screen.getByText('Dead')).toBeInTheDocument();
-    expect(screen.getAllByText('31.9%').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('27.7%').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('8.5%').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('32%').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('28%').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('9%').length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getAllByText("Heavens' Thrust").length,
     ).toBeGreaterThanOrEqual(1);

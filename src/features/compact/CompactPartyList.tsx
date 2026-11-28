@@ -97,7 +97,7 @@ export function CompactPartyList({
       {rows.map((row) => {
         const jobColor = getJobDefinition(row.job)?.color;
         const barBackground = jobColor
-          ? `linear-gradient(90deg, ${hexToRgba(jobColor, 0.04 * barScale)}, ${hexToRgba(jobColor, 0.3 * barScale)})`
+          ? `linear-gradient(90deg, ${hexToRgba(jobColor, 0.025 * barScale)}, ${hexToRgba(jobColor, barScale)})`
           : undefined;
 
         return (
@@ -124,7 +124,8 @@ export function CompactPartyList({
               job={row.job}
               jobName={row.jobName}
               size="xs"
-              className="ol-job"
+              bare
+              className="ol-job-icon"
             />
 
             <div className="ol-player">

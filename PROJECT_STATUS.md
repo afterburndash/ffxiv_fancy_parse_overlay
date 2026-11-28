@@ -107,6 +107,10 @@ verification state are captured below.
 - Diagnostics sheet with counters, warnings, recent log lines, and raw
   CombatData.
 - Placeholders for every unavailable statistic.
+- Experimental Graphic Realism presentation: a centralized token system, a
+  presentation switch on both surfaces, instrument-style roster/focus/totals,
+  telemetry chart styling, and a compact overlay variant. It shares the same
+  view model, stores, calculations, and integration as Standard.
 
 ### Compact overlay
 
@@ -125,13 +129,19 @@ verification state are captured below.
   size, so eight players fit in a short overlay window.
 - Job-colored damage bars on the dashboard and compact overlay using the FFLogs
   job palette, with an accent-colored fallback for unknown jobs.
+- Locally served 64px job icons replace the three-letter badge glyphs. The
+  compact overlay uses `bare` icons beside the name, without badge chrome; the
+  dashboard keeps the tinted badge. Provenance and licensing notes live in
+  `src/assets/job-icons/`. Unknown jobs keep the text fallback.
 - Compact settings sheet: theme, typeface, text size, row density, opacity,
   damage-share visibility, damage bars, footer, data source, simulation
   scenario, and a dashboard link.
 - Independent opacity controls for the panel background, damage bars, and
-  header/footer shading.
-- White numeric values with a dark text shadow for legibility over job-colored
-  bars.
+  header/footer shading. Damage bars taper from near-transparent left to fully
+  colored right at 100%, independent of panel background opacity.
+- White numeric values, player names, max-hit text, and column headers with a
+  dark text shadow for legibility over job-colored bars. Name and max-hit cells
+  render above the bars; table values scale with DPS, which is one step larger.
 - Pause/restart simulation controls in the footer, with explicit **Sim** labels.
 - Browser preview backdrop and setup hint when not running inside OverlayPlugin.
 - Dashboard header/settings entry points open the compact overlay and preserve
@@ -197,8 +207,8 @@ Run on 2026-11-27 (Windows, Node 26.13.1, npm 11.20.0):
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 24 files, 178 tests pass |
-| `npm run test:e2e` | 13 Playwright tests pass |
+| `npm test` | 28 files, 196 tests pass |
+| `npm run test:e2e` | 17 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
 | Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
@@ -227,7 +237,8 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 - Share/export flows.
 - Full log-line decoding or damage attribution from action effects.
 - Active-DPS mode, overkill, buff uptime, or death recap.
-- Licensed job icons or boss artwork.
+- Licensed boss artwork. Job icons are bundled from an MIT-licensed collection
+  with a provenance notice; original in-house art is not included.
 - Localization.
 - Automatic updates or a packaged desktop shell.
 - Compact overlay scale/width presets, per-job focus modes, or display-profile

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SETTINGS_STORAGE_KEY } from '@/config/app';
 import {
   DEFAULT_SETTINGS,
   useSettingsStore,
@@ -74,5 +75,30 @@ describe('settingsStore overlay preferences', () => {
     expect(state.showHps).toBe(DEFAULT_SETTINGS.showHps);
     expect(state.showDamagePercent).toBe(DEFAULT_SETTINGS.showDamagePercent);
     expect(state.showDamageBars).toBe(DEFAULT_SETTINGS.showDamageBars);
+  });
+
+  it('defaults to the standard visual presentation', () => {
+    expect(DEFAULT_SETTINGS.visualMode).toBe('standard');
+    expect(useSettingsStore.getState().visualMode).toBe('standard');
+  });
+
+  it('stores visual mode independently of the accent palette', () => {
+    const store = useSettingsStore.getState();
+
+    store.setVisualMode('graphic-realism');
+    expect(useSettingsStore.getState().visualMode).toBe('graphic-realism');
+    expect(useSettingsStore.getState().theme).toBe('abyss');
+
+    store.setTheme('frost');
+    expect(useSettingsStore.getState().theme).toBe('frost');
+    expect(useSettingsStore.getState().visualMode).toBe('graphic-realism');
+  });
+
+  it('persists the selected visual presentation', () => {
+    useSettingsStore.getState().setVisualMode('graphic-realism');
+
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    expect(raw).not.toBeNull();
+    expect(JSON.parse(raw ?? '{}').state.visualMode).toBe('graphic-realism');
   });
 });

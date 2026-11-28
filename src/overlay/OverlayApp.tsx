@@ -7,6 +7,7 @@ import { useOverlayViewModel } from '@/features/overlay/useOverlayViewModel';
 import { useSettingsSync } from '@/features/settings/useSettingsSync';
 import { CompactOverlay } from '@/features/compact/CompactOverlay';
 import { CompactSettingsSheet } from '@/features/compact/CompactSettingsSheet';
+import { GRCompactOverlay } from '@/features/graphic-realism/GRCompactOverlay';
 
 /**
  * Compact overlay entry point.
@@ -24,7 +25,7 @@ export default function OverlayApp() {
     isSimulated,
   } = useOverlayViewModel();
 
-  const theme = useSettingsStore((state) => state.theme);
+  const visualMode = useSettingsStore((state) => state.visualMode);
   const overlayShowShare = useSettingsStore((state) => state.overlayShowShare);
   const overlayShowBars = useSettingsStore((state) => state.overlayShowBars);
   const overlayShowFooter = useSettingsStore((state) => state.overlayShowFooter);
@@ -52,10 +53,6 @@ export default function OverlayApp() {
       detectOverlayEnvironment().inOverlay,
     [],
   );
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
 
   useEffect(() => {
     document.documentElement.dataset.font = overlayFont;
@@ -92,6 +89,22 @@ export default function OverlayApp() {
 
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
+  const presentationProps = {
+    summary,
+    rows: partyView.rows,
+    connection,
+    simulation,
+    isSimulated,
+    showShare: overlayShowShare,
+    showBars: overlayShowBars,
+    barOpacity: overlayBarOpacity / 100,
+    showFooter: overlayShowFooter,
+    onOpenSettings: () => setSettingsOpen(true),
+    onPause: () => sessionController.pauseSimulation(),
+    onResume: () => sessionController.resumeSimulation(),
+    onRestart: () => sessionController.restartSimulation(),
+  };
+
   return (
     <div className={overlayMode ? 'overlay-mode' : 'overlay-preview'}>
       <div
@@ -106,21 +119,11 @@ export default function OverlayApp() {
           </div>
         ) : null}
 
-        <CompactOverlay
-          summary={summary}
-          rows={partyView.rows}
-          connection={connection}
-          simulation={simulation}
-          isSimulated={isSimulated}
-          showShare={overlayShowShare}
-          showBars={overlayShowBars}
-          barOpacity={overlayBarOpacity / 100}
-          showFooter={overlayShowFooter}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onPause={() => sessionController.pauseSimulation()}
-          onResume={() => sessionController.resumeSimulation()}
-          onRestart={() => sessionController.restartSimulation()}
-        />
+        {visualMode === 'graphic-realism' ? (
+          <GRCompactOverlay {...presentationProps} />
+        ) : (
+          <CompactOverlay {...presentationProps} />
+        )}
 
         {!overlayMode ? (
           <p className="overlay-preview-hint">

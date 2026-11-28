@@ -5,6 +5,13 @@ import type { SimulationSpeed } from '@/core/models/combat';
 import { DEFAULT_SIMULATION_SCENARIO_ID } from '@/mocks/fixtures/encounters';
 
 export type ThemeId = 'abyss' | 'nebula' | 'frost';
+
+/**
+ * Orthogonal presentation axis. `standard` is the existing application
+ * appearance. `graphic-realism` is an experimental alternative visual system
+ * that consumes the same combat data and view models.
+ */
+export type VisualMode = 'standard' | 'graphic-realism';
 export type LayoutMode = 'compact' | 'expanded';
 export type SourcePreference = 'auto' | 'live' | 'simulation';
 export type OverlayFont = 'segoe' | 'bahnschrift' | 'consolas';
@@ -39,8 +46,29 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
 ];
 
+export interface VisualModeDefinition {
+  id: VisualMode;
+  name: string;
+  description: string;
+}
+
+export const VISUAL_MODES: readonly VisualModeDefinition[] = [
+  {
+    id: 'standard',
+    name: 'Standard',
+    description: 'The original dashboard and overlay presentation.',
+  },
+  {
+    id: 'graphic-realism',
+    name: 'Graphic Realism',
+    description: 'Instrument-like layout, restrained color, solid typography.',
+  },
+];
+
 export interface DisplaySettings {
   theme: ThemeId;
+  /** Presentation mode. Independent of the accent palette in `theme`. */
+  visualMode: VisualMode;
   layout: LayoutMode;
   sourcePreference: SourcePreference;
   showHps: boolean;
@@ -66,6 +94,7 @@ export interface DisplaySettings {
 
 interface SettingsActions {
   setTheme(theme: ThemeId): void;
+  setVisualMode(mode: VisualMode): void;
   setLayout(layout: LayoutMode): void;
   setSourcePreference(preference: SourcePreference): void;
   setSimulationScenario(id: string): void;
@@ -98,6 +127,7 @@ export type SettingsStore = DisplaySettings & SettingsActions;
 
 export const DEFAULT_SETTINGS: DisplaySettings = {
   theme: 'abyss',
+  visualMode: 'standard',
   layout: 'expanded',
   sourcePreference: 'auto',
   showHps: true,
@@ -125,6 +155,7 @@ export const useSettingsStore = create<SettingsStore>()(
       ...DEFAULT_SETTINGS,
 
       setTheme: (theme) => set({ theme }),
+      setVisualMode: (visualMode) => set({ visualMode }),
       setLayout: (layout) => set({ layout }),
       setSourcePreference: (sourcePreference) => set({ sourcePreference }),
       setSimulationScenario: (simulationScenarioId) =>
@@ -145,6 +176,7 @@ export const useSettingsStore = create<SettingsStore>()(
       version: 1,
       partialize: (state): DisplaySettings => ({
         theme: state.theme,
+        visualMode: state.visualMode,
         layout: state.layout,
         sourcePreference: state.sourcePreference,
         showHps: state.showHps,

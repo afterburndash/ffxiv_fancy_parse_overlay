@@ -59,7 +59,7 @@ describe('PartyList', () => {
     expect(screen.getByText('Dragoon')).toBeInTheDocument();
     expect(screen.getByText('White Mage')).toBeInTheDocument();
     expect(screen.getByText('14,200')).toBeInTheDocument();
-    expect(screen.getByText('60.0%')).toBeInTheDocument();
+    expect(screen.getByText('60%')).toBeInTheDocument();
     expect(screen.getByText('9,800')).toBeInTheDocument();
     expect(screen.getByText('You')).toBeInTheDocument();
   });

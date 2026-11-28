@@ -85,10 +85,11 @@ all numeric columns are right-anchored so resizing widens the name column withou
 shifting the metrics. Row density (`compact`, `standard`, `roomy`) is a separate
 preference from text size, so operators can fit eight players vertically without
 reducing legibility. Three independent opacity preferences control the panel
-surface (`--ol-bg-opacity`), job-colored bars (a `barOpacity` prop multiplied into
-each gradient), and extra header/footer shading (`--ol-chrome-opacity`). Numeric
-values stay opaque and use a dark text shadow so they remain legible over bright
-job-color bars. The dashboard link uses a CEF-safe clipboard helper that tries
+surface (`--ol-bg-opacity`), job-colored bars (`barOpacity` scales a gradient
+that ends at full color on the right and tapers left), and extra header/footer
+shading (`--ol-chrome-opacity`). Numeric values stay opaque and use a dark text
+shadow so they remain legible over bright job-color bars. The dashboard link
+uses a CEF-safe clipboard helper that tries
 `document.execCommand('copy')` before the Clipboard API and selects the URL for
 manual Ctrl+C if both fail. The browser preview renders the panel as a wide table
 card. Outside that environment it adds a preview backdrop and setup hint instead
@@ -98,6 +99,36 @@ Display settings written by one same-origin window are rehydrated in the other b
 `useSettingsSync`, which listens for `storage` events and calls the Zustand
 persist `rehydrate()`. OverlayPlugin CEF windows are separate storage origins,
 so they keep independent display settings by design.
+
+## Visual presentation themes
+
+Presentation mode (`visualMode: 'standard' | 'graphic-realism'`) is a second,
+independent axis from the accent palette (`theme: abyss | nebula | frost`).
+Both live in the persisted `settingsStore`; `ThemeProvider` writes them to
+`data-visual` / `data-theme` on `<html>` and injects the Graphic Realism token
+CSS. Standard is the default, so existing behavior is unchanged until the user
+opts in.
+
+The Graphic Realism tokens are defined once in `src/theme/graphicRealismTokens.ts`
+and emitted as `--gr-*` custom properties. Overridden shared variables let
+existing controls and dialogs inherit the new material without duplicating
+components. `src/theme/graphic-realism.css` carries the dashboard geometry;
+`src/overlay/overlay.css` carries the CEF-safe compact overlay rules.
+
+Theme-specific presentation components live in `src/features/graphic-realism/`:
+
+- `GraphicRealismDashboard` composes the masthead, roster, local player,
+  encounter summary and telemetry from the same `OverlayViewModel` used by the
+  Standard dashboard.
+- `GRCompactOverlay` is the alternative in-game surface. It receives the same
+  props and callbacks as `CompactOverlay`.
+- `GRTelemetry` wraps the existing `DpsTrendChart` with the `telemetry`
+  presentation. `buildDpsChartOption` changes only visual parameters (grid,
+  axis lines, fill opacity, line weight); series data and all rolling-window
+  math are unchanged.
+
+No parser, combat calculation, store data flow, or OverlayPlugin integration is
+duplicated or modified for either presentation.
 
 ## Directory map
 
@@ -112,6 +143,7 @@ src/
   features/
     compact/           Compact header, party rows, footer, overlay settings
     diagnostics/       Diagnostics sheet
+    graphic-realism/   Alternative dashboard + compact overlay presentation
     overlay/           Dashboard header, roster, focus, totals, trend, dock
     settings/          Dashboard settings sheet and cross-window sync
   integrations/
@@ -123,6 +155,7 @@ src/
   overlay/             Compact overlay entry point, page composition, plain CSS
   services/            Session controller and source resolution
   store/               Zustand combat and persisted settings stores
+  theme/               Visual mode provider, tokens, dashboard GR stylesheet
 tests/
   components/          Testing Library component tests
   core/                Parsers, buffers, view models

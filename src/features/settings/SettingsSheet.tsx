@@ -13,7 +13,9 @@ import { sessionController } from '@/services';
 import { openPageInNewWindow } from '@/lib/pages';
 import {
   THEMES,
+  VISUAL_MODES,
   type SourcePreference,
+  type VisualMode,
 } from '@/store/settingsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Button } from '@/components/ui/button';
@@ -81,6 +83,16 @@ const STAT_TOGGLES = [
   },
 ] as const;
 
+const VISUAL_MODE_OPTIONS: readonly {
+  value: VisualMode;
+  label: string;
+  ariaLabel: string;
+}[] = VISUAL_MODES.map((mode) => ({
+  value: mode.id,
+  label: mode.name,
+  ariaLabel: `${mode.name} visual presentation`,
+}));
+
 function SettingsSection({
   title,
   description,
@@ -113,20 +125,24 @@ function SettingsSection({
 export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   const {
     theme,
+    visualMode,
     layout,
     sourcePreference,
     simulationScenarioId,
     setTheme,
+    setVisualMode,
     setLayout,
     setSourcePreference,
     toggleSetting,
   } = useSettingsStore(
     useShallow((state) => ({
       theme: state.theme,
+      visualMode: state.visualMode,
       layout: state.layout,
       sourcePreference: state.sourcePreference,
       simulationScenarioId: state.simulationScenarioId,
       setTheme: state.setTheme,
+      setVisualMode: state.setVisualMode,
       setLayout: state.setLayout,
       setSourcePreference: state.setSourcePreference,
       toggleSetting: state.toggleSetting,
@@ -194,11 +210,33 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       <div className="space-y-6">
         <SettingsSection
           title="Appearance"
-          description="Themes change the accent and surface palette without touching combat data."
+          description="Choose the visual presentation or accent palette. Neither changes combat data."
           icon={Palette}
         >
-          <div className="grid grid-cols-3 gap-2">
-            {THEMES.map((candidate) => {
+          <div className="text-xs font-medium text-foreground">
+            Visual presentation
+          </div>
+          <p className="mt-0.5 text-[10px] leading-relaxed text-faint">
+            Standard keeps the original layout. Graphic Realism is an
+            experimental instrument-style view of the same data.
+          </p>
+          <div className="mt-2.5">
+            <Segmented
+              value={visualMode}
+              options={VISUAL_MODE_OPTIONS}
+              onChange={setVisualMode}
+              ariaLabel="Visual presentation"
+              fullWidth
+            />
+          </div>
+
+          {visualMode === 'standard' ? (
+            <div className="mt-5">
+              <div className="text-xs font-medium text-foreground">
+                Accent palette
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {THEMES.map((candidate) => {
               const active = candidate.id === theme;
 
               return (
@@ -234,7 +272,14 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
                 </button>
               );
             })}
-          </div>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-5 text-[10px] leading-relaxed text-faint">
+              Graphic Realism uses its own graphite palette. Your accent palette
+              is retained and applies again when you switch back to Standard.
+            </p>
+          )}
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <div>

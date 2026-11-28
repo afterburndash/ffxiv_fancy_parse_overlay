@@ -6,11 +6,6 @@ const oneDecimalFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 
-const percentFormatter = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
 const compactFormatter = new Intl.NumberFormat('en-US', {
   notation: 'compact',
   maximumFractionDigits: 2,
@@ -33,7 +28,7 @@ export function formatCompact(value: number | undefined): string {
 
 export function formatPercent(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return '—';
-  return `${percentFormatter.format(value)}%`;
+  return `${integerFormatter.format(value)}%`;
 }
 
 /** Format an elapsed duration as `MM:SS` or `H:MM:SS`. */

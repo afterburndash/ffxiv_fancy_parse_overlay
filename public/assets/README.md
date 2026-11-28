@@ -8,5 +8,7 @@ Planned additions:
 - Encounter/boss imagery for post-fight reports.
 - Brand assets for the desktop shell.
 
-The current UI deliberately uses text job badges and Lucide icons so that the
-initial prototype has no third-party art licensing dependency.
+The compact overlay bundles small, locally served job icons from an
+MIT-licensed collection (`src/assets/job-icons/`); the underlying artwork is
+Square Enix IP, so see that directory's README before redistributing. Other
+UI chrome still uses Lucide icons.

@@ -89,7 +89,9 @@ Run `npm run test:e2e:install` once per machine before the first e2e run.
   `--ol-chrome-opacity` for header/footer shading, and the `barOpacity` prop for
   job-colored bars. Settings are stored as 0–100 percentages: background divides
   by 100, chrome is an additional shade and also scales by 0.55, and bars are
-  passed to the component as a 0–1 multiplier. Keep text opaque and rely on its
+  passed to the component as a 0–1 multiplier on a gradient from ~2.5% alpha at
+  the left to full alpha at the right. A 100% bar has a fully colored right edge
+  even when the panel background is translucent. Keep text opaque and rely on its
   dark shadow for contrast over colored bars.
 - The compact stat grid deliberately uses fixed tracks for every metric and a
   single flexible name track. Keep numeric columns right-aligned and avoid adding
