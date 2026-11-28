@@ -477,6 +477,55 @@ describe('combatStore', () => {
     expect(useCombatStore.getState().lastCompletedPull).toBeNull();
   });
 
+  it('archives the previous pull when the next one starts without an inactive snapshot', () => {
+    const store = useCombatStore.getState();
+    const combatants = [
+      { id: 'A', name: 'Aria Voss', job: 'DRG' as const, dps: 10_000 },
+    ];
+    store.applyEvent({
+      type: 'party',
+      members: [{ id: '1', name: 'Aria Voss', job: 'DRG', inParty: true }],
+      receivedAt: 1,
+    });
+
+    const pulls: Array<[number, number, number]> = [
+      [0, 30_000, 2_000_000],
+      [1, 31_000, 2_100_000],
+    ];
+    for (const [index, durationMs, totalDamage] of pulls) {
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: makeSnapshot(index, {
+          encounterId: 'pull-a',
+          title: 'The Same Boss',
+          active: true,
+          durationMs,
+          totalDamage,
+          combatants,
+        }),
+      });
+    }
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(2, {
+        encounterId: 'pull-b',
+        title: 'The Same Boss',
+        active: true,
+        durationMs: 1_000,
+        totalDamage: 1_000,
+        combatants,
+      }),
+    });
+
+    const state = useCombatStore.getState();
+    expect(state.pastPulls).toHaveLength(1);
+    expect(state.pastPulls[0]?.encounterId).toBe('pull-a');
+    expect(state.pastPulls[0]?.durationMs).toBeGreaterThanOrEqual(31_000);
+    expect(state.dpsHistory).toHaveLength(1);
+    expect(state.lastCompletedPull).toBeNull();
+  });
+
   it('clears the archived pull when a different character logs in', () => {
     const store = useCombatStore.getState();
     const combatant = {

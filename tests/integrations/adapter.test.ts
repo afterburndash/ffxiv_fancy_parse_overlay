@@ -58,6 +58,42 @@ const COMBAT_DATA = {
   isActive: 'true',
 };
 
+function combatData(options: {
+  title?: string;
+  duration: string;
+  damage: string;
+  active?: string;
+}) {
+  return {
+    ...COMBAT_DATA,
+    Encounter: {
+      ...COMBAT_DATA.Encounter,
+      title: options.title ?? COMBAT_DATA.Encounter.title,
+      DURATION: options.duration,
+      damage: options.damage,
+    },
+    isActive: options.active ?? 'true',
+  };
+}
+
+async function startAdapter() {
+  const { scope, api } = createScope({ withTransport: true });
+  const adapter = new OverlayPluginAdapter({
+    scope,
+    loadCommonJs: () => Promise.resolve(),
+  });
+  const events: DomainEvent[] = [];
+  adapter.subscribe((event) => events.push(event));
+  await adapter.start();
+  return { adapter, api, events };
+}
+
+function encounterIds(events: readonly DomainEvent[]): string[] {
+  return events
+    .filter((event) => event.type === 'snapshot')
+    .map((event) => (event.type === 'snapshot' ? event.snapshot.encounterId : ''));
+}
+
 describe('OverlayPluginAdapter', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -234,6 +270,63 @@ describe('OverlayPluginAdapter', () => {
     expect(statuses).toContain('stale');
     expect(statuses).toContain('disconnected');
 
+    adapter.stop();
+  });
+
+  it('deduplicates encounter IDs through a normal in-combat sequence', async () => {
+    const { adapter, api, events } = await startAdapter();
+    const handler = api.handlers.get('CombatData');
+
+    handler?.(combatData({ duration: '10', damage: '100000' }));
+    handler?.(combatData({ duration: '11', damage: '110000' }));
+    handler?.(combatData({ duration: '12', damage: '120000' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-1', 'live-1']);
+    adapter.stop();
+  });
+
+  it('splits same-title back-to-back pulls without an inactive snapshot', async () => {
+    const { adapter, api, events } = await startAdapter();
+    const handler = api.handlers.get('CombatData');
+
+    handler?.(combatData({ duration: '30', damage: '2000000' }));
+    handler?.(combatData({ duration: '31', damage: '2100000' }));
+    // New pull: ACT keeps the title but resets duration and cumulative damage.
+    handler?.(combatData({ duration: '01', damage: '1000' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-1', 'live-2']);
+    adapter.stop();
+  });
+
+  it('keeps one encounter across an inactive post-fight snapshot', async () => {
+    const { adapter, api, events } = await startAdapter();
+    const handler = api.handlers.get('CombatData');
+
+    handler?.(combatData({ duration: '10', damage: '100000' }));
+    handler?.(combatData({ duration: '10', damage: '100000', active: 'false' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-1']);
+    adapter.stop();
+  });
+
+  it('starts a new encounter when the zone changes with the same title', async () => {
+    const { adapter, api, events } = await startAdapter();
+    const handler = api.handlers.get('CombatData');
+
+    api.handlers.get('ChangeZone')?.({
+      type: 'ChangeZone',
+      zoneID: 1000,
+      zoneName: 'Starting Zone',
+    });
+    handler?.(combatData({ duration: '10', damage: '100000' }));
+    api.handlers.get('ChangeZone')?.({
+      type: 'ChangeZone',
+      zoneID: 1234,
+      zoneName: 'Another Zone',
+    });
+    handler?.(combatData({ duration: '11', damage: '110000' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-2']);
     adapter.stop();
   });
 });

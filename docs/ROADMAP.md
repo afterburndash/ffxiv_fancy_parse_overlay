@@ -75,20 +75,27 @@ For the current handoff state and immediate next actions, see
 - Unit, integration, component, simulation, and Playwright smoke tests.
 - Architecture, event schema, development, and status documentation.
 
+## Shipped: v0.5 — live validation and encounter boundaries
+
+- Real ACT WebSocket session validated end to end; the in-game CEF overlay and
+  headless compact overlay rendered identical values at a synchronized capture
+  with zero protocol warnings.
+- Anonymized single-player and eight-player CombatData fixtures with integration
+  tests for normalization and roster merging.
+- Encounter changes inferred from title changes, false→true activation, duration
+  resets, cumulative-damage resets, and zone changes, with guards for partial
+  payloads.
+- Same-title back-to-back pulls split correctly when ACT omits an inactive
+  snapshot; encounter-change archiving uses the previous pull, not the new one.
+
 ## Near term: v0.5 — live hardening
 
 Priority is confidence against real ACT installations before adding a backend.
 
-1. **Validate against real ACT sessions**
-   - Test WebSocket and CEF transports.
-   - Verify `encdps`/`enchps` behavior across ACT versions.
-   - Confirm party roster behavior in dungeons, raids, and trusts.
-   - Record anonymized payload fixtures for regression tests.
-
-2. **Encounter boundary refinements**
-   - Handle same-title back-to-back pulls.
-   - Handle ACT's active/inactive transitions and out-of-combat snapshots.
-   - Consider zone-change and pull-detection integration from log lines.
+1. ~~Validate against real ACT sessions~~ — shipped above; direct
+   `window.OverlayPluginApi` transport and more ACT versions remain to check.
+2. ~~Encounter boundary refinements~~ — shipped above; log-line based detection
+   remains optional.
 
 3. **Metric quality**
    - Optionally display active DPS alongside encounter DPS.

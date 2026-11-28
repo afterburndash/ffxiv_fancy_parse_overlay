@@ -3,9 +3,9 @@
 **Project:** FFXIV Combat Companion  
 **Version:** 0.4.0  
 **Last updated:** 2026-11-27  
-**Repository state:** `master` has **no commits yet**. Every project file is
-untracked. Treat the whole working tree as user work: do not rewrite or delete
-files casually, and do not create a commit unless the user asks.
+**Repository state:** `master` has four commits and an `origin` remote; the
+working tree is clean. Treat the whole tree as user work: do not rewrite or
+delete files casually, and do not create a commit unless the user asks.
 
 This is the entry point for any agent picking up the project. Read it first, then
 follow the links for detailed design and history.
@@ -30,21 +30,24 @@ gameplay modification. Keep it that way.
 - v0.4.0 is feature-complete for the compact-overlay readability milestone.
 - Both surfaces, live OverlayPlugin integration, validation, diagnostics, and
   deterministic simulation are implemented.
-- The live adapter has been exercised against a faithful mocked OverlayPlugin
-  API, **not yet against a real ACT session in this repository**.
+- The live adapter was exercised against a faithful mocked OverlayPlugin API
+  **and validated against real ACT sessions on 2026-11-27**. A synchronized
+  capture showed the in-game CEF overlay and the headless compact overlay
+  rendering identical values with zero protocol warnings. Anonymized
+  single-player and eight-player payload fixtures are in `tests/fixtures/live/`.
 - The working tree has been verified green on 2026-11-27:
 
   | Check | Result |
   | --- | --- |
   | `npm run typecheck` | Pass |
   | `npm run lint` | Pass, no warnings |
-  | `npm test` | 22 files, 158 tests pass |
+  | `npm test` | 24 files, 178 tests pass |
   | `npm run test:e2e` | 13 Playwright tests pass |
   | `npm run build` | Pass, two HTML entry points |
 
-- Nothing is currently in progress or blocked.
-- All changes are uncommitted. A baseline commit is a sensible first action
-  **only after the user approves**.
+- Two real ACT payload fixtures (single-player and eight-player) are covered by
+  normalization and roster-merge integration tests.
+- Nothing is currently in progress or blocked. There is no pending commit.
 
 ## First commands
 
@@ -202,7 +205,13 @@ These landed in the v0.4.0 working tree and are easy to break:
    combatants missing from an outdated `PartyChanged` roster, but keeps jobless
    pets/summons out.
 5. **Completed-pull retention** — `combatStore` archives the final snapshot and
-   roster; `selectPullDisplay` shows it until the next active pull.
+   roster; `selectPullDisplay` shows it until the next active pull. On an
+   encounter change it archives the *previous* snapshot, never the new pull's
+   first snapshot.
+6. **Live fixtures** — `tests/fixtures/live/` holds anonymized real ACT
+   payloads (solo and eight-player); no real player names are stored.
+7. **Encounter boundaries** — `src/integrations/overlayplugin/encounterIdentity.ts`
+   is the single source of boundary rules used by the adapter.
 
 ## Common change recipes
 
@@ -270,8 +279,10 @@ assert canvas pixels in jsdom.
   the schema also accepts booleans and 1/0.
 - **`YOU` alias:** ACT may key the local player's combatant as `YOU`; the merge
   maps it to the primary-player row.
-- **Encounter identity is inferred** from title change, false→true activation, or
-  a duration reset. Same-title back-to-back pulls remain a known risk.
+- **Encounter identity is inferred** by `shouldStartNewEncounter` from a title
+  change, false→true activation, a duration reset, a cumulative-damage reset,
+  or a zone change. Same-title back-to-back pulls are covered by the reset
+  signals; without log-line detection there is no further boundary signal.
 - **`CombatData` is a latest-state snapshot**, once per second while in combat.
   Silence out of combat is normal; do not treat it as a disconnect.
 - **Source resolution order:** URL `?mode=` → saved preference → OverlayPlugin
@@ -294,12 +305,15 @@ assert canvas pixels in jsdom.
 
 ## Next actions, in priority order
 
-1. **Validate live behavior in a real ACT + OverlayPlugin install** over both
-   WebSocket and CEF. Capture anonymized payload fixtures for regression tests
-   and fix any field differences.
-2. **Create the baseline commit** once the user approves the working tree.
-3. **Harden encounter boundaries** for same-title back-to-back pulls and
-   out-of-combat snapshots.
+1. **Validate live behavior in a real ACT + OverlayPlugin install** — done on
+   2026-11-27 over WebSocket and in-game CEF; anonymized fixtures and tests
+   are committed. Direct `window.OverlayPluginApi` transport and further ACT
+   versions remain to be checked.
+2. **Create the baseline commit** — already done; commit new work only when the
+   user asks.
+3. **Harden encounter boundaries** — done for same-title back-to-back pulls via
+   duration and cumulative-damage resets, plus zone changes. Optional
+   log-line based pull detection remains a future improvement.
 4. **Persist pull history** with bounded retention and explicit delete controls,
    then share it between dashboard windows without mixing sessions.
 5. **Add overlay scale/width presets** for common game resolutions; opacity,

@@ -196,6 +196,34 @@ function createCompletedPull(
   };
 }
 
+/**
+ * Archive the encounter that was current before a new encounter ID arrived.
+ *
+ * On an encounter change the incoming snapshot belongs to the *next* pull, so
+ * it must not be treated as the final state of the previous one. This matters
+ * for back-to-back pulls where ACT never reports an inactive snapshot and both
+ * fights have the same title.
+ */
+function archiveEncounterChange(
+  previous: EncounterSnapshot,
+  party: readonly PartyMember[],
+  completedAt: number,
+): CompletedPull | undefined {
+  if (
+    previous.combatants.length === 0 &&
+    previous.totalDamage === undefined &&
+    previous.durationMs === undefined
+  ) {
+    return undefined;
+  }
+
+  return {
+    snapshot: { ...previous, active: false },
+    party: party.length > 1 ? [...party] : [],
+    completedAt,
+  };
+}
+
 function applyCompletedPull(
   current: CompletedPull | null,
   next: CompletedPull,
@@ -247,9 +275,8 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
               pastPulls = appendPullHistory(pastPulls, archived);
             }
 
-            const completed = createCompletedPull(
+            const completed = archiveEncounterChange(
               previous,
-              event.snapshot,
               state.party,
               event.snapshot.receivedAt,
             );

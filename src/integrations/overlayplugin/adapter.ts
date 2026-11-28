@@ -24,6 +24,7 @@ import {
   OVERLAY_EVENT_NAMES,
   type OverlayEventName,
 } from './events';
+import { shouldStartNewEncounter } from './encounterIdentity';
 import {
   normalizeChangeZone,
   normalizeCombatData,
@@ -389,17 +390,7 @@ export class OverlayPluginAdapter implements CombatSource {
     const previous = this.previousSnapshot;
     if (!previous) return `live-${this.encounterCounter}`;
 
-    const titleChanged =
-      previous.title !== undefined &&
-      snapshot.title !== undefined &&
-      previous.title !== snapshot.title;
-    const reactivated = previous.active === false && snapshot.active === true;
-    const durationReset =
-      previous.durationMs !== undefined &&
-      snapshot.durationMs !== undefined &&
-      snapshot.durationMs + 1_000 < previous.durationMs;
-
-    if (titleChanged || reactivated || durationReset) {
+    if (shouldStartNewEncounter(previous, snapshot)) {
       this.encounterCounter += 1;
       return `live-${this.encounterCounter}`;
     }

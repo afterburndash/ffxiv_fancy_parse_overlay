@@ -2,9 +2,10 @@
 
 **Last updated:** 2026-11-27  
 **Version:** 0.4.0  
-**Milestone:** Compact overlay layout and readability — complete  
-**Next milestone:** Live ACT hardening (v0.5)  
-**Repository state:** `master` has no commits yet; all project files are untracked.  
+**Milestone:** Live ACT validation and encounter boundaries — complete
+**Next milestone:** Presentation and bounded persistence
+**Repository state:** `master` has four commits and an `origin` remote; the
+working tree is clean.
 **Handoff guide:** [AGENTS.md](AGENTS.md)
 
 ## Summary
@@ -22,12 +23,14 @@ pull as low-opacity grey lines. A deterministic simulation exercises the same
 pipeline, so the entire UI is usable and testable without ACT.
 
 The live adapter is covered by unit and integration tests using a mocked
-OverlayPlugin API. It has not yet been validated against a full ACT session on a
-live game client in this repository.
+OverlayPlugin API. It was validated on 2026-11-27 against a real ACT session:
+the in-game CEF overlay and the headless compact overlay rendered identical
+values at a synchronized capture, with zero protocol warnings across 82
+snapshots and 6,288 log lines.
 
-The repository has no commit history yet. Everything in the working tree is
-untracked on `master`; create the baseline commit only when the user approves.
-The current implementation and verification state are captured below.
+The repository has four commits, including the live-validation and
+encounter-boundary hardening described below. The current implementation and
+verification state are captured below.
 
 ## Implemented
 
@@ -45,6 +48,25 @@ The current implementation and verification state are captured below.
 - `getVersion` heartbeat with stale/disconnected thresholds.
 - Listener and timer cleanup on stop; generation guards for source switching.
 - Raw payload retention for diagnostics.
+
+### Live validation and fixtures
+
+- Anonymized real ACT payloads in `tests/fixtures/live/`: a solo DRG snapshot and
+  an eight-player duty snapshot, with all personal names replaced.
+- Integration tests cover the boundary schema, `encdps`/`enchps`, mixed-case job
+  abbreviations, crit/DH/CDH, formatted max hit, `YOU` alias mapping, and an
+  eight-row roster merge.
+- Real WebSocket session validated end-to-end against the in-game CEF overlay.
+
+### Encounter boundaries
+
+- `src/integrations/overlayplugin/encounterIdentity.ts` infers encounter changes
+  from title changes, false→true activation, duration resets, cumulative-damage
+  resets, and zone changes, with guards for partially populated payloads.
+- Back-to-back pulls with the same title are split when ACT resets duration or
+  cumulative damage without emitting an inactive snapshot.
+- On an encounter change the store archives the previous snapshot, never the
+  new pull's first snapshot.
 
 ### Domain and state
 
@@ -175,9 +197,10 @@ Run on 2026-11-27 (Windows, Node 26.13.1, npm 11.20.0):
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 22 files, 158 tests pass |
+| `npm test` | 24 files, 178 tests pass |
 | `npm run test:e2e` | 13 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
+| Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
 
 Production build output:
@@ -206,7 +229,6 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 - Active-DPS mode, overkill, buff uptime, or death recap.
 - Licensed job icons or boss artwork.
 - Localization.
-- Real ACT regression fixtures captured from actual fights.
 - Automatic updates or a packaged desktop shell.
 - Compact overlay scale/width presets, per-job focus modes, or display-profile
   import/export.
@@ -214,10 +236,12 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 
 ## Known limitations and risks
 
-1. **No real ACT validation yet.** The adapter is tested against a faithful mock;
-   field variance across ACT versions remains to be confirmed.
+1. **Direct OverlayPlugin API transport is still mock-tested only.** The live
+   validation used the WebSocket transport, including inside the in-game CEF
+   overlay; field variance across ACT versions remains to be confirmed.
 2. **Encounter identity is inferred.** There is no formal encounter ID in
-   CombatData. Same-title back-to-back pulls may need log-based detection.
+   CombatData. Multiple signals reduce the risk, but a same-title pull with no
+   duration or damage reset would still need log-based detection.
 3. **Live starts mid-fight.** CombatData is latest state; earlier log lines are
    unavailable if the overlay opens after the pull.
 4. **Log coverage is intentionally small.** Types 20/21/22/25/26/30 are decoded
@@ -243,16 +267,12 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 
 ## Recommended next actions
 
-1. Create the baseline commit once the user approves the current working tree.
-2. Run both surfaces against a real ACT + OverlayPlugin installation over both
-   WebSocket and CEF; record anonymized fixtures and fix any field differences.
-3. Harden encounter boundaries for same-title pulls and out-of-combat snapshots.
-4. Validate compact overlay legibility and sizing at common game resolutions;
-   add scale/width presets. Opacity, typeface, text size, and row density are
-   already implemented.
-5. Persist pull-comparison history with bounded retention and explicit delete
+1. Update docs and commit the v0.5 hardening work when the user approves.
+2. Add overlay scale/width presets for common game resolutions; opacity,
+   typeface, text size, and row density are already implemented.
+3. Persist pull-comparison history with bounded retention and explicit delete
    controls, then add per-boss labels and metric toggles to saved reports.
-6. Add column and sort configuration for different overlay sizes.
-7. Capture regression fixtures for all supported log line types.
-8. Only then start the local Fastify/SQLite/Drizzle backend described in
+4. Add column and sort configuration for different overlay sizes.
+5. Capture regression fixtures for all supported log line types.
+6. Only then start the local Fastify/SQLite/Drizzle backend described in
    `docs/ROADMAP.md`.

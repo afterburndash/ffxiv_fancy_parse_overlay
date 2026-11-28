@@ -206,14 +206,19 @@ state.
 ## Encounter identity
 
 ACT CombatData is a latest-state snapshot, not a delta. A new encounter is
-inferred in the live adapter when any of these is true:
+inferred in `src/integrations/overlayplugin/encounterIdentity.ts` when any of
+these is true:
 
 - the encounter title changed,
 - `isActive` changed from `false` to `true`,
-- the reported duration dropped by more than one second.
+- the reported duration dropped by more than one second,
+- cumulative encounter damage dropped by more than half,
+- the zone name changed.
 
-The generated ID (`live-N`) remains stable for the encounter's lifetime. The
-simulation uses `fixtureId#runNumber` and is explicit rather than inferred.
+The ID (`live-N`) remains stable for the encounter's lifetime. The simulation
+uses `fixtureId#runNumber` and is explicit rather than inferred. The damage and
+zone signals cover same-title back-to-back pulls where ACT never reports an
+inactive snapshot.
 
 If the overlay opens mid-fight, the first CombatData snapshot already contains
 ACT's current totals; no replay is required for the roster. Historical log lines
