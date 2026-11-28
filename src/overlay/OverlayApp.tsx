@@ -8,6 +8,7 @@ import { useSettingsSync } from '@/features/settings/useSettingsSync';
 import { CompactOverlay } from '@/features/compact/CompactOverlay';
 import { CompactSettingsSheet } from '@/features/compact/CompactSettingsSheet';
 import { GRCompactOverlay } from '@/features/graphic-realism/GRCompactOverlay';
+import { ReadoutOverlay } from '@/features/readout/ReadoutOverlay';
 
 /**
  * Compact overlay entry point.
@@ -121,6 +122,8 @@ export default function OverlayApp() {
 
         {visualMode === 'graphic-realism' ? (
           <GRCompactOverlay {...presentationProps} />
+        ) : visualMode === 'readout' ? (
+          <ReadoutOverlay {...presentationProps} />
         ) : (
           <CompactOverlay {...presentationProps} />
         )}

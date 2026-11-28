@@ -2,7 +2,6 @@ import { HeartPulse, Shield, Skull, UserRoundSearch } from 'lucide-react';
 import type { LocalPlayerViewModel } from '@/core/combat/partyViewModel';
 import { JOB_ROLE_LABELS } from '@/core/models/jobs';
 import { JobBadge } from '@/components/JobBadge';
-import { Badge } from '@/components/ui/badge';
 import { formatPercent, formatRate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -95,7 +94,6 @@ export function PlayerFocus({
             Your performance
           </h2>
         </div>
-        {player.isIdentified ? <Badge variant="accent">You</Badge> : null}
       </div>
 
       {!player.isIdentified ? (

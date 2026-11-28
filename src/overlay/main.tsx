@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import OverlayApp from './OverlayApp';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import '../overlay/overlay.css';
+import '../theme/readout-overlay.css';
 
 const rootElement = document.getElementById('root');
 

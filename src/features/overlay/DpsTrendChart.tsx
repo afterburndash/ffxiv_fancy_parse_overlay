@@ -228,7 +228,7 @@ export function DpsTrendCard({
             {formatRate(currentValue)}
           </div>
           <div className="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-faint">
-            {metric === 'personal' ? 'You' : 'Raid'} ·{' '}
+            {metric === 'personal' ? 'Personal' : 'Raid'} ·{' '}
             {memberView ? 'members · ' : ''}
             {mode === 'total' ? 'total' : 'current'}
             {reviewingCompletedPull ? ' · last pull' : ''}
@@ -241,7 +241,7 @@ export function DpsTrendCard({
           <Segmented
             value={metric}
             options={[
-              { value: 'personal', label: 'You', ariaLabel: 'Show personal DPS' },
+              { value: 'personal', label: 'Personal', ariaLabel: 'Show personal DPS' },
               { value: 'raid', label: 'Raid', ariaLabel: 'Show raid DPS' },
             ]}
             onChange={setMetric}
@@ -391,7 +391,7 @@ export function DpsTrendCard({
           {reviewingCompletedPull
             ? 'Showing your latest completed pull. Grey lines are earlier pulls of this encounter.'
             : 'Grey lines are earlier pulls of this encounter.'}{' '}
-          Switch between You and Raid, or Total and Current, to compare both
+          Switch between Personal and Raid, or Total and Current, to compare both
           views.
         </p>
       ) : null}

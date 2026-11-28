@@ -147,11 +147,7 @@ export function GRCompactOverlay({
             return (
               <li
                 key={row.key}
-                className={[
-                  'grc-row',
-                  row.isPrimary ? 'is-local' : '',
-                  (row.deaths ?? 0) > 0 ? 'is-dead' : '',
-                ]
+                className={['grc-row', (row.deaths ?? 0) > 0 ? 'is-dead' : '']
                   .filter(Boolean)
                   .join(' ')}
               >
@@ -174,7 +170,6 @@ export function GRCompactOverlay({
                 </span>
                 <span className="grc-name" title={`${row.name} · ${row.jobName}`}>
                   {row.name}
-                  {row.isPrimary ? <em>Local</em> : null}
                 </span>
                 {showShare ? (
                   <span className="grc-metric" title="Damage share">

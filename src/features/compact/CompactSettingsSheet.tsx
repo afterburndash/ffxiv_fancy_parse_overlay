@@ -397,7 +397,7 @@ export function CompactSettingsSheet({
 
           <SettingsSection
             title="Presentation"
-            description="Standard is the original overlay. Graphic Realism is an experimental instrument-style view with the same data."
+            description="Standard is the original overlay, Graphic Realism is an instrument-style view, and Readout uses quiet rows with one accent. All share the same data."
             icon={LayoutList}
           >
             <div

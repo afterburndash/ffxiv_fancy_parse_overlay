@@ -8,10 +8,10 @@ export type ThemeId = 'abyss' | 'nebula' | 'frost';
 
 /**
  * Orthogonal presentation axis. `standard` is the existing application
- * appearance. `graphic-realism` is an experimental alternative visual system
- * that consumes the same combat data and view models.
+ * appearance. `graphic-realism` and `readout` are alternative visual systems
+ * that consume the same combat data and view models.
  */
-export type VisualMode = 'standard' | 'graphic-realism';
+export type VisualMode = 'standard' | 'graphic-realism' | 'readout';
 export type LayoutMode = 'compact' | 'expanded';
 export type SourcePreference = 'auto' | 'live' | 'simulation';
 export type OverlayFont = 'segoe' | 'bahnschrift' | 'consolas';
@@ -62,6 +62,11 @@ export const VISUAL_MODES: readonly VisualModeDefinition[] = [
     id: 'graphic-realism',
     name: 'Graphic Realism',
     description: 'Instrument-like layout, restrained color, solid typography.',
+  },
+  {
+    id: 'readout',
+    name: 'Readout',
+    description: 'Chart-led layout, quiet rows, one accent.',
   },
 ];
 

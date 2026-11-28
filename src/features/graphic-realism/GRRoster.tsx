@@ -86,11 +86,7 @@ export function GRRoster({
             return (
               <li
                 key={row.key}
-                className={[
-                  'gr-row',
-                  row.isPrimary ? 'is-local' : '',
-                  dead ? 'is-dead' : '',
-                ]
+                className={['gr-row', dead ? 'is-dead' : '']
                   .filter(Boolean)
                   .join(' ')}
               >
@@ -117,9 +113,6 @@ export function GRRoster({
                 <div className="gr-row__identity">
                   <div className="gr-row__name-line">
                     <span className="gr-row__name">{row.name}</span>
-                    {row.isPrimary ? (
-                      <span className="gr-row__local">Local</span>
-                    ) : null}
                     {dead ? (
                       <span className="gr-row__dead">
                         Dead ×{row.deaths}

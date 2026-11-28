@@ -4,6 +4,7 @@ import App from './App';
 import { ThemeProvider } from './theme/ThemeProvider';
 import './index.css';
 import './theme/graphic-realism.css';
+import './theme/readout.css';
 
 const rootElement = document.getElementById('root');
 

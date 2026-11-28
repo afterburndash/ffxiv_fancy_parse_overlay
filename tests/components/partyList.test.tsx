@@ -61,7 +61,7 @@ describe('PartyList', () => {
     expect(screen.getByText('14,200')).toBeInTheDocument();
     expect(screen.getByText('60%')).toBeInTheDocument();
     expect(screen.getByText('9,800')).toBeInTheDocument();
-    expect(screen.getByText('You')).toBeInTheDocument();
+    expect(screen.queryByText('You')).not.toBeInTheDocument();
   });
 
   it('tints dashboard damage bars with the player job color', () => {

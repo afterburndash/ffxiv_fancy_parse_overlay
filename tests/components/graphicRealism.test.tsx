@@ -78,10 +78,10 @@ describe('Graphic Realism presentation', () => {
     expect(screen.getByText('14,200')).toBeInTheDocument();
     expect(screen.getByText('24%')).toBeInTheDocument();
     expect(screen.getByText('Dead ×2')).toBeInTheDocument();
-    expect(screen.getByText('Local')).toBeInTheDocument();
+    expect(screen.queryByText('Local')).not.toBeInTheDocument();
 
     const firstRow = container.querySelector('.gr-row');
-    expect(firstRow).toHaveClass('is-local');
+    expect(firstRow).not.toHaveClass('is-local');
     expect(container.querySelectorAll('.gr-row')).toHaveLength(2);
   });
 

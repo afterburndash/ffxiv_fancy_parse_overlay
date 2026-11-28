@@ -14,6 +14,7 @@ import { useOverlayViewModel } from '@/features/overlay/useOverlayViewModel';
 import { SettingsSheet } from '@/features/settings/SettingsSheet';
 import { useSettingsSync } from '@/features/settings/useSettingsSync';
 import { GraphicRealismDashboard } from '@/features/graphic-realism/GraphicRealismDashboard';
+import { ReadoutDashboard } from '@/features/readout/ReadoutDashboard';
 import { cn } from '@/lib/utils';
 
 export default function App() {
@@ -100,6 +101,27 @@ export default function App() {
           onOpenCompactOverlay={() => openPageInNewWindow('overlay.html')}
           docked={dockVisible}
         />
+      ) : visualMode === 'readout' ? (
+        <ReadoutDashboard
+          vm={vm}
+          settings={{
+            layout,
+            theme,
+            showHps,
+            showDamagePercent,
+            showDamageTaken,
+            showDeaths,
+            showDamageBars,
+            showTrend,
+          }}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+          onOpenCompactOverlay={() => openPageInNewWindow('overlay.html')}
+          onPause={() => sessionController.pauseSimulation()}
+          onResume={() => sessionController.resumeSimulation()}
+          onRestart={() => sessionController.restartSimulation()}
+          onSpeedChange={(speed) => sessionController.setSimulationSpeed(speed)}
+        />
       ) : (
       <main
         id="main"
@@ -175,7 +197,7 @@ export default function App() {
       </main>
       )}
 
-      {dockVisible ? (
+      {dockVisible && visualMode !== 'readout' ? (
         <SimulationDock
           simulation={simulation}
           scenarioName={scenarioName}

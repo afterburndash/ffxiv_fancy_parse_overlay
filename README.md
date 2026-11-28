@@ -35,7 +35,7 @@ same time:
 - Damage bars tinted with each member's FFLogs job color, with the theme accent
   used for unknown jobs.
 - White numeric values with a dark text shadow for legibility over colored bars.
-- Local player highlight and a compact raid-DPS footer.
+- Compact raid-DPS footer.
 - Keeps the just-completed pull's party statistics on screen after combat ends,
   until ACT reports an active snapshot for the next pull.
 - Typeface options (Segoe UI, Bahnschrift, Consolas), four text-size presets, and
@@ -56,7 +56,7 @@ same time:
 - Shows encounter title, zone, duration, combat state, and connection health.
 - Lists the party sorted by damage, with job, DPS, damage share, optional HPS,
   damage taken, deaths, and job-tinted damage bars.
-- Highlights the local player with personal DPS/HPS and encounter contribution.
+- Shows personal DPS/HPS and encounter contribution in a side panel.
 - Supports compact and expanded layouts, three themes, and configurable columns.
 - Plots a DPS trend that toggles between personal and raid DPS, with up to ten
   earlier pulls of the same encounter drawn as low-opacity grey comparison lines.
@@ -106,7 +106,7 @@ instead of blanking the overlay.
 
 ## Visual presentations
 
-Two presentations share one combat state, one set of calculations, and one
+Three presentations share one combat state, one set of calculations, and one
 ACT/OverlayPlugin integration. Switching only changes how the same data is
 drawn:
 
@@ -115,6 +115,9 @@ drawn:
 - **Graphic Realism** — an experimental instrument-style view: graphite
   surfaces, hard-edged geometry, rule-based hierarchy, typographic emphasis,
   restrained color, and a telemetry-style DPS chart.
+- **Readout** — a chart-led view with the DPS trend as the main block, a compact
+  stats strip, job-tinted hairline damage-share rules, sentence-case labels and
+  simulation controls in the page flow instead of a floating dock.
 
 Switch from the dashboard with **Settings → Appearance → Visual presentation**,
 or from the compact overlay with **Settings → Presentation**. The choice is
@@ -168,9 +171,11 @@ Force a mode explicitly:
    Keep `npm run preview` running while using the preview URL. Chromium blocks
    ES-module imports from `file://`, so do not open `dist/*.html` directly.
 4. To position or resize the overlay, uncheck **Enable Clickthrough** and
-   **Lock Overlay**, drag from a non-interactive part of the panel, then lock the
-   overlay and re-enable clickthrough. Clickthrough ignores all mouse input, so it
-   must be off while moving the window.
+   **Lock Overlay**, drag the overlay by its header, then lock the overlay and
+   re-enable clickthrough. Buttons, inputs and the settings sheet are excluded
+   from the drag region, so sliders and toggles do not move the window.
+   Clickthrough ignores all mouse input, so it must be off while moving the
+   window.
 5. OverlayPlugin appends `?OVERLAY_WS=...` for WebSocket overlays. The compact
    overlay detects that automatically. No ACT host or port is hardcoded.
 6. Optionally, open the dashboard in a normal browser on a second monitor with

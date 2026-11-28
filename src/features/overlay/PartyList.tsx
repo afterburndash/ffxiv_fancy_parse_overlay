@@ -1,4 +1,4 @@
-import { Skull, Star, Users } from 'lucide-react';
+import { Skull, Users } from 'lucide-react';
 import type { PartyRow } from '@/core/combat/partyViewModel';
 import { getJobDefinition, JOB_ROLE_LABELS } from '@/core/models/jobs';
 import type { ConnectionStatus } from '@/core/models/combat';
@@ -115,12 +115,7 @@ function PartyRowItem({
     : undefined;
 
   return (
-    <li
-      className={cn(
-        'relative overflow-hidden transition-colors duration-150 hover:bg-white/[0.022]',
-        row.isPrimary && 'bg-accent/[0.035]',
-      )}
-    >
+    <li className="relative overflow-hidden transition-colors duration-150 hover:bg-white/[0.022]">
       {showDamageBars && row.barPercent > 0 ? (
         <div
           aria-hidden="true"
@@ -134,13 +129,6 @@ function PartyRowItem({
             width: `${row.barPercent}%`,
             background: barBackground,
           }}
-        />
-      ) : null}
-
-      {row.isPrimary ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent/70"
         />
       ) : null}
 
@@ -161,12 +149,6 @@ function PartyRowItem({
             <span className="truncate text-[13px] font-medium text-foreground">
               {row.name}
             </span>
-            {row.isPrimary ? (
-              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-accent/25 bg-accent/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-accent">
-                <Star className="size-2.5" aria-hidden="true" />
-                You
-              </span>
-            ) : null}
             {row.deaths !== undefined && row.deaths > 0 ? (
               <span
                 className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-danger"

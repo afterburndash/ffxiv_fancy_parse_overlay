@@ -97,7 +97,7 @@ describe('CompactOverlay', () => {
     expect(screen.getByText('Aria Voss')).toBeInTheDocument();
     expect(screen.getByText('14,200')).toBeInTheDocument();
     expect(screen.getByText('18%')).toBeInTheDocument();
-    expect(screen.getByLabelText('Local player')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Local player')).not.toBeInTheDocument();
     expect(screen.getByText('Raid')).toBeInTheDocument();
     expect(screen.getByText('80,428')).toBeInTheDocument();
     expect(screen.getAllByText('Sim').length).toBeGreaterThanOrEqual(2);

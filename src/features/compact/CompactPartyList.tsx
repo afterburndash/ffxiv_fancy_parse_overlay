@@ -1,4 +1,4 @@
-import { Activity, Star } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import type { PartyRow } from '@/core/combat/partyViewModel';
 import type { ConnectionState } from '@/core/models/combat';
 import { getJobDefinition } from '@/core/models/jobs';
@@ -101,10 +101,7 @@ export function CompactPartyList({
           : undefined;
 
         return (
-          <li
-            key={row.key}
-            className={row.isPrimary ? 'ol-row is-primary' : 'ol-row'}
-          >
+          <li key={row.key} className="ol-row">
             {showBars && barScale > 0 && row.barPercent > 0 ? (
               <span
                 aria-hidden="true"
@@ -114,10 +111,6 @@ export function CompactPartyList({
                   background: barBackground,
                 }}
               />
-            ) : null}
-
-            {row.isPrimary ? (
-              <span className="ol-row-marker" aria-hidden="true" />
             ) : null}
 
             <JobBadge
@@ -135,9 +128,6 @@ export function CompactPartyList({
               >
                 {row.name}
               </span>
-              {row.isPrimary ? (
-                <Star className="ol-you-star" aria-label="Local player" />
-              ) : null}
               {!row.hasCombatData ? (
                 <span
                   className="ol-pending"

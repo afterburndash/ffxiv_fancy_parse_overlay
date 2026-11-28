@@ -71,7 +71,7 @@ export function GRTelemetry({
           <span className="gr-label">Current reading</span>
           <strong className="gr-telemetry__value">{formatRate(currentValue)}</strong>
           <span className="gr-telemetry__unit">
-            {metric === 'personal' ? 'You' : 'Raid'}
+            {metric === 'personal' ? 'Personal' : 'Raid'}
             {memberView ? ' · members' : ''}
             {reviewingCompletedPull ? ' · last pull' : ''}
           </span>
@@ -82,7 +82,7 @@ export function GRTelemetry({
             className="gr-segments"
             value={metric}
             options={[
-              { value: 'personal', label: 'You', ariaLabel: 'Show personal DPS' },
+              { value: 'personal', label: 'Personal', ariaLabel: 'Show personal DPS' },
               { value: 'raid', label: 'Raid', ariaLabel: 'Show raid DPS' },
             ]}
             onChange={setMetric}

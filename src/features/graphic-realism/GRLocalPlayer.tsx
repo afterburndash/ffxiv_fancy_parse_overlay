@@ -31,7 +31,7 @@ export function GRLocalPlayer({
 }: GRLocalPlayerProps) {
   return (
     <section className="gr-panel gr-focus" aria-labelledby="gr-focus-title">
-      <GRSectionHead index="02" title="Local player" meta="Primary subject" />
+      <GRSectionHead index="02" title="Local player" />
       <h2 id="gr-focus-title" className="sr-only">
         Your performance
       </h2>

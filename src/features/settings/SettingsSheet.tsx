@@ -218,7 +218,8 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
           </div>
           <p className="mt-0.5 text-[10px] leading-relaxed text-faint">
             Standard keeps the original layout. Graphic Realism is an
-            experimental instrument-style view of the same data.
+            instrument-style view. Readout puts the trend chart first with
+            quieter rows. None changes combat data.
           </p>
           <div className="mt-2.5">
             <Segmented

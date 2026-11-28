@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { SETTINGS_STORAGE_KEY } from '@/config/app';
 import {
   DEFAULT_SETTINGS,
+  VISUAL_MODES,
   useSettingsStore,
 } from '@/store/settingsStore';
 
@@ -80,6 +81,17 @@ describe('settingsStore overlay preferences', () => {
   it('defaults to the standard visual presentation', () => {
     expect(DEFAULT_SETTINGS.visualMode).toBe('standard');
     expect(useSettingsStore.getState().visualMode).toBe('standard');
+  });
+
+  it('registers three toggleable presentations', () => {
+    expect(VISUAL_MODES.map((mode) => mode.id)).toEqual([
+      'standard',
+      'graphic-realism',
+      'readout',
+    ]);
+
+    useSettingsStore.getState().setVisualMode('readout');
+    expect(useSettingsStore.getState().visualMode).toBe('readout');
   });
 
   it('stores visual mode independently of the accent palette', () => {

@@ -399,20 +399,6 @@ html[data-visual='graphic-realism'] [role='dialog']:not(.ol-settings-panel) {
   background: var(--gr-surface-secondary);
 }
 
-.gr-row.is-local {
-  background: var(--gr-surface-secondary);
-}
-
-.gr-row.is-local::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--gr-marker-width);
-  background: var(--gr-accent);
-  content: '';
-}
-
 .gr-row__bar {
   position: absolute;
   right: auto;
@@ -425,7 +411,6 @@ html[data-visual='graphic-realism'] [role='dialog']:not(.ol-settings-panel) {
 .gr-row__rank,
 .gr-row__job,
 .gr-row__metric-label,
-.gr-row__local,
 .gr-row__dead,
 .gr-row__pending {
   font-family: var(--gr-font-mono);
@@ -465,14 +450,6 @@ html[data-visual='graphic-realism'] [role='dialog']:not(.ol-settings-panel) {
   letter-spacing: 0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.gr-row.is-local .gr-row__name {
-  color: #ffffff;
-}
-
-.gr-row__local {
-  color: var(--gr-accent);
 }
 
 .gr-row__dead {
