@@ -25,36 +25,24 @@ and Readout — swap rendering without duplicating data flow or integration.
 The app does not inject into the game, read memory, automate input, modify
 gameplay, or upload data. Preserve that boundary.
 
-## Repository state (checked 2026-11-30)
+## Repository state
 
-- Branch `master`, HEAD `3d0513c`, in sync with `origin/master`. Seven commits:
-  baseline, package rename, real ACT fixture, live validation + encounter
-  hardening, Graphic Realism, Readout, and Limit Break / roster preservation.
-- Before this documentation pass, **no tracked file was modified or staged**.
-- Three untracked items exist and were left untouched: `IDEA.md` (personal
+- Check `git log` / `git status` for commits and working-tree state.
+- Untracked items are expected and should be left alone: `IDEA.md` (personal
   project summary), `.impeccable/` and `graphify-out/` (tooling output).
   `dist/`, `node_modules/`, and `test-results/` are ignored build/test output.
-- The handover docs written or edited here are **uncommitted working-tree
-  changes**. Do not assume they are in git history; no commit was requested.
 - `package.json` still says version `0.4.0` while the roadmap marks later work
   as shipped under v0.5. Treat roadmap labels as milestones, not releases;
   do not bump the package version without user direction.
 
-## Fresh verification (not inherited claims)
+## Verification
 
-Commands were run on Windows with Node 26.13.1 / npm 11.20.0:
+Latest results live in the table in
+[PROJECT_STATUS.md](../PROJECT_STATUS.md#verification); rerun the commands
+before trusting or updating it.
 
-| Command | Fresh result |
-| --- | --- |
-| `npm run lint` | Exit 0, no warnings or errors. |
-| `npm run typecheck` | Exit 0, no errors. |
-| `npm test` | Exit 0; **28 test files, 202 tests passed**. |
-| `npm run test:e2e` | Exit 0; **17 Playwright tests passed** (17.8 s). |
-| `npm run build` | Exit 0; both `dist/index.html` and `dist/overlay.html` emitted with shared chunks and a lazy ECharts chunk. |
-| `git diff --check` | Exit 0. |
-
-The first e2e attempt failed with `browserType.launch: Executable doesn't exist
-at ...\hermes\tools\chromium_headless_shell-1255\...`. Cause: this Hermes shell
+If e2e fails with `browserType.launch: Executable doesn't exist
+at ...\hermes\tools\chromium_headless_shell-1255\...`, the Hermes shell
 exports `PLAYWRIGHT_BROWSERS_PATH` pointing at an empty tool cache. Browsers are
 installed at `%LOCALAPPDATA%\ms-playwright`; the suite passes when run as:
 
@@ -79,8 +67,7 @@ is occupied, free it first; the Playwright config starts its own dev server.
 
 ## In progress / blocked / explicitly out of scope
 
-- Nothing is in progress or blocked. The working tree holds documentation only.
-- No commit, push, version bump, or `.gitignore` change has been made.
+- Nothing is in progress or blocked.
 - Out of scope by design: game injection/memory/input, automation or rotation
   advice, hidden telemetry, full log-line damage attribution (types 21/22 stay
   undecoded), and the Fastify/SQLite/Drizzle backend in `docs/ROADMAP.md`.
@@ -103,9 +90,6 @@ is occupied, free it first; the Playwright config starts its own dev server.
 
 ### Decision points that need the user
 
-- **Commit these handover docs?** Recommended: yes, once the user asks; do not
-  commit unprompted. State in the commit that the 2026-11-30 verification was
-  rerun, and use `git diff --check` before staging.
 - **Bump the package version?** Recommended: defer until the next deliberate
   release; milestone names in the roadmap are already coherent.
 - **Untracked scratch items?** Recommended: leave them alone; ask before

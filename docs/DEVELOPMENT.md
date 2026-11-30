@@ -1,8 +1,7 @@
 # Development Guide
 
 For the current project state, takeover checklist, and file map, see
-[AGENTS.md](../AGENTS.md). For a Claude takeover brief with freshly verified
-results, see [HANDOFF.md](HANDOFF.md).
+[AGENTS.md](../AGENTS.md). For a Claude takeover brief, see [HANDOFF.md](HANDOFF.md).
 
 ## Prerequisites
 

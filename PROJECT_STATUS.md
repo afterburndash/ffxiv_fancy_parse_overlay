@@ -4,10 +4,8 @@
 **Version:** 0.4.0 in `package.json` (roadmap milestones are not release bumps)\
 **Milestone:** Live ACT validation and encounter boundaries — complete
 **Next milestone:** Presentation complete; bounded persistence pending
-**Repository state:** `master` has seven commits and is in sync with
-`origin/master`. Before the 2026-11-30 documentation pass no tracked file was
-modified; three untracked scratch items remain and the handover docs are
-uncommitted.
+**Repository state:** check `git log` / `git status`; untracked scratch items
+(`IDEA.md`, `.impeccable/`, `graphify-out/`) are expected.
 **Handoff guide:** [AGENTS.md](AGENTS.md)
 
 ## Summary
@@ -30,8 +28,8 @@ the in-game CEF overlay and the headless compact overlay rendered identical
 values at a synchronized capture, with zero protocol warnings across 82
 snapshots and 6,288 log lines.
 
-The repository has seven commits, including live validation, encounter-boundary
-hardening, Graphic Realism, Readout, and Limit Break/roster fixes. Documentation
+Shipped work includes live validation, encounter-boundary hardening, Graphic
+Realism, Readout, and Limit Break/roster fixes. Documentation
 was refreshed from a fresh verification run on 2026-11-30; see
 [docs/HANDOFF.md](docs/HANDOFF.md) for the takeover brief.
 
@@ -292,15 +290,13 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 
 ## Recommended next actions
 
-1. Commit this 2026-11-30 documentation pass if the user asks; do not commit
-   unprompted.
-2. Validate the direct `window.OverlayPluginApi` CEF transport in a real
+1. Validate the direct `window.OverlayPluginApi` CEF transport in a real
    OverlayPlugin install; WebSocket already has real-session evidence.
-3. Persist pull-comparison history with bounded retention and explicit delete
+2. Persist pull-comparison history with bounded retention and explicit delete
    controls, then share it between dashboard windows without mixing sessions.
-4. Add overlay scale/width presets for common game resolutions; opacity,
+3. Add overlay scale/width presets for common game resolutions; opacity,
    typeface, text size, and density are already implemented.
-5. Add column and sort configuration for different overlay sizes.
-6. Capture regression fixtures for all supported log line types.
-7. Only then start the local Fastify/SQLite/Drizzle backend described in
+4. Add column and sort configuration for different overlay sizes.
+5. Capture regression fixtures for all supported log line types.
+6. Only then start the local Fastify/SQLite/Drizzle backend described in
    `docs/ROADMAP.md`.

@@ -373,7 +373,7 @@ injection, or gameplay modification.
 
 - [Agent handoff guide](AGENTS.md) — start here when taking over the project.
 - [Claude Code context](CLAUDE.md) and [takeover brief](docs/HANDOFF.md) — agent
-  entry points with freshly verified results.
+  entry points.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Event schema and normalization](docs/EVENT_SCHEMA.md)
 - [Development guide](docs/DEVELOPMENT.md)

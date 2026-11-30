@@ -52,20 +52,12 @@ tool cache; if e2e says the browser executable is missing, run with
 (bash) or point the variable at `%LOCALAPPDATA%\ms-playwright` in PowerShell.
 The shell is git-bash; native Windows tools need `C:/...`-style paths.
 
-## Verified state (2026-11-30, fresh run)
+## Verified state
 
-| Check | Result |
-| --- | --- |
-| `npm run lint` | Pass, no warnings |
-| `npm run typecheck` | Pass |
-| `npm test` | 28 files, 202 tests pass |
-| `npm run test:e2e` | 17 pass (with the browser-path fix above) |
-| `npm run build` | Pass, dashboard + overlay entries |
-
-`master` is at `3d0513c`, in sync with `origin/master` (7 commits). Tracked
-source was clean before the handover documentation pass. `package.json` still
-declares version `0.4.0` even though later commits shipped v0.5 work — milestone
-labels in `docs/ROADMAP.md` are not the package version.
+The verification table lives only in `PROJECT_STATUS.md` ("Verification"); use
+`git log` / `git status` for repository state. `package.json` still declares
+version `0.4.0` even though later commits shipped v0.5 work — milestone labels
+in `docs/ROADMAP.md` are not the package version.
 
 ## Documentation map
 
