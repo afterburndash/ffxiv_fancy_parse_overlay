@@ -726,7 +726,7 @@ html[data-overlay='true'] .ol-footer {
   position: relative;
   display: flex;
   align-items: baseline;
-  justify-content: center;
+  justify-content: space-between;
   gap: 4px;
   min-width: 0;
   overflow: hidden;
@@ -737,7 +737,9 @@ html[data-overlay='true'] .ol-footer {
   overflow: hidden;
   color: #fff;
   font-size: 9px;
-  text-align: right;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95),
     0 0 3px rgba(0, 0, 0, 0.8);
   text-overflow: ellipsis;
@@ -1506,7 +1508,7 @@ html[data-overlay='true'] .ol-footer {
   --ol-t-ch: calc(38px * var(--ol-scale));
   --ol-t-dh: calc(38px * var(--ol-scale));
   --ol-t-cdh: calc(34px * var(--ol-scale));
-  --ol-t-maxhit: calc(104px * var(--ol-scale));
+  --ol-t-maxhit: calc(110px * var(--ol-scale));
   --ol-t-dead: calc(24px * var(--ol-scale));
   --ol-grid-columns: calc(26px * var(--ol-scale))
     minmax(var(--ol-t-name), 1fr) calc(34px * var(--ol-scale))
@@ -1553,7 +1555,7 @@ html[data-overlay='true'] .ol-footer {
 .ol-columns,
 .ol-row {
   column-gap: 0;
-  padding-right: calc(12px * var(--ol-scale));
+  padding-right: calc(6px * var(--ol-scale));
   padding-left: calc(12px * var(--ol-scale));
 }
 

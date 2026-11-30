@@ -28,7 +28,7 @@ const JOBS = [
   { id: 3, abbreviation: 'MRD', name: 'Marauder', role: 'tank', color: '#CF2621' },
   { id: 4, abbreviation: 'LNC', name: 'Lancer', role: 'melee', color: '#4164CD' },
   { id: 5, abbreviation: 'ARC', name: 'Archer', role: 'ranged', color: '#91BA5E' },
-  { id: 6, abbreviation: 'CNJ', name: 'Conjurer', role: 'healer', color: '#EBDCC8' },
+  { id: 6, abbreviation: 'CNJ', name: 'Conjurer', role: 'healer', color: '#FFF0DC' },
   { id: 7, abbreviation: 'THM', name: 'Thaumaturge', role: 'caster', color: '#A579D6' },
   { id: 26, abbreviation: 'ACN', name: 'Arcanist', role: 'caster', color: '#2D9B78' },
   { id: 29, abbreviation: 'ROG', name: 'Rogue', role: 'melee', color: '#AF1964' },
@@ -36,11 +36,11 @@ const JOBS = [
   // Tanks
   { id: 19, abbreviation: 'PLD', name: 'Paladin', role: 'tank', color: '#A8D2E6' },
   { id: 21, abbreviation: 'WAR', name: 'Warrior', role: 'tank', color: '#CF2621' },
-  { id: 32, abbreviation: 'DRK', name: 'Dark Knight', role: 'tank', color: '#EF8618' },
+  { id: 32, abbreviation: 'DRK', name: 'Dark Knight', role: 'tank', color: '#D126CC' },
   { id: 37, abbreviation: 'GNB', name: 'Gunbreaker', role: 'tank', color: '#796D30' },
 
   // Healers
-  { id: 24, abbreviation: 'WHM', name: 'White Mage', role: 'healer', color: '#EBDCC8' },
+  { id: 24, abbreviation: 'WHM', name: 'White Mage', role: 'healer', color: '#FFF0DC' },
   { id: 28, abbreviation: 'SCH', name: 'Scholar', role: 'healer', color: '#8657FF' },
   { id: 33, abbreviation: 'AST', name: 'Astrologian', role: 'healer', color: '#FFE74A' },
   { id: 40, abbreviation: 'SGE', name: 'Sage', role: 'healer', color: '#80A0F0' },

@@ -88,7 +88,7 @@ Run `npm run test:e2e:install` once per machine before the first e2e run.
 - Overlay opacity is applied through `--ol-bg-opacity` on the panel background,
   `--ol-chrome-opacity` for header/footer shading, and the `barOpacity` prop for
   job-colored bars. Settings are stored as 0–100 percentages: background divides
-  by 100, chrome is an additional shade and also scales by 0.55, and bars are
+  by 100, chrome is an independent header/footer surface (100% is opaque), and bars are
   passed to the component as a 0–1 multiplier on a gradient from ~2.5% alpha at
   the left to full alpha at the right. A 100% bar (default is 65%) has a fully colored right edge
   even when the panel background is translucent. Keep text opaque and rely on its

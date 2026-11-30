@@ -60,7 +60,8 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Decimal-comma numbers such as `327394,16` parse to `undefined` (shown as `—`).
 - Compact overlays hide optional columns progressively at narrow widths (Max Hit,
   Dead, `!!!`, DH, then CH); the local player row is marked; Standard and
-  Readout compact overlays show a rank column.
+  Readout compact overlays show a rank column. The Standard overlay has none and
+  centres every column and value except Name.
 - Dashboards' live empty state shows a 3-step Connect ACT block with Copy
   overlay URL. Presentations, the compact settings sheet and the simulation are
   lazy-loaded.
@@ -113,9 +114,10 @@ was refreshed from a fresh verification run on 2026-11-30; see
 
 - Encounter header with title, zone, duration, combat state, source, and
   connection health.
-- Party roster sorted by damage with job, role, DPS, damage share, optional HPS,
-  damage taken, deaths, and job-tinted damage bars.
-- Local-player focus with personal DPS, HPS, share, damage taken, and deaths.
+- Standard dashboard roster mirrors the overlay: Name, D%, DPS, CH, DH, `!!!`,
+  Max Hit and Dead on job-tinted damage bars (bar opacity shared with the
+  overlay setting). Standard shows no healing/HPS stats.
+- Local-player focus with personal DPS, share, damage taken, and deaths.
 - Raid totals, compact/expanded layouts, and three themes
   (`abyss`, `nebula`, `frost`).
 - Lazy-loaded ECharts DPS trend with personal/raid toggle.

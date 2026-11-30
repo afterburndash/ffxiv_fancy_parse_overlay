@@ -91,7 +91,7 @@ describe('PartyList', () => {
     );
     expect(bars).toHaveLength(2);
     expect(bars[0]?.style.background).toContain('rgba(65, 100, 205');
-    expect(bars[1]?.style.background).toContain('rgba(235, 220, 200');
+    expect(bars[1]?.style.background).toContain('rgba(255, 240, 220');
   });
 
   it('renders placeholders when the source has no statistics', () => {

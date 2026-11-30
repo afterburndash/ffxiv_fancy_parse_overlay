@@ -86,8 +86,8 @@ shifting the metrics. Row density (`compact`, `standard`, `roomy`) is a separate
 preference from text size, so operators can fit eight players vertically without
 reducing legibility. Three independent opacity preferences control the panel
 surface (`--ol-bg-opacity`), job-colored bars (`barOpacity` scales a gradient
-that ends at full color on the right and tapers left), and extra header/footer
-shading (`--ol-chrome-opacity`). Numeric values stay opaque and use a dark text
+that ends at full color on the right and tapers left), and an independent
+header/footer surface (`--ol-chrome-opacity`, opaque at 100%). Numeric values stay opaque and use a dark text
 shadow so they remain legible over bright job-color bars. The dashboard link
 uses a CEF-safe clipboard helper that tries
 `document.execCommand('copy')` before the Clipboard API and selects the URL for

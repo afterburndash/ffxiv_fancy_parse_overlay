@@ -192,7 +192,8 @@ These landed in the v0.4.0 working tree and are easy to break:
    header/footer. Percentages persist. Mapping:
    - `overlayBackgroundOpacity` → `--ol-bg-opacity` as `value / 100`.
    - `overlayChromeOpacity` → `--ol-chrome-opacity` as
-     `(value / 100) * 0.55` (the setting is an *additional* shade).
+     `value / 100` (an independent surface: header/footer tint the panel's dark
+     colour, so 100% is fully opaque regardless of background opacity).
    - `overlayBarOpacity` → the `barOpacity` prop, scaling each bar's gradient
      from ~2.5% alpha on the left to full color on the right; 100% gives a fully
      colored right edge, independent of panel alpha.
@@ -281,8 +282,8 @@ assert canvas pixels in jsdom.
 - **Overlay width:** the compact table uses one flexible name track and fixed
   right-aligned metric tracks. It is comfortable at roughly 680–900 px; below
   that, metric columns can clip. Text size and row density are separate controls.
-- **Opacity semantics:** background is the panel surface; chrome is additional
-  black shading behind only the header/footer; bars affect only job-color
+- **Opacity semantics:** background is the panel surface; chrome is an independent
+  header/footer surface (opaque at 100%); bars affect only job-color
   gradients. Do not collapse these into one `opacity` on the panel, or text
   becomes unreadable.
 - **`isActive` is a string** (`"true"`/`"false"`) in real OverlayPlugin payloads;

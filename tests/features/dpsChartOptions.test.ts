@@ -235,7 +235,7 @@ describe('dpsChartOptions', () => {
       'Elowen Ash',
     ]);
     expect(option.series[0]?.lineStyle.color).toBe('#4164CD');
-    expect(option.series[1]?.lineStyle.color).toBe('#EBDCC8');
+    expect(option.series[1]?.lineStyle.color).toBe('#FFF0DC');
     expect(option.series[0]?.data[1]?.[1]).toBe(14_500);
   });
 

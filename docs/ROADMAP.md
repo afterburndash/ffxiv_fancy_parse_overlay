@@ -111,7 +111,7 @@ For the current handoff state and immediate next actions, see
     settings persist exactly `DEFAULT_SETTINGS` keys; `APP_VERSION` from
     `package.json`.
   - UI: progressive column hiding at narrow widths; marked local-player row;
-    rank column (Standard, Readout); default bar opacity 65; Connect ACT steps
+    rank column (Readout, Graphic Realism); default bar opacity 65; Connect ACT steps
     with Copy overlay URL; GR/Readout glitch fixes.
 - Documentation refreshed on 2026-11-30 from a fresh verification run; see
   `docs/HANDOFF.md` for the takeover brief.

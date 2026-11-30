@@ -121,9 +121,9 @@ describe('CompactOverlay', () => {
     const bars = container.querySelectorAll<HTMLElement>('.ol-row-bar');
 
     expect(bars).toHaveLength(2);
-    // DRG #4164CD and WHM #EBDCC8 from the shared FFLogs-style job palette.
+    // DRG #4164CD and WHM #FFF0DC from the shared FFLogs-style job palette.
     expect(bars[0]?.style.background).toContain('rgba(65, 100, 205, 0.0');
-    expect(bars[1]?.style.background).toContain('rgba(235, 220, 200, 0.0');
+    expect(bars[1]?.style.background).toContain('rgba(255, 240, 220, 0.0');
   });
 
   it('tapers damage bars from translucent left to fully colored right', () => {

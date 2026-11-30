@@ -48,7 +48,7 @@ same time:
 - Independent opacity controls for the panel background, damage bars (default
   65%), and header/footer shading.
 - Progressive column hiding at narrow widths, a marked local-player row, and a
-  rank column (Standard and Readout).
+  rank column (Readout and Graphic Realism; not the Standard overlay).
 - Simulation controls and an amber **Sim** label when synthetic data is active.
 - Its own settings sheet for theme, typeface, text size, row density, opacity,
   damage-share visibility, damage bars, footer, and data source.
@@ -60,10 +60,10 @@ same time:
 
 - Connects to ACT through OverlayPlugin's official `common.min.js` API.
 - Shows encounter title, zone, duration, combat state, and connection health.
-- Lists the party sorted by damage, with job, DPS, damage share, optional HPS,
-  damage taken, deaths, and job-tinted damage bars. Limit Break appears as its
+- Lists the party sorted by damage, with job, DPS, damage share, CH/DH/`!!!`,
+  max hit, deaths, and job-tinted damage bars (Standard view; no HPS). Limit Break appears as its
   own row when ACT reports damage for it.
-- Shows personal DPS/HPS and encounter contribution in a side panel.
+- Shows personal DPS and encounter contribution in a side panel.
 - Supports compact and expanded layouts, three themes, and configurable columns.
 - Plots a DPS trend that toggles between personal and raid DPS, with up to ten
   earlier pulls of the same encounter drawn as low-opacity grey comparison lines.

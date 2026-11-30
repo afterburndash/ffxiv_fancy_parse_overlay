@@ -18,6 +18,11 @@ const sizeClasses = {
   lg: 'size-12 rounded-xl text-sm',
 } as const;
 
+// These icons' art fills the whole 64px canvas; the rest keep ~6px of margin.
+// Scale them down so every job reads at the same visual size.
+const FULL_BLEED_ICONS = new Set(['pct', 'rpr', 'sge', 'vpr']);
+const FULL_BLEED_SCALE = 53 / 64;
+
 const iconModules = import.meta.glob('../assets/job-icons/*.png', {
   eager: true,
   import: 'default',
@@ -45,6 +50,10 @@ export function JobBadge({
     definition?.abbreviation ?? (jobName === LIMIT_BREAK_NAME ? 'LB' : '—');
   const name = definition?.name ?? jobName ?? 'Unknown job';
   const icon = definition ? iconSrc(definition.abbreviation) : undefined;
+  const fullBleed =
+    definition !== undefined &&
+    FULL_BLEED_ICONS.has(definition.abbreviation.toLowerCase());
+  const iconScale = fullBleed ? { transform: `scale(${FULL_BLEED_SCALE})` } : undefined;
 
   if (bare) {
     return icon ? (
@@ -53,6 +62,7 @@ export function JobBadge({
         alt={name}
         title={name}
         draggable={false}
+        style={iconScale}
         className={cn('shrink-0 object-contain', className)}
       />
     ) : (
@@ -95,7 +105,7 @@ export function JobBadge({
           alt=""
           aria-hidden="true"
           draggable={false}
-          style={{ width: '70%', height: '70%' }}
+          style={{ width: '70%', height: '70%', ...iconScale }}
           className="object-contain"
         />
       ) : (

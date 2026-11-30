@@ -155,7 +155,7 @@ export function CompactPartyList({
                 <span className="ol-maxhit-name">{row.maxHitName}</span>
               ) : null}
               <span className="ol-maxhit-value">
-                {formatCompact(row.maxHitAmount)}
+                {formatCompact(row.maxHitAmount, true)}
               </span>
             </span>
 

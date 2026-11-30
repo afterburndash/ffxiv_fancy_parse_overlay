@@ -142,15 +142,17 @@ function PartyRowItem({
         <span className={STAT}>{formatPercent(row.critDirectHitRate)}</span>
         <span
           className={cn(
-            'flex min-w-0 items-baseline justify-center gap-1.5 pl-3 text-white',
+            'flex min-w-0 items-baseline justify-between gap-1.5 pl-3 text-white',
             SHADOW,
           )}
         >
           {row.maxHitName ? (
-            <span className="truncate text-[10px]">{row.maxHitName}</span>
+            <span className="min-w-0 flex-1 truncate text-left text-[10px]">
+              {row.maxHitName}
+            </span>
           ) : null}
           <span className="tabular shrink-0 text-xs font-semibold">
-            {formatCompact(row.maxHitAmount)}
+            {formatCompact(row.maxHitAmount, true)}
           </span>
         </span>
         {showDeaths ? (

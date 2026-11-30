@@ -21,9 +21,17 @@ export function formatRate(value: number | undefined): string {
   return formatNumber(value, 0);
 }
 
-export function formatCompact(value: number | undefined): string {
+const compactTenthsFormatter = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+export function formatCompact(
+  value: number | undefined,
+  tenths = false,
+): string {
   if (value === undefined || !Number.isFinite(value)) return '—';
-  return compactFormatter.format(value);
+  return (tenths ? compactTenthsFormatter : compactFormatter).format(value);
 }
 
 export function formatPercent(value: number | undefined): string {
