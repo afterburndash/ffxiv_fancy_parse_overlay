@@ -71,6 +71,9 @@ describe('captured live eight-player ACT CombatData', () => {
     expect(snapshot.raidDps).toBeCloseTo(327_394.16);
     expect(snapshot.raidHps).toBeCloseTo(57_578.56);
     expect(snapshot.totalDamage).toBe(8_197_295);
+    expect(snapshot.last10Dps).toBe(445_168);
+    expect(snapshot.last30Dps).toBe(819_730);
+    expect(snapshot.last60Dps).toBe(819_730);
     expect(snapshot.combatants.some((c) => c.name === 'YOU')).toBe(true);
   });
 
@@ -90,6 +93,9 @@ describe('captured live eight-player ACT CombatData', () => {
     expect(top?.critDirectHitRate).toBe(18);
     expect(top?.maxHitName).toBe('Stardiver');
     expect(top?.maxHitAmount).toBe(224_534);
+    expect(top?.last10Dps).toBe(99_472);
+    expect(top?.last30Dps).toBe(75_767);
+    expect(top?.last60Dps).toBe(75_767);
   });
 
   it('merges the real roster into eight rows without a second YOU row', () => {

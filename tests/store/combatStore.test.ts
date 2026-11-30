@@ -259,6 +259,57 @@ describe('combatStore', () => {
     expect(state.dpsHistory).toHaveLength(1);
   });
 
+  it('keeps member values only on the latest archived pull', () => {
+    const memberPoint = (elapsedMs: number) => ({
+      elapsedMs,
+      raidDps: 10_000,
+      personalDps: 5_000,
+      members: [{ name: 'Aria Voss', dps: 5_000 }],
+      receivedAt: elapsedMs,
+    });
+    useCombatStore.setState({
+      pastPulls: [
+        {
+          encounterId: 'pull-a',
+          durationMs: 5_000,
+          completedAt: 1,
+          points: [memberPoint(1_000), memberPoint(5_000)],
+        },
+      ],
+    });
+
+    const store = useCombatStore.getState();
+    const combatants = [
+      { id: 'Aria Voss', name: 'Aria Voss', job: 'DRG' as const, dps: 5_000 },
+    ];
+    for (let index = 0; index < 4; index += 1) {
+      store.applyEvent({
+        type: 'snapshot',
+        snapshot: makeSnapshot(index, {
+          encounterId: 'pull-b',
+          active: index < 3,
+          combatants,
+        }),
+      });
+    }
+
+    const [older, latest] = useCombatStore.getState().pastPulls;
+    expect(older?.encounterId).toBe('pull-a');
+    expect(older?.points.every((point) => point.members === undefined)).toBe(true);
+    expect(older?.points[1]?.personalDps).toBe(5_000);
+    expect(latest?.encounterId).toBe('pull-b');
+    expect(latest?.points.some((point) => point.members !== undefined)).toBe(true);
+  });
+
+  it('toggles diagnostic log capture without resetting it on session reset', () => {
+    expect(useCombatStore.getState().logCaptureEnabled).toBe(false);
+    useCombatStore.getState().setLogCaptureEnabled(true);
+    useCombatStore.getState().resetSession();
+    expect(useCombatStore.getState().logCaptureEnabled).toBe(true);
+    useCombatStore.getState().setLogCaptureEnabled(false);
+    expect(useCombatStore.getState().logCaptureEnabled).toBe(false);
+  });
+
   it('bounds the retained pull history', () => {
     const store = useCombatStore.getState();
 

@@ -34,6 +34,10 @@ export interface CombatantSnapshot {
   maxHitName?: string;
   /** Damage amount from `MAXHIT` (or the trailing value in `maxhit`). */
   maxHitAmount?: number;
+  /** ACT `Last10DPS` / `Last30DPS` / `Last60DPS`: DPS over the trailing window. */
+  last10Dps?: number;
+  last30Dps?: number;
+  last60Dps?: number;
 }
 
 export interface EncounterSnapshot {
@@ -49,6 +53,10 @@ export interface EncounterSnapshot {
   totalHealing?: number;
   raidDps?: number;
   raidHps?: number;
+  /** Encounter-level ACT `Last10DPS` / `Last30DPS` / `Last60DPS`. */
+  last10Dps?: number;
+  last30Dps?: number;
+  last60Dps?: number;
   deaths?: number;
   combatants: readonly CombatantSnapshot[];
   receivedAt: number;

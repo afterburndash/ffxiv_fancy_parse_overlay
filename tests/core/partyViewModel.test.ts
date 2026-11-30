@@ -23,6 +23,33 @@ function snapshot(
 }
 
 describe('buildPartyViewModel', () => {
+  it('exposes ACT Last10DPS as recentDps and keeps it undefined when absent', () => {
+    const view = buildPartyViewModel({
+      snapshot: snapshot([
+        { id: 'A', name: 'A', job: 'DRG', damage: 2, last10Dps: 99_472 },
+        { id: 'B', name: 'B', job: 'WHM', damage: 1 },
+      ]),
+      party: [],
+      primaryPlayer: null,
+    });
+
+    expect(view.rows.map((row) => row.recentDps)).toEqual([99_472, undefined]);
+  });
+
+  it('flags dead rows and treats unknown deaths as alive', () => {
+    const view = buildPartyViewModel({
+      snapshot: snapshot([
+        { id: 'A', name: 'A', job: 'DRG', damage: 3, deaths: 1 },
+        { id: 'B', name: 'B', job: 'WHM', damage: 2, deaths: 0 },
+        { id: 'C', name: 'C', job: 'SCH', damage: 1 },
+      ]),
+      party: [],
+      primaryPlayer: null,
+    });
+
+    expect(view.rows.map((row) => row.isDead)).toEqual([true, false, false]);
+  });
+
   it('merges the roster with combat data and sorts by damage', () => {
     const party: PartyMember[] = [
       { id: '1', name: 'Aria Voss', job: 'DRG', inParty: true },

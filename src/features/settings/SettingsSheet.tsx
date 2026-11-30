@@ -6,42 +6,28 @@ import {
   SlidersHorizontal,
   Waypoints,
 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { SIMULATION_SCENARIOS } from '@/mocks/fixtures/encounters';
-import { sessionController } from '@/services';
 import { openPageInNewWindow } from '@/lib/pages';
-import {
-  THEMES,
-  VISUAL_MODES,
-  type SourcePreference,
-  type VisualMode,
-} from '@/store/settingsStore';
+import { THEMES, type SourcePreference } from '@/store/settingsStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
 import { Sheet } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { APP_VERSION } from '@/config/app';
+import {
+  SOURCE_OPTIONS,
+  useSourceControls,
+  VISUAL_MODE_OPTIONS,
+} from './useSourceControls';
 
 interface SettingsSheetProps {
   open: boolean;
   onClose: () => void;
 }
-
-const SOURCE_OPTIONS: readonly {
-  value: SourcePreference;
-  label: string;
-  ariaLabel: string;
-}[] = [
-  { value: 'auto', label: 'Auto', ariaLabel: 'Detect the data source automatically' },
-  { value: 'live', label: 'Live', ariaLabel: 'Always use ACT and OverlayPlugin' },
-  {
-    value: 'simulation',
-    label: 'Simulation',
-    ariaLabel: 'Always use the synthetic encounter',
-  },
-];
 
 const SOURCE_DESCRIPTIONS: Record<SourcePreference, string> = {
   auto: 'Use OverlayPlugin when it is detected, otherwise start the simulation.',
@@ -83,16 +69,6 @@ const STAT_TOGGLES = [
   },
 ] as const;
 
-const VISUAL_MODE_OPTIONS: readonly {
-  value: VisualMode;
-  label: string;
-  ariaLabel: string;
-}[] = VISUAL_MODES.map((mode) => ({
-  value: mode.id,
-  label: mode.name,
-  ariaLabel: `${mode.name} visual presentation`,
-}));
-
 function SettingsSection({
   title,
   description,
@@ -132,7 +108,6 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
     setTheme,
     setVisualMode,
     setLayout,
-    setSourcePreference,
     toggleSetting,
   } = useSettingsStore(
     useShallow((state) => ({
@@ -144,7 +119,6 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       setTheme: state.setTheme,
       setVisualMode: state.setVisualMode,
       setLayout: state.setLayout,
-      setSourcePreference: state.setSourcePreference,
       toggleSetting: state.toggleSetting,
     })),
   );
@@ -154,7 +128,12 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   const showDeaths = useSettingsStore((state) => state.showDeaths);
   const showDamageBars = useSettingsStore((state) => state.showDamageBars);
   const showTrend = useSettingsStore((state) => state.showTrend);
-  const [reconnecting, setReconnecting] = useState(false);
+  const {
+    reconnecting,
+    handleReconnect,
+    handleSourceChange,
+    handleScenarioChange,
+  } = useSourceControls();
 
   const toggleValues = {
     showHps,
@@ -165,24 +144,6 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
     showTrend,
   };
 
-  const handleReconnect = async () => {
-    setReconnecting(true);
-    try {
-      await sessionController.reconnect();
-    } finally {
-      setReconnecting(false);
-    }
-  };
-
-  const handleSourceChange = (preference: SourcePreference) => {
-    setSourcePreference(preference);
-    void sessionController.applySourcePreference();
-  };
-
-  const handleScenarioChange = (scenarioId: string) => {
-    void sessionController.selectSimulationScenario(scenarioId);
-  };
-
   return (
     <Sheet
       open={open}
@@ -191,7 +152,9 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
       description="Display, data source, and simulation preferences. Saved in this browser."
       footer={
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[10px] text-faint">v0.4.0 · Prototype</span>
+          <span className="text-[10px] text-faint">
+            v{APP_VERSION} · Prototype
+          </span>
           <Button
             variant="secondary"
             size="sm"

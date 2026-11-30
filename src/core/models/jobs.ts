@@ -10,7 +10,7 @@
  */
 export type JobRole = 'tank' | 'healer' | 'melee' | 'ranged' | 'caster' | 'unknown';
 
-export interface JobDefinition {
+interface JobDefinition {
   readonly id: number;
   readonly abbreviation: string;
   readonly name: string;
@@ -21,7 +21,7 @@ export interface JobDefinition {
 // Job colors follow FFLogs' palette so overlays and reports read consistently.
 // Base classes share their job's color. Source: cactbot's rdmty theme, which
 // documents its colors as adjusted to match FFLogs.
-export const JOBS = [
+const JOBS = [
   // Base classes (low-level characters and some third-party data sources)
   { id: 1, abbreviation: 'GLA', name: 'Gladiator', role: 'tank', color: '#A8D2E6' },
   { id: 2, abbreviation: 'PGL', name: 'Pugilist', role: 'melee', color: '#D69C00' },
@@ -68,11 +68,11 @@ export const JOBS = [
 
 export type Job = (typeof JOBS)[number]['abbreviation'];
 
-export const JOB_BY_ID: ReadonlyMap<number, JobDefinition> = new Map(
+const JOB_BY_ID: ReadonlyMap<number, JobDefinition> = new Map(
   JOBS.map((job) => [job.id, job]),
 );
 
-export const JOB_BY_ABBREVIATION: ReadonlyMap<string, JobDefinition> = new Map(
+const JOB_BY_ABBREVIATION: ReadonlyMap<string, JobDefinition> = new Map(
   JOBS.map((job) => [job.abbreviation, job]),
 );
 

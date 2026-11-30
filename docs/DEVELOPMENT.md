@@ -90,7 +90,7 @@ Run `npm run test:e2e:install` once per machine before the first e2e run.
   job-colored bars. Settings are stored as 0–100 percentages: background divides
   by 100, chrome is an additional shade and also scales by 0.55, and bars are
   passed to the component as a 0–1 multiplier on a gradient from ~2.5% alpha at
-  the left to full alpha at the right. A 100% bar has a fully colored right edge
+  the left to full alpha at the right. A 100% bar (default is 65%) has a fully colored right edge
   even when the panel background is translucent. Keep text opaque and rely on its
   dark shadow for contrast over colored bars.
 - The compact stat grid deliberately uses fixed tracks for every metric and a
@@ -224,7 +224,8 @@ npm run build
   `dist/overlay.html` can be served from any static path.
 - The build has two HTML inputs configured in `vite.config.ts`
   (`build.rolldownOptions.input`): dashboard and overlay. Shared code is emitted
-  as common chunks; the overlay entry stays small.
+  as common chunks; the overlay entry stays small (about 10 kB; presentations, the compact settings
+  sheet, and the simulation are lazy chunks).
 - `dist/assets/echarts-*.js` is a lazy chunk fetched only by the dashboard when a
   real DPS trend exists. The compact overlay never loads it.
 - Sourcemaps are generated for diagnostics; exclude them from distribution if
@@ -305,6 +306,8 @@ tags.
 ## Debugging
 
 - Open **Diagnostics** from the header (activity icon).
+- Live ACT log lines are captured only while Diagnostics is open; open it before
+  reproducing an issue.
 - Check source, transport, last event/heartbeat, counters, warnings, recent log
   lines, and the latest raw CombatData.
 - `Copy diagnostics` writes a JSON summary to the clipboard (not uploaded).

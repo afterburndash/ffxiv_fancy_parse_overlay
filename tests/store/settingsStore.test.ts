@@ -21,7 +21,7 @@ describe('settingsStore overlay preferences', () => {
     expect(state.overlayTextSize).toBe('large');
     expect(state.overlayDensity).toBe('compact');
     expect(state.overlayBackgroundOpacity).toBe(92);
-    expect(state.overlayBarOpacity).toBe(100);
+    expect(state.overlayBarOpacity).toBe(65);
     expect(state.overlayChromeOpacity).toBe(20);
   });
 
@@ -112,5 +112,16 @@ describe('settingsStore overlay preferences', () => {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     expect(raw).not.toBeNull();
     expect(JSON.parse(raw ?? '{}').state.visualMode).toBe('graphic-realism');
+  });
+
+  it('persists every default setting and no actions', () => {
+    useSettingsStore.getState().setTheme('frost');
+
+    const persisted = JSON.parse(
+      localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}',
+    ).state;
+    expect(Object.keys(persisted).sort()).toEqual(
+      Object.keys(DEFAULT_SETTINGS).sort(),
+    );
   });
 });

@@ -7,6 +7,10 @@ test.describe('Graphic Realism presentation', () => {
     await page.goto('/?mode=simulation');
 
     await expect(page.getByText('Party performance')).toBeVisible();
+    // The simulation source loads on demand; wait for its encounter title.
+    await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(
+      'Awaiting encounter',
+    );
     const encounterTitle = await page
       .getByRole('heading', { level: 1 })
       .innerText();

@@ -21,6 +21,8 @@ const rows: PartyRow[] = [
     damage: 2_400_000,
     damagePercent: 24,
     deaths: 0,
+    isDead: false,
+    jobColor: '#4164CD',
     barPercent: 100,
   },
   {
@@ -36,6 +38,8 @@ const rows: PartyRow[] = [
     damage: 700_000,
     damagePercent: 7,
     deaths: 2,
+    isDead: true,
+    jobColor: '#EBDCC8',
     barPercent: 29,
   },
 ];

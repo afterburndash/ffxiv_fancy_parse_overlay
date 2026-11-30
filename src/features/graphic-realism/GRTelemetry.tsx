@@ -1,22 +1,14 @@
 import { LineChart as LineChartIcon, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import type { DpsPoint, PullHistoryEntry } from '@/core/models/combat';
 import type { ThemeId } from '@/store/settingsStore';
 import { getJobDefinition } from '@/core/models/jobs';
 import { Segmented } from '@/components/ui/segmented';
 import { DpsTrendChart } from '@/features/overlay/DpsTrendChart';
 import {
-  buildDpsSeries,
-  collectDpsMembers,
   DPS_METRIC_LABELS,
   DPS_TREND_MODE_LABELS,
-  lastSeriesValue,
 } from '@/features/overlay/dpsChartOptions';
-import type {
-  DpsChartScope,
-  DpsMetric,
-  DpsTrendMode,
-} from '@/features/overlay/dpsChartOptions';
+import { useDpsTrend } from '@/features/overlay/useDpsTrend';
 import { formatRate } from '@/lib/format';
 import { GRSectionHead } from './GRStatus';
 
@@ -42,17 +34,22 @@ export function GRTelemetry({
   reviewingCompletedPull = false,
   onClearHistory,
 }: GRTelemetryProps) {
-  const [metric, setMetric] = useState<DpsMetric>('personal');
-  const [mode, setMode] = useState<DpsTrendMode>('total');
-  const [scope, setScope] = useState<DpsChartScope>('combined');
-
-  const memberView = metric === 'raid' && scope === 'members';
-  const memberLegend = memberView ? collectDpsMembers(points) : [];
-  const series = buildDpsSeries(points, metric, mode);
-  const currentValue = lastSeriesValue(series);
-  const availablePoints = series.filter((entry) => entry[1] !== null).length;
-  const hasEnoughData =
-    availablePoints >= 2 && (!memberView || memberLegend.length > 0);
+  const {
+    metric,
+    setMetric,
+    mode,
+    setMode,
+    scope,
+    setScope,
+    memberView,
+    memberLegend,
+    currentValue,
+    hasEnoughData,
+    emptyMessage,
+    metricOptions,
+    modeOptions,
+    scopeOptions,
+  } = useDpsTrend(points);
   const hasPreviousPulls = previousPulls.length > 0;
 
   return (
@@ -81,10 +78,7 @@ export function GRTelemetry({
           <Segmented
             className="gr-segments"
             value={metric}
-            options={[
-              { value: 'personal', label: 'Personal', ariaLabel: 'Show personal DPS' },
-              { value: 'raid', label: 'Raid', ariaLabel: 'Show raid DPS' },
-            ]}
+            options={metricOptions}
             onChange={setMetric}
             ariaLabel="DPS trend metric"
             size="xs"
@@ -92,18 +86,7 @@ export function GRTelemetry({
           <Segmented
             className="gr-segments"
             value={mode}
-            options={[
-              {
-                value: 'total',
-                label: 'Total',
-                ariaLabel: 'Show fight-to-date average DPS',
-              },
-              {
-                value: 'current',
-                label: 'Current',
-                ariaLabel: 'Show rolling current DPS',
-              },
-            ]}
+            options={modeOptions}
             onChange={setMode}
             ariaLabel="DPS trend calculation"
             size="xs"
@@ -112,18 +95,7 @@ export function GRTelemetry({
             <Segmented
               className="gr-segments"
               value={scope}
-              options={[
-                {
-                  value: 'combined',
-                  label: 'Combined',
-                  ariaLabel: 'Show combined raid DPS',
-                },
-                {
-                  value: 'members',
-                  label: 'Members',
-                  ariaLabel: 'Show individual party member DPS',
-                },
-              ]}
+              options={scopeOptions}
               onChange={setScope}
               ariaLabel="Raid DPS chart scope"
               size="xs"
@@ -148,13 +120,7 @@ export function GRTelemetry({
       ) : (
         <div className="gr-telemetry__empty">
           <LineChartIcon aria-hidden="true" />
-          <span>
-            {memberView
-              ? 'Member lines appear once combatants with jobs are reported.'
-              : mode === 'current'
-                ? 'Current DPS appears after five seconds of snapshots.'
-                : 'The trend appears after two combat snapshots.'}
-          </span>
+          <span>{emptyMessage}</span>
         </div>
       )}
 

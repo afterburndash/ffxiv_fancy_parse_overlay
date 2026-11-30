@@ -4,7 +4,7 @@ import type {
   PartyMember,
 } from '@/core/models/combat';
 
-export interface PullDisplayState {
+interface PullDisplayState {
   snapshot: EncounterSnapshot | null;
   party: readonly PartyMember[];
   /** True when the rendered statistics come from a completed pull archive. */

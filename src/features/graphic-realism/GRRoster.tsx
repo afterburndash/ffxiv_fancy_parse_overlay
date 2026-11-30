@@ -3,6 +3,8 @@ import type { PartyRow } from '@/core/combat/partyViewModel';
 import { JOB_ROLE_LABELS } from '@/core/models/jobs';
 import { hexToRgba } from '@/lib/color';
 import { formatCompact, formatPercent, formatRate } from '@/lib/format';
+import { emptyRosterMessage, needsActSetup } from '@/core/combat/statusView';
+import { ConnectActSteps } from '@/features/overlay/ConnectActSteps';
 import { GRSectionHead } from './GRStatus';
 
 interface GRRosterProps {
@@ -15,32 +17,6 @@ interface GRRosterProps {
   connectionStatus: ConnectionStatus;
 }
 
-function emptyMessage(
-  isSimulated: boolean,
-  status: ConnectionStatus,
-): { title: string; detail: string } {
-  if (isSimulated) {
-    return {
-      title: 'Preparing synthetic party',
-      detail: 'The simulated pull starts immediately.',
-    };
-  }
-  if (
-    status === 'unavailable' ||
-    status === 'disconnected' ||
-    status === 'stale'
-  ) {
-    return {
-      title: 'No live data',
-      detail: 'Check OverlayPlugin and reconnect from settings.',
-    };
-  }
-  return {
-    title: 'Waiting for combat data',
-    detail: 'Start a pull in FFXIV. ACT sends one snapshot per second.',
-  };
-}
-
 export function GRRoster({
   rows,
   showHps,
@@ -51,8 +27,8 @@ export function GRRoster({
   connectionStatus,
 }: GRRosterProps) {
   const hasHps = rows.some((row) => row.hps !== undefined);
-  const hasDeaths = rows.some((row) => (row.deaths ?? 0) > 0);
-  const empty = emptyMessage(isSimulated, connectionStatus);
+  const hasDeaths = rows.some((row) => row.isDead);
+  const empty = emptyRosterMessage(connectionStatus, isSimulated);
 
   return (
     <section className="gr-panel gr-roster" aria-labelledby="gr-roster-title">
@@ -73,12 +49,13 @@ export function GRRoster({
         <div className="gr-empty">
           <strong>{empty.title}</strong>
           <span>{empty.detail}</span>
+          {needsActSetup(connectionStatus, isSimulated) ? <ConnectActSteps /> : null}
         </div>
       ) : (
         <ol className="gr-roster__list">
           {rows.map((row, index) => {
             const jobColor = row.jobColor;
-            const dead = (row.deaths ?? 0) > 0;
+            const dead = row.isDead;
             const barColor = jobColor
               ? hexToRgba(jobColor, 0.42)
               : 'var(--gr-accent)';
@@ -86,9 +63,14 @@ export function GRRoster({
             return (
               <li
                 key={row.key}
-                className={['gr-row', dead ? 'is-dead' : '']
+                className={[
+                  'gr-row',
+                  dead ? 'is-dead' : '',
+                  row.isPrimary ? 'is-primary' : '',
+                ]
                   .filter(Boolean)
                   .join(' ')}
+                aria-current={row.isPrimary ? 'true' : undefined}
               >
                 {showDamageBars && row.barPercent > 0 ? (
                   <span
@@ -112,7 +94,10 @@ export function GRRoster({
 
                 <div className="gr-row__identity">
                   <div className="gr-row__name-line">
-                    <span className="gr-row__name">{row.name}</span>
+                    <span className="gr-row__name">
+                      {row.name}
+                      {row.isPrimary ? <span className="sr-only"> (you)</span> : null}
+                    </span>
                     {dead ? (
                       <span className="gr-row__dead">
                         Dead ×{row.deaths}

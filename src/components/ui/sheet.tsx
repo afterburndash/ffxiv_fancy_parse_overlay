@@ -1,12 +1,8 @@
 import { X } from 'lucide-react';
-import {
-  useEffect,
-  useId,
-  useRef,
-  type ReactNode,
-} from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from './button';
+import { useModalBehavior } from './useModalBehavior';
 import { cn } from '@/lib/utils';
 
 interface SheetProps {
@@ -22,7 +18,7 @@ interface SheetProps {
 /**
  * A lightweight shadcn-style sheet. It intentionally avoids a dialog library
  * so the overlay bundle stays small, but keeps the expected behavior: Escape to
- * close, backdrop click, scroll lock and a labelled modal region.
+ * close, backdrop click, scroll lock, focus trap and a labelled modal region.
  */
 export function Sheet({
   open,
@@ -36,31 +32,8 @@ export function Sheet({
   const titleId = useId();
   const descriptionId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const previousFocus = useRef<Element | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    previousFocus.current = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-
-      if (previousFocus.current instanceof HTMLElement) {
-        previousFocus.current.focus();
-      }
-    };
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalBehavior(open, onClose, dialogRef, closeRef);
 
   if (!open) return null;
 
@@ -72,6 +45,7 @@ export function Sheet({
         onClick={onClose}
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

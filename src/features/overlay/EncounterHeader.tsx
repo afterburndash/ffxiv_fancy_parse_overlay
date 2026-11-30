@@ -8,12 +8,18 @@ import {
 } from 'lucide-react';
 import type {
   ConnectionState,
-  ConnectionStatus,
   DataSource,
   SimulationState,
 } from '@/core/models/combat';
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
 import { formatDuration } from '@/lib/format';
+import {
+  combatStateLabel,
+  connectionLabel,
+  connectionTone,
+  sourceLabel,
+  type StatusTone,
+} from '@/core/combat/statusView';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -29,73 +35,12 @@ interface EncounterHeaderProps {
   onOpenCompactOverlay: () => void;
 }
 
-interface ConnectionMeta {
-  label: string;
-  dotClass: string;
-  textClass: string;
-}
-
-const CONNECTION_META: Record<ConnectionStatus, ConnectionMeta> = {
-  idle: { label: 'Idle', dotClass: 'bg-faint', textClass: 'text-faint' },
-  loading: {
-    label: 'Connecting',
-    dotClass: 'bg-warning',
-    textClass: 'text-warning',
-  },
-  waiting: {
-    label: 'Waiting',
-    dotClass: 'bg-warning',
-    textClass: 'text-warning',
-  },
-  connected: {
-    label: 'Live',
-    dotClass: 'bg-success',
-    textClass: 'text-success',
-  },
-  stale: {
-    label: 'Stale',
-    dotClass: 'bg-warning',
-    textClass: 'text-warning',
-  },
-  disconnected: {
-    label: 'Offline',
-    dotClass: 'bg-danger',
-    textClass: 'text-danger',
-  },
-  unavailable: {
-    label: 'Unavailable',
-    dotClass: 'bg-danger',
-    textClass: 'text-danger',
-  },
-  simulation: {
-    label: 'Local sim',
-    dotClass: 'bg-warning',
-    textClass: 'text-warning',
-  },
+const TONE_CLASSES: Record<StatusTone, { dot: string; text: string }> = {
+  idle: { dot: 'bg-faint', text: 'text-faint' },
+  warning: { dot: 'bg-warning', text: 'text-warning' },
+  success: { dot: 'bg-success', text: 'text-success' },
+  danger: { dot: 'bg-danger', text: 'text-danger' },
 };
-
-function resolveCombatLabel(
-  summary: EncounterViewModel,
-  simulation: SimulationState | null,
-): { label: string; active: boolean; complete: boolean } {
-  if (simulation?.phase === 'complete') {
-    return { label: 'Encounter complete', active: false, complete: true };
-  }
-
-  if (summary.active === true || simulation?.phase === 'running') {
-    return { label: 'In combat', active: true, complete: false };
-  }
-
-  if (summary.active === false) {
-    return { label: 'Encounter ended', active: false, complete: true };
-  }
-
-  if (summary.durationMs !== undefined) {
-    return { label: 'Encounter', active: false, complete: false };
-  }
-
-  return { label: 'Awaiting data', active: false, complete: false };
-}
 
 export function EncounterHeader({
   summary,
@@ -107,14 +52,9 @@ export function EncounterHeader({
   onOpenDiagnostics,
   onOpenCompactOverlay,
 }: EncounterHeaderProps) {
-  const connectionMeta = CONNECTION_META[connection.status];
-  const combat = resolveCombatLabel(summary, simulation);
+  const toneClasses = TONE_CLASSES[connectionTone(connection.status)];
+  const combat = combatStateLabel(summary, simulation);
   const zoneName = summary.zoneName ?? 'Zone unknown';
-  const sourceLabel = isSimulated
-    ? 'Synthetic encounter'
-    : source === 'live'
-      ? 'ACT / OverlayPlugin'
-      : 'No data source';
 
   return (
     <header className="animate-rise-in flex flex-wrap items-center justify-between gap-4">
@@ -146,7 +86,7 @@ export function EncounterHeader({
             <span className="text-faint" aria-hidden="true">
               ·
             </span>
-            <span>{sourceLabel}</span>
+            <span>{sourceLabel(source, isSimulated)}</span>
           </div>
         </div>
       </div>
@@ -155,7 +95,7 @@ export function EncounterHeader({
         <span
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-black/20 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]',
-            connectionMeta.textClass,
+            toneClasses.text,
           )}
           title={connection.message ?? `Transport: ${connection.transport}`}
         >
@@ -163,11 +103,11 @@ export function EncounterHeader({
             aria-hidden="true"
             className={cn(
               'size-1.5 rounded-full',
-              connectionMeta.dotClass,
+              toneClasses.dot,
               connection.status === 'connected' && 'animate-pulse-soft',
             )}
           />
-          {connectionMeta.label}
+          {connectionLabel(connection.status)}
         </span>
 
         <div className="panel-quiet flex items-center gap-3 px-3 py-1.5">
@@ -187,9 +127,9 @@ export function EncounterHeader({
                 aria-hidden="true"
                 className={cn(
                   'size-1.5 rounded-full',
-                  combat.active
+                  combat.state === 'active'
                     ? 'animate-pulse-soft bg-accent text-accent'
-                    : combat.complete
+                    : combat.state === 'ended'
                       ? 'bg-success'
                       : 'bg-faint',
                 )}

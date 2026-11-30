@@ -168,7 +168,7 @@ material, not a specification of the current build.
   `DPS`/`HPS`. Do not decode ambiguous 21/22 action-effect fields. Percentages
   render as whole numbers; keep the `—` placeholder for missing values.
 - **Compact defaults:** Segoe UI, Large text, Compact row density, 92% panel
-  opacity, 100% bar opacity, 20% header/footer shading.
+  opacity, 65% bar opacity, 20% header/footer shading.
 - **Job colors:** FFLogs palette in `src/core/models/jobs.ts`, including VPR and
   PCT; Blue Mage keeps its existing blue. The compact overlay renders bare job
   icons beside names; the dashboard keeps tinted badges. Provenance is documented
@@ -176,7 +176,7 @@ material, not a specification of the current build.
 - **Charts:** ECharts is lazy-loaded and dashboard-only. Total = cumulative
   encounter DPS; Current = rolling five-second damage delta. Prior pulls are grey
   lines, newest ten shown, scoped by encounter title.
-- **Retention:** 40 completed pulls in memory (10 displayed), 600 DPS points,
+- **Retention:** 40 completed pulls in memory (10 displayed), 1500 DPS points,
   300 log lines, 50 warnings. Only the latest completed pull is retained for the
   party table between attempts.
 - **Settings sync:** `localStorage` key

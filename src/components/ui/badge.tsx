@@ -21,7 +21,7 @@ const badgeVariants = cva(
   },
 );
 
-export type BadgeProps = HTMLAttributes<HTMLSpanElement> &
+type BadgeProps = HTMLAttributes<HTMLSpanElement> &
   VariantProps<typeof badgeVariants>;
 
 export function Badge({ className, variant, ...props }: BadgeProps) {

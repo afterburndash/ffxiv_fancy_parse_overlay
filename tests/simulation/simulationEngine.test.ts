@@ -49,6 +49,21 @@ describe('SimulationEngine', () => {
     right.stop();
   });
 
+  it('reports a trailing 10-second DPS like ACT Last10DPS', () => {
+    const engine = new SimulationEngine(GILDED_CRUCIBLE_RAID, { autoRestartMs: 0 });
+    const events: DomainEvent[] = [];
+    engine.subscribe((event) => events.push(event));
+    engine.start();
+    vi.advanceTimersByTime(30_000);
+
+    const before = lastSnapshot(events)?.combatants[0];
+    vi.advanceTimersByTime(10_000);
+    const after = lastSnapshot(events)?.combatants[0];
+
+    expect(after?.last10Dps).toBeCloseTo(((after?.damage ?? 0) - (before?.damage ?? 0)) / 10);
+    engine.stop();
+  });
+
   it('advances the same simulated time at 2x speed in half the wall time', () => {
     const normal = new SimulationEngine(GILDED_CRUCIBLE_RAID, {
       autoRestartMs: 0,

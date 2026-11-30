@@ -1,4 +1,4 @@
-import type { OverlayViewModel } from '@/features/overlay/useOverlayViewModel';
+import type { DashboardViewModel } from '@/features/overlay/useOverlayViewModel';
 import type { LayoutMode, ThemeId } from '@/store/settingsStore';
 import { GRHeader } from './GRHeader';
 import { GRRoster } from './GRRoster';
@@ -7,7 +7,7 @@ import { GREncounterSummary } from './GREncounterSummary';
 import { GRTelemetry } from './GRTelemetry';
 
 interface GraphicRealismDashboardProps {
-  vm: OverlayViewModel;
+  vm: DashboardViewModel;
   settings: {
     layout: LayoutMode;
     theme: ThemeId;

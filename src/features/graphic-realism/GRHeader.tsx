@@ -7,8 +7,13 @@ import type {
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
 import { formatDuration } from '@/lib/format';
 import { GRStatus } from './GRStatus';
-import { connectionStatus } from './connectionMeta';
-import type { GRStatusTone } from './GRStatusTone';
+import {
+  combatStateLabel,
+  connectionLabel,
+  connectionTone,
+  sourceLabel,
+} from '@/core/combat/statusView';
+import { grTone } from './GRStatusTone';
 
 interface GRHeaderProps {
   summary: EncounterViewModel;
@@ -21,22 +26,6 @@ interface GRHeaderProps {
   onOpenCompactOverlay: () => void;
 }
 
-function combatState(
-  summary: EncounterViewModel,
-  simulation: SimulationState | null,
-): { label: string; tone: GRStatusTone } {
-  if (simulation?.phase === 'complete' || summary.active === false) {
-    return { label: 'Encounter ended', tone: 'idle' };
-  }
-  if (summary.active === true || simulation?.phase === 'running') {
-    return { label: 'In combat', tone: 'active' };
-  }
-  if (summary.durationMs !== undefined) {
-    return { label: 'Encounter', tone: 'idle' };
-  }
-  return { label: 'Awaiting data', tone: 'idle' };
-}
-
 export function GRHeader({
   summary,
   connection,
@@ -47,13 +36,7 @@ export function GRHeader({
   onOpenDiagnostics,
   onOpenCompactOverlay,
 }: GRHeaderProps) {
-  const connectionMeta = connectionStatus(connection.status);
-  const combat = combatState(summary, simulation);
-  const sourceLabel = isSimulated
-    ? 'SYNTHETIC SOURCE'
-    : source === 'live'
-      ? 'ACT / OVERLAYPLUGIN'
-      : 'NO DATA SOURCE';
+  const combat = combatStateLabel(summary, simulation);
 
   return (
     <header className="gr-masthead">
@@ -69,11 +52,11 @@ export function GRHeader({
           <div className="gr-masthead__meta">
             <span>{summary.zoneName ?? 'Zone unknown'}</span>
             <span aria-hidden="true">·</span>
-            <span>{sourceLabel}</span>
+            <span>{sourceLabel(source, isSimulated).toUpperCase()}</span>
             {isSimulated ? (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="gr-sim-note">Simulated</span>
+                <span className="gr-sim-note">Simulation</span>
               </>
             ) : null}
           </div>
@@ -90,12 +73,12 @@ export function GRHeader({
         <div className="gr-masthead__statuses">
           <GRStatus
             label={combat.label}
-            tone={combat.tone}
+            tone={combat.state === 'active' ? 'active' : 'idle'}
             title="Encounter state"
           />
           <GRStatus
-            label={connectionMeta.label}
-            tone={connectionMeta.tone}
+            label={connectionLabel(connection.status)}
+            tone={grTone(connectionTone(connection.status))}
             title={connection.message ?? `Transport: ${connection.transport}`}
           />
         </div>

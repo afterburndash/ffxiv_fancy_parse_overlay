@@ -391,6 +391,21 @@ html[data-visual='graphic-realism'] [role='dialog']:not(.ol-settings-panel) {
   transition: background-color 120ms ease;
 }
 
+.gr-row.is-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  background: var(--gr-accent);
+}
+
+.gr-row.is-primary .gr-row__name {
+  font-weight: 700;
+}
+
 .gr-row:last-child {
   border-bottom: 0;
 }

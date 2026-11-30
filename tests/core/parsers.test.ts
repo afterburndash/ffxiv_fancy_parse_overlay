@@ -17,6 +17,14 @@ describe('parseActNumber', () => {
     expect(parseActNumber('1,234,567')).toBe(1_234_567);
     expect(parseActNumber(-12.5)).toBe(-12.5);
     expect(parseActNumber(42)).toBe(42);
+    expect(parseActNumber('1,234,567.8')).toBe(1_234_567.8);
+    expect(parseActNumber('327394')).toBe(327_394);
+  });
+
+  it('rejects a decimal comma instead of dropping it', () => {
+    expect(parseActNumber('327394,16')).toBeUndefined();
+    expect(parseActNumber('1,23')).toBeUndefined();
+    expect(parseActPercent('12,5%')).toBeUndefined();
   });
 
   it('returns undefined for placeholders and non-finite values', () => {

@@ -1,12 +1,13 @@
 import type { CombatEvent, CombatEventType } from '@/core/models/events';
 import {
+  parseBoolean,
   parseHexId,
   parseLogTimestamp,
   readNonEmptyString,
 } from '@/core/combat/parsers';
 import { createId } from '@/lib/id';
 
-export interface LogLineParseContext {
+interface LogLineParseContext {
   receivedAt: number;
   encounterId?: string;
 }
@@ -24,6 +25,9 @@ interface ParsedLogLineFields {
   actionId?: number;
   actionName?: string;
   summary: string;
+  inActCombat?: boolean;
+  inGameCombat?: boolean;
+  actCombatChanged?: boolean;
 }
 
 function field(line: readonly string[], index: number): string | undefined {
@@ -44,7 +48,8 @@ function truncate(value: string, length = 96): string {
  * This is intentionally not a full FFXIV log parser. Action effect data on
  * lines 21/22 is a list of encoded effect pairs; deriving damage from it is a
  * future combat-analytics concern. The original line array and raw string are
- * always retained on the normalized event.
+ * always retained on the normalized event. Line 260 also feeds encounter
+ * boundary detection.
  */
 function parseKnownLine(
   networkType: number,
@@ -153,6 +158,20 @@ function parseKnownLine(
       };
     }
 
+    case 260: {
+      // 260|timestamp|inACTCombat|inGameCombat|isACTChanged|isGameChanged
+      const inActCombat = parseBoolean(field(line, 2));
+      const inGameCombat = parseBoolean(field(line, 3));
+
+      return {
+        eventType: 'in-combat',
+        inActCombat,
+        inGameCombat,
+        actCombatChanged: parseBoolean(field(line, 4)),
+        summary: `260 · ACT combat ${inActCombat === undefined ? '—' : inActCombat ? 'on' : 'off'} · game combat ${inGameCombat === undefined ? '—' : inGameCombat ? 'on' : 'off'}`,
+      };
+    }
+
     default: {
       const raw = line.join('|');
       return {
@@ -208,7 +227,9 @@ export function parseLogLine(
       rawLine,
       line,
       summary: fields.summary,
-      rawData: payload,
+      inActCombat: fields.inActCombat,
+      inGameCombat: fields.inGameCombat,
+      actCombatChanged: fields.actCombatChanged,
     },
   };
 }

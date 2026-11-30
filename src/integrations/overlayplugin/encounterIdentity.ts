@@ -16,12 +16,18 @@ const DAMAGE_RESET_RATIO = 0.5;
  * All signals are deliberately conservative: cumulative values only fall when
  * the encounter is replaced, and every comparison requires both values to be
  * present so a partially populated payload cannot split a live pull.
+ *
+ * `actCombatStarted` is the cleanest signal when available: a log line 260
+ * reported ACT combat turning on since the previous snapshot. The heuristics
+ * below remain the fallback when log lines are absent.
  */
 export function shouldStartNewEncounter(
   previous: EncounterSnapshot | undefined,
   snapshot: EncounterSnapshot,
+  actCombatStarted = false,
 ): boolean {
   if (!previous) return false;
+  if (actCombatStarted) return true;
 
   const titleChanged =
     previous.title !== undefined &&

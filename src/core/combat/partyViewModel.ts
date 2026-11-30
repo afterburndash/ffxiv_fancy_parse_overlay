@@ -22,6 +22,8 @@ export interface PartyRow {
   isPrimary: boolean;
   hasCombatData: boolean;
   dps?: number;
+  /** ACT `Last10DPS`: DPS over the trailing 10 seconds. */
+  recentDps?: number;
   hps?: number;
   damage?: number;
   damagePercent?: number;
@@ -29,6 +31,8 @@ export interface PartyRow {
   healingPercent?: number;
   damageTaken?: number;
   deaths?: number;
+  /** True when ACT reports at least one death; false when unknown. */
+  isDead: boolean;
   critRate?: number;
   directHitRate?: number;
   critDirectHitRate?: number;
@@ -46,6 +50,8 @@ export interface LocalPlayerViewModel {
   jobColor?: string;
   role: JobRole;
   dps?: number;
+  /** ACT `Last10DPS`; undefined when the source does not report it. */
+  recentDps?: number;
   hps?: number;
   damagePercent?: number;
   damageTaken?: number;
@@ -53,7 +59,7 @@ export interface LocalPlayerViewModel {
   hasCombatData: boolean;
 }
 
-export interface PartyViewModel {
+interface PartyViewModel {
   rows: PartyRow[];
   localPlayer: LocalPlayerViewModel;
   totalDamage?: number;
@@ -142,6 +148,7 @@ function makeRow(
     isPrimary: primaryName !== undefined && normalizeName(primaryName) === normalizeName(name),
     hasCombatData: combatant !== undefined,
     dps,
+    recentDps: combatant?.last10Dps,
     hps,
     damage,
     damagePercent:
@@ -151,6 +158,7 @@ function makeRow(
       combatant?.healingPercent ?? derivePercent(healing, snapshot?.totalHealing),
     damageTaken: combatant?.damageTaken,
     deaths: combatant?.deaths,
+    isDead: (combatant?.deaths ?? 0) > 0,
     critRate: combatant?.critRate,
     directHitRate: combatant?.directHitRate,
     critDirectHitRate: combatant?.critDirectHitRate,
@@ -319,6 +327,7 @@ function buildLocalPlayer(
     jobColor: row.jobColor,
     role: row.role,
     dps: row.dps,
+    recentDps: row.recentDps,
     hps: row.hps,
     damagePercent: row.damagePercent,
     damageTaken: row.damageTaken,

@@ -15,13 +15,15 @@ test.describe('compact overlay', () => {
     await expect(page.getByText('Aria Voss')).toBeVisible();
     await expect(page.getByText('Sim').first()).toBeVisible();
 
-    const iconWidths = await page.evaluate(() =>
-      [...document.querySelectorAll('.ol-job-icon')].map(
-        (image) => (image as HTMLImageElement).naturalWidth,
-      ),
-    );
-    expect(iconWidths).toHaveLength(8);
-    expect(iconWidths.every((width) => width > 0)).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('.ol-job-icon')].map(
+            (image) => (image as HTMLImageElement).naturalWidth > 0,
+          ),
+        ),
+      )
+      .toEqual(Array(8).fill(true));
 
     const box = await panel.boundingBox();
     expect(box).not.toBeNull();
@@ -51,6 +53,8 @@ test.describe('compact overlay', () => {
     page,
   }) => {
     await page.goto('/overlay.html?mode=simulation&overlay=1');
+    // The simulation source loads on demand, so wait for the first row.
+    await page.locator('.ol-row').first().waitFor();
 
     const styles = await page.evaluate(() => {
       const row = document.querySelector('.ol-row');
@@ -86,6 +90,8 @@ test.describe('compact overlay', () => {
     page,
   }) => {
     await page.goto('/overlay.html?mode=simulation&overlay=1');
+    // The simulation source loads on demand, so wait for the first row.
+    await page.locator('.ol-row').first().waitFor();
     await page.evaluate(() => {
       document.documentElement.dataset.textSize = 'medium';
     });
@@ -183,6 +189,8 @@ test.describe('compact overlay', () => {
     page,
   }) => {
     await page.goto('/overlay.html?mode=simulation&overlay=1');
+    // The simulation source loads on demand, so wait for the first row.
+    await page.locator('.ol-row').first().waitFor();
 
     const alignment = await page.evaluate(() => {
       const align = (selector: string): string => {

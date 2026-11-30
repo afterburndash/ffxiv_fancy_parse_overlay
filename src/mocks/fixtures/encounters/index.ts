@@ -43,7 +43,3 @@ const FIXTURES = new Map<string, SimulatedEncounterFixture>([
 export function getSimulationFixture(id: string): SimulatedEncounterFixture {
   return FIXTURES.get(id) ?? GILDED_CRUCIBLE_RAID;
 }
-
-export function isSimulationScenarioId(id: string): boolean {
-  return FIXTURES.has(id);
-}

@@ -1,12 +1,14 @@
 import { Skull, Users } from 'lucide-react';
 import type { PartyRow } from '@/core/combat/partyViewModel';
-import { getJobDefinition, JOB_ROLE_LABELS } from '@/core/models/jobs';
+import { JOB_ROLE_LABELS } from '@/core/models/jobs';
 import type { ConnectionStatus } from '@/core/models/combat';
 import type { LayoutMode } from '@/store/settingsStore';
 import { JobBadge } from '@/components/JobBadge';
 import { hexToRgba } from '@/lib/color';
 import { formatPercent, formatRate } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { emptyRosterMessage, needsActSetup } from '@/core/combat/statusView';
+import { ConnectActSteps } from './ConnectActSteps';
 
 interface PartyListProps {
   rows: readonly PartyRow[];
@@ -50,31 +52,7 @@ function EmptyParty({
   isSimulated,
   connectionStatus,
 }: Pick<PartyListProps, 'isSimulated' | 'connectionStatus'>) {
-  let title = 'No party data yet';
-  let description =
-    'Party and combatant rows appear once ACT reports an encounter.';
-
-  if (isSimulated) {
-    title = 'Preparing the synthetic party';
-    description =
-      'The simulated pull starts immediately. Use the dock to pause, change speed, or restart.';
-  } else if (
-    connectionStatus === 'loading' ||
-    connectionStatus === 'waiting' ||
-    connectionStatus === 'idle'
-  ) {
-    title = 'Waiting for combat data';
-    description =
-      'Start a pull in FFXIV. ACT sends one snapshot per second while combat is active.';
-  } else if (
-    connectionStatus === 'unavailable' ||
-    connectionStatus === 'disconnected' ||
-    connectionStatus === 'stale'
-  ) {
-    title = 'No live data';
-    description =
-      'Check OverlayPlugin and the overlay URL, then reconnect from settings.';
-  }
+  const { title, detail } = emptyRosterMessage(connectionStatus, isSimulated);
 
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
@@ -83,8 +61,9 @@ function EmptyParty({
       </div>
       <p className="text-sm font-medium text-foreground">{title}</p>
       <p className="max-w-xs text-xs leading-relaxed text-muted">
-        {description}
+        {detail}
       </p>
+      {needsActSetup(connectionStatus, isSimulated) ? <ConnectActSteps /> : null}
     </div>
   );
 }
@@ -109,13 +88,26 @@ function PartyRowItem({
   const expanded = layout === 'expanded';
   const showDeathMetric = showDeaths && expanded && row.deaths !== undefined;
   const showHpsMetric = showHps && expanded;
-  const jobColor = getJobDefinition(row.job)?.color;
+  const { jobColor } = row;
   const barBackground = jobColor
     ? `linear-gradient(90deg, ${hexToRgba(jobColor, 0.025)}, ${hexToRgba(jobColor, 0.2)})`
     : undefined;
+  // Keep the bar left of the metric cluster: right padding + each metric width + its 10px gap.
+  const metricsWidth =
+    16 +
+    78 +
+    (showDamagePercent ? 58 : 0) +
+    (showHpsMetric ? 66 : 0) +
+    (showDeathMetric ? 54 : 0);
 
   return (
-    <li className="relative overflow-hidden transition-colors duration-150 hover:bg-white/[0.022]">
+    <li
+      className="relative overflow-hidden transition-colors duration-150 hover:bg-white/[0.022]"
+      aria-current={row.isPrimary ? 'true' : undefined}
+    >
+      {row.isPrimary ? (
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 z-10 w-0.5 bg-accent" />
+      ) : null}
       {showDamageBars && row.barPercent > 0 ? (
         <div
           aria-hidden="true"
@@ -126,7 +118,7 @@ function PartyRowItem({
               'bg-gradient-to-r from-accent/[0.11] to-accent/[0.015]',
           )}
           style={{
-            width: `${row.barPercent}%`,
+            width: `calc((100% - ${metricsWidth}px) * ${row.barPercent / 100})`,
             background: barBackground,
           }}
         />
@@ -146,8 +138,14 @@ function PartyRowItem({
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[13px] font-medium text-foreground">
+            <span
+              className={cn(
+                'truncate text-[13px] text-foreground',
+                row.isPrimary ? 'font-bold' : 'font-medium',
+              )}
+            >
               {row.name}
+              {row.isPrimary ? <span className="sr-only"> (you)</span> : null}
             </span>
             {row.deaths !== undefined && row.deaths > 0 ? (
               <span
@@ -221,7 +219,7 @@ export function PartyList({
   connectionStatus,
 }: PartyListProps) {
   const hasHps = rows.some((row) => row.hps !== undefined);
-  const hasDeaths = rows.some((row) => (row.deaths ?? 0) > 0);
+  const hasDeaths = rows.some((row) => row.isDead);
 
   return (
     <section

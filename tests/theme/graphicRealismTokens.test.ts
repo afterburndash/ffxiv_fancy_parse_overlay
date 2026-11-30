@@ -22,12 +22,8 @@ describe('Graphic Realism design tokens', () => {
     expect(tokens.palette.positive).toBeTruthy();
     expect(tokens.palette.warning).toBeTruthy();
     expect(tokens.palette.danger).toBeTruthy();
-    expect(tokens.job.fallback).toBeTruthy();
     expect(tokens.typography.display).toBeTruthy();
-    expect(tokens.spacing.section).toBeTruthy();
     expect(tokens.geometry.radius).toBeTruthy();
-    expect(tokens.shadows.panel).toBeTruthy();
-    expect(tokens.opacity.panel).toBeGreaterThan(0);
     expect(tokens.chart.primary).toBeTruthy();
   });
 

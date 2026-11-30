@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { FlaskConical, Pause, Play, RotateCcw, Settings2, Swords } from 'lucide-react';
-import { getJobDefinition, JOB_ROLE_LABELS } from '@/core/models/jobs';
+import { JOB_ROLE_LABELS } from '@/core/models/jobs';
 import { hexToRgba } from '@/lib/color';
 import {
   formatCompact,
@@ -9,7 +9,13 @@ import {
   formatRate,
 } from '@/lib/format';
 import type { CompactOverlayProps } from '@/features/compact/CompactOverlay';
-import { connectionStatus } from './connectionMeta';
+import {
+  combatStateLabel,
+  connectionLabel,
+  connectionTone,
+  emptyRosterMessage,
+} from '@/core/combat/statusView';
+import { grTone } from './GRStatusTone';
 
 /**
  * Graphic Realism surface for the compact in-game overlay.
@@ -33,8 +39,7 @@ export function GRCompactOverlay({
   onResume,
   onRestart,
 }: CompactOverlayProps) {
-  const status = connectionStatus(connection.status);
-  const barScale = Math.min(1, Math.max(0, barOpacity));
+  const empty = emptyRosterMessage(connection.status, isSimulated, 'overlay');
 
   const control = (
     label: string,
@@ -73,7 +78,7 @@ export function GRCompactOverlay({
               </span>
             ) : null}
           </div>
-          <h1 className="grc-title">
+          <h1 className="grc-title" title={summary.title}>
             {summary.title ?? 'Awaiting encounter'}
           </h1>
           <div className="grc-subtitle">
@@ -81,13 +86,7 @@ export function GRCompactOverlay({
             <span aria-hidden="true"> · </span>
             {summary.playerCount} members
             <span aria-hidden="true"> · </span>
-            {summary.active === true
-              ? 'In combat'
-              : summary.active === false
-                ? 'Ended'
-                : isSimulated
-                  ? 'Synthetic pull'
-                  : 'Idle'}
+            {combatStateLabel(summary, simulation).label}
           </div>
         </div>
         <div className="grc-readouts">
@@ -96,9 +95,11 @@ export function GRCompactOverlay({
               ? '—'
               : formatDuration(summary.durationMs)}
           </span>
-          <span className={`grc-status grc-status--${status.tone}`}>
+          <span
+            className={`grc-status grc-status--${grTone(connectionTone(connection.status))}`}
+          >
             <span className="grc-status__mark" aria-hidden="true" />
-            {status.label}
+            {connectionLabel(connection.status)}
           </span>
         </div>
         <button
@@ -114,15 +115,8 @@ export function GRCompactOverlay({
 
       {rows.length === 0 ? (
         <div className="grc-empty">
-          <strong>
-            {isSimulated ? 'Preparing synthetic party' : 'Waiting for combat data'}
-          </strong>
-          <span>
-            {connection.status === 'unavailable' ||
-            connection.status === 'disconnected'
-              ? 'Check OverlayPlugin and reconnect from settings.'
-              : 'Start a pull in FFXIV.'}
-          </span>
+          <strong>{empty.title}</strong>
+          <span>{empty.detail}</span>
         </div>
       ) : (
         <ol className="grc-list">
@@ -139,19 +133,24 @@ export function GRCompactOverlay({
             <span>Dead</span>
           </li>
           {rows.map((row, index) => {
-            const jobColor = getJobDefinition(row.job)?.color;
+            const { jobColor } = row;
             const barColor = jobColor
-              ? hexToRgba(jobColor, 0.38 * barScale)
-              : hexToRgba('#7ea9a2', 0.3 * barScale);
+              ? hexToRgba(jobColor, 0.38 * barOpacity)
+              : hexToRgba('#7ea9a2', 0.3 * barOpacity);
 
             return (
               <li
                 key={row.key}
-                className={['grc-row', (row.deaths ?? 0) > 0 ? 'is-dead' : '']
+                className={[
+                  'grc-row',
+                  row.isDead ? 'is-dead' : '',
+                  row.isPrimary ? 'is-primary' : '',
+                ]
                   .filter(Boolean)
                   .join(' ')}
+                aria-current={row.isPrimary ? 'true' : undefined}
               >
-                {showBars && barScale > 0 && row.barPercent > 0 ? (
+                {showBars && barOpacity > 0 && row.barPercent > 0 ? (
                   <span
                     aria-hidden="true"
                     className="grc-row-bar"
@@ -170,6 +169,7 @@ export function GRCompactOverlay({
                 </span>
                 <span className="grc-name" title={`${row.name} · ${row.jobName}`}>
                   {row.name}
+                  {row.isPrimary ? <span className="ol-sr-only"> (you)</span> : null}
                 </span>
                 {showShare ? (
                   <span className="grc-metric" title="Damage share">

@@ -2,6 +2,7 @@ import { Pause, Play, RotateCcw, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SimulationState } from '@/core/models/combat';
 import { formatRate } from '@/lib/format';
+import { APP_VERSION } from '@/config/app';
 
 interface CompactFooterProps {
   rowCount: number;
@@ -63,7 +64,7 @@ export function CompactFooter({
             Sim
           </span>
         ) : (
-          <span className="ol-footer-version">v0.4</span>
+          <span className="ol-footer-version">v{APP_VERSION}</span>
         )}
 
         {isSimulated && simulation ? (

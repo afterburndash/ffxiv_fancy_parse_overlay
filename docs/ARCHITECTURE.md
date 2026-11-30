@@ -229,7 +229,9 @@ interface CombatSource {
    redirected with `VITE_OVERLAYPLUGIN_COMMON_URL`.
 4. Registers five listeners: `CombatData`, `LogLine`, `ChangeZone`,
    `ChangePrimaryPlayer`, `PartyChanged`.
-5. Calls `startOverlayEvents()`.
+5. Calls `startOverlayEvents()` (again later if a heartbeat succeeds but no
+   event arrived for over 5 s; `common.js` does not replay the subscription
+   after a WebSocket reconnect).
 6. Validates every payload with Zod. Invalid payloads become `warning` events and
    never crash the stream.
 7. Normalizes valid payloads into domain events.
@@ -327,7 +329,9 @@ lines. The member union is collected across points so a member who leaves keeps
 their earlier line. Jobless pets and summons are excluded.
 
 The store only appends strictly increasing elapsed timestamps, resets the current
-series on encounter change, and caps it at 600 points. The chart renders an empty
+series on encounter change, and caps it at 1500 points. Series math lives in
+`core/combat/dpsSeries.ts`; `features/overlay/useDpsTrend.ts` is the shared hook.
+The chart animates only on metric/mode/scope change and caches CSS colors per theme. The chart renders an empty
 state until at least two real points exist for the selected metric and mode.
 
 When ACT has already reset the live series between pulls, `buildTrendDisplay`
@@ -383,12 +387,22 @@ Ephemeral, non-persisted state:
 
 - latest snapshot and its roster at the time of that snapshot, plus the live roster,
 - connection and simulation state,
-- bounded log events (300), warnings (50), DPS history (600),
+- bounded log events (300), warnings (50), DPS history (1500),
 - retained completed pulls (40; newest ten used for comparison),
 - the final completed-pull snapshot and roster shown between pulls,
 - counters for diagnostics.
 
-The raw payload is retained only on the latest snapshot.
+The raw payload is retained only on the latest snapshot. Archived pulls drop
+per-member series data except the newest. `logCaptureEnabled` is true only while
+the Diagnostics sheet is open; the adapter's `shouldCaptureLogDetails` reads it,
+and LogLines (except 260) are otherwise neither parsed nor captured.
+`useOverlayViewModel` does not subscribe to logs/warnings/counters/history;
+`useDashboardViewModel` serves the dashboard. Diagnostics content mounts only
+while open. `core/combat/statusView.ts` is the single source for connection,
+combat, and source labels and empty-roster messages (stale reads "No live
+data"). `components/ui/useModalBehavior.ts` gives both settings sheets Escape,
+scroll lock, focus restore, and a Tab focus trap. GR/Readout presentations, the
+compact settings sheet, and the simulation are lazy-loaded.
 
 ### `settingsStore`
 

@@ -38,12 +38,12 @@ const EMPTY_COUNTERS: EventCounters = {
   warnings: 0,
 };
 
-export interface ResetSessionOptions {
+interface ResetSessionOptions {
   /** Keep completed pull comparison history when reconnecting a source. */
   preserveHistory?: boolean;
 }
 
-export interface CombatStoreState {
+interface CombatStoreState {
   source: DataSource | null;
   snapshot: EncounterSnapshot | null;
   party: readonly PartyMember[];
@@ -63,8 +63,14 @@ export interface CombatStoreState {
   clearedEncounterId?: string;
   counters: EventCounters;
   lastSnapshotAt?: number;
+  /**
+   * True while the diagnostics sheet is open. The live adapter only records
+   * diagnostic log lines while this is set. Session state, not persisted.
+   */
+  logCaptureEnabled: boolean;
 
   setSource(source: DataSource | null): void;
+  setLogCaptureEnabled(enabled: boolean): void;
   applyEvent(event: DomainEvent): void;
   clearWarnings(): void;
   clearPullHistory(): void;
@@ -142,6 +148,20 @@ function createPullHistoryEntry(
   };
 }
 
+/**
+ * Drop per-member values from an archived pull. Prior pulls are drawn only as
+ * raid/personal lines; members are needed only for the latest pull, which the
+ * trend shows in full (member view included) while the next pull starts.
+ */
+function stripMembers(entry: PullHistoryEntry): PullHistoryEntry {
+  if (!entry.points.some((point) => point.members !== undefined)) return entry;
+
+  return {
+    ...entry,
+    points: entry.points.map(({ members: _members, ...point }) => point),
+  };
+}
+
 function appendPullHistory(
   entries: readonly PullHistoryEntry[],
   entry: PullHistoryEntry,
@@ -152,7 +172,9 @@ function appendPullHistory(
     (candidate) => candidate.encounterId !== entry.encounterId,
   );
 
-  return [...withoutDuplicate, entry].slice(-PULL_HISTORY_LIMIT);
+  return [...withoutDuplicate.map(stripMembers), entry].slice(
+    -PULL_HISTORY_LIMIT,
+  );
 }
 
 /**
@@ -257,8 +279,11 @@ function applyCompletedPull(
 
 export const useCombatStore = create<CombatStoreState>()((set) => ({
   ...initialState(),
+  logCaptureEnabled: false,
 
   setSource: (source) => set({ source }),
+
+  setLogCaptureEnabled: (logCaptureEnabled) => set({ logCaptureEnabled }),
 
   applyEvent: (event) =>
     set((state) => {

@@ -24,6 +24,7 @@ export type CombatEventType =
   | 'death'
   | 'buff'
   | 'buff-remove'
+  | 'in-combat'
   | 'unknown';
 
 export interface CombatEvent {
@@ -44,7 +45,11 @@ export interface CombatEvent {
   rawLine?: string;
   line?: readonly string[];
   summary: string;
-  rawData?: unknown;
+  /** Line 260 (InCombat): ACT's and the game's combat flags. */
+  inActCombat?: boolean;
+  inGameCombat?: boolean;
+  /** Line 260: whether ACT's combat flag changed on this line. */
+  actCombatChanged?: boolean;
 }
 
 export type DomainEvent =

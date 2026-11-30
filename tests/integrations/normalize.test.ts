@@ -114,9 +114,17 @@ describe('normalizeCombatData', () => {
           DURATION: '---',
           damage: '---',
           encdps: '---',
+          Last10DPS: '',
         },
         Combatant: {
-          Someone: { name: 'Someone', Job: '???', encdps: '---' },
+          Someone: {
+            name: 'Someone',
+            Job: '???',
+            encdps: '---',
+            Last10DPS: '',
+            Last30DPS: '',
+            Last60DPS: '',
+          },
         },
         isActive: 'false',
       },
@@ -133,6 +141,10 @@ describe('normalizeCombatData', () => {
     expect(snapshot.active).toBe(false);
     expect(snapshot.combatants[0]?.dps).toBeUndefined();
     expect(snapshot.combatants[0]?.job).toBeUndefined();
+    expect(snapshot.last10Dps).toBeUndefined();
+    expect(snapshot.combatants[0]?.last10Dps).toBeUndefined();
+    expect(snapshot.combatants[0]?.last30Dps).toBeUndefined();
+    expect(snapshot.combatants[0]?.last60Dps).toBeUndefined();
   });
 
   it('matches ACT keys case-insensitively', () => {

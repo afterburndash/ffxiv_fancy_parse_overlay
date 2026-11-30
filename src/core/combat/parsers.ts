@@ -8,6 +8,9 @@
  */
 
 const PLAIN_NUMBER = /^-?\d+(?:\.\d+)?$/;
+// Commas are accepted only as thousands separators; a decimal comma such as
+// "327394,16" is ambiguous and must not collapse into 32739416.
+const THOUSANDS_NUMBER = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
 
 export function parseActNumber(value: unknown): number | undefined {
   if (typeof value === 'number') {
@@ -16,7 +19,10 @@ export function parseActNumber(value: unknown): number | undefined {
 
   if (typeof value !== 'string') return undefined;
 
-  const normalized = value.trim().replaceAll(',', '');
+  const trimmed = value.trim();
+  const normalized = THOUSANDS_NUMBER.test(trimmed)
+    ? trimmed.replaceAll(',', '')
+    : trimmed;
   if (!PLAIN_NUMBER.test(normalized)) return undefined;
 
   const parsed = Number(normalized);
@@ -106,7 +112,7 @@ export function parseHexId(value: string | undefined): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-export interface ParsedMaxHit {
+interface ParsedMaxHit {
   name?: string;
   amount?: number;
 }

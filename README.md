@@ -45,8 +45,10 @@ same time:
 - Typeface options (Segoe UI, Bahnschrift, Consolas), four text-size presets, and
   three row-density presets; **Large** text with **Compact** rows is the default
   for high-resolution displays.
-- Independent opacity controls for the panel background, damage bars, and
-  header/footer shading.
+- Independent opacity controls for the panel background, damage bars (default
+  65%), and header/footer shading.
+- Progressive column hiding at narrow widths, a marked local-player row, and a
+  rank column (Standard and Readout).
 - Simulation controls and an amber **Sim** label when synthetic data is active.
 - Its own settings sheet for theme, typeface, text size, row density, opacity,
   damage-share visibility, damage bars, footer, and data source.
@@ -356,10 +358,14 @@ injection, or gameplay modification.
   See `src/assets/job-icons/README.md` for provenance and the license notice.
 - ECharts is lazy-loaded and only used for the DPS comparison trend.
 - The compact overlay fills its OverlayPlugin window and offers typeface,
-  text-size, row-density, and opacity controls, but metric columns use fixed
-  widths. At very narrow widths those columns can clip; use roughly 680 px or
-  wider with Large text, or reduce text size. Per-encounter overlay profiles are
-  not implemented yet.
+  text-size, row-density, and opacity controls. Metric columns use fixed widths;
+  at narrow widths optional columns are hidden (Max Hit, Dead, `!!!`, DH, then
+  CH) so nothing clips. Per-encounter overlay profiles are not implemented yet.
+- ACT numbers with a decimal comma (for example `327394,16`) are not parsed and
+  show `—` instead of a wrong value; commas are accepted only as thousands
+  separators.
+- Live ACT log lines are parsed and kept only while the Diagnostics sheet is
+  open (except line 260, InCombat, which drives new-pull detection).
 - Theme/column sync between surfaces works for same-origin browser windows.
   OverlayPlugin CEF windows keep independent local settings.
 - Pull comparison history is session-only and in-memory: it is not written to

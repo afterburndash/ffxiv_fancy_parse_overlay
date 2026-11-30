@@ -8,13 +8,12 @@ import { formatRate } from '@/lib/format';
 import { getJobDefinition } from '@/core/models/jobs';
 import {
   buildDpsChartOption,
-  buildDpsSeries,
-  collectDpsMembers,
   DPS_METRIC_LABELS,
   DPS_TREND_MODE_LABELS,
-  lastSeriesValue,
 } from './dpsChartOptions';
+import { useDpsTrend } from './useDpsTrend';
 import type {
+  DpsChartColors,
   DpsChartPresentation,
   DpsChartScope,
   DpsMetric,
@@ -38,6 +37,26 @@ function cssVariable(name: string, fallback: string): string {
     .getPropertyValue(name)
     .trim();
   return value || fallback;
+}
+
+function readChartColors(presentation: DpsChartPresentation): DpsChartColors {
+  return {
+    accent: cssVariable('--accent', '#7ee7f5'),
+    muted: cssVariable('--muted', '#93a6b9'),
+    foreground: cssVariable('--foreground', '#e8f1f8'),
+    gridLine: cssVariable('--grid-line', 'rgba(255,255,255,0.055)'),
+    ...(presentation === 'telemetry'
+      ? {
+          primary: cssVariable('--gr-chart-primary', '#9fc6be'),
+          comparison: cssVariable('--gr-chart-comparison', '#5b6264'),
+          axis: cssVariable('--gr-chart-axis', '#7b8283'),
+          tooltipBackground: cssVariable(
+            '--gr-chart-tooltip-background',
+            'rgba(11,12,13,0.96)',
+          ),
+        }
+      : {}),
+  };
 }
 
 /**
@@ -98,41 +117,42 @@ export function DpsTrendChart({
     };
   }, []);
 
+  // CSS variables only change with theme/presentation, so read them once per
+  // change instead of on every ~1 s data update.
+  const colorsRef = useRef<{ key: string; colors: DpsChartColors } | null>(
+    null,
+  );
+  // Animate only when the view changes; live data updates redraw instantly.
+  const viewKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || status !== 'ready') return;
 
+    const colorKey = `${theme}|${presentation}`;
+    if (colorsRef.current?.key !== colorKey) {
+      colorsRef.current = { key: colorKey, colors: readChartColors(presentation) };
+    }
+    const viewKey = `${metric}|${mode}|${scope}|${presentation}`;
+    const animation = viewKeyRef.current !== viewKey;
+    viewKeyRef.current = viewKey;
+
     chart.setOption(
-      buildDpsChartOption({
-        points,
-        previousPulls,
-        metric,
-        mode,
-        scope,
-        durationMs,
-        presentation,
-        colors: {
-          accent: cssVariable('--accent', '#7ee7f5'),
-          muted: cssVariable('--muted', '#93a6b9'),
-          foreground: cssVariable('--foreground', '#e8f1f8'),
-          gridLine: cssVariable('--grid-line', 'rgba(255,255,255,0.055)'),
-          ...(presentation === 'telemetry'
-            ? {
-                primary: cssVariable('--gr-chart-primary', '#9fc6be'),
-                comparison: cssVariable('--gr-chart-comparison', '#5b6264'),
-                axis: cssVariable('--gr-chart-axis', '#7b8283'),
-                tooltipBackground: cssVariable(
-                  '--gr-chart-tooltip-background',
-                  'rgba(11,12,13,0.96)',
-                ),
-              }
-            : {}),
-        },
-      }),
+      {
+        ...buildDpsChartOption({
+          points,
+          previousPulls,
+          metric,
+          mode,
+          scope,
+          durationMs,
+          presentation,
+          colors: colorsRef.current.colors,
+        }),
+        animation,
+      },
       { notMerge: true },
     );
-    // `theme` and `presentation` are dependencies because CSS variables are
-    // read at render time and are overridden by the active visual mode.
   }, [
     status,
     points,
@@ -192,19 +212,22 @@ export function DpsTrendCard({
   reviewingCompletedPull = false,
   onClearHistory,
 }: DpsTrendCardProps) {
-  const [metric, setMetric] = useState<DpsMetric>('personal');
-  const [mode, setMode] = useState<DpsTrendMode>('total');
-  const [scope, setScope] = useState<DpsChartScope>('combined');
-  const memberView = metric === 'raid' && scope === 'members';
-  const memberLegend = memberView ? collectDpsMembers(points) : [];
-  const series = buildDpsSeries(points, metric, mode);
-  const currentValue = lastSeriesValue(series);
-  const availablePointCount = series.reduce(
-    (count, entry) => (entry[1] === null ? count : count + 1),
-    0,
-  );
-  const hasEnoughData =
-    availablePointCount >= 2 && (!memberView || memberLegend.length > 0);
+  const {
+    metric,
+    setMetric,
+    mode,
+    setMode,
+    scope,
+    setScope,
+    memberView,
+    memberLegend,
+    currentValue,
+    hasEnoughData,
+    emptyMessage,
+    metricOptions,
+    modeOptions,
+    scopeOptions,
+  } = useDpsTrend(points);
   const hasPreviousPulls = previousPulls.length > 0;
 
   return (
@@ -240,28 +263,14 @@ export function DpsTrendCard({
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             value={metric}
-            options={[
-              { value: 'personal', label: 'Personal', ariaLabel: 'Show personal DPS' },
-              { value: 'raid', label: 'Raid', ariaLabel: 'Show raid DPS' },
-            ]}
+            options={metricOptions}
             onChange={setMetric}
             ariaLabel="DPS trend metric"
             size="xs"
           />
           <Segmented
             value={mode}
-            options={[
-              {
-                value: 'total',
-                label: 'Total',
-                ariaLabel: 'Show fight-to-date average DPS',
-              },
-              {
-                value: 'current',
-                label: 'Current',
-                ariaLabel: 'Show rolling current DPS',
-              },
-            ]}
+            options={modeOptions}
             onChange={setMode}
             ariaLabel="DPS trend calculation"
             size="xs"
@@ -269,18 +278,7 @@ export function DpsTrendCard({
           {metric === 'raid' ? (
             <Segmented
               value={scope}
-              options={[
-                {
-                  value: 'combined',
-                  label: 'Combined',
-                  ariaLabel: 'Show combined raid DPS',
-                },
-                {
-                  value: 'members',
-                  label: 'Members',
-                  ariaLabel: 'Show individual party member DPS',
-                },
-              ]}
+              options={scopeOptions}
               onChange={setScope}
               ariaLabel="Raid DPS chart scope"
               size="xs"
@@ -335,17 +333,7 @@ export function DpsTrendCard({
         ) : (
           <div className="flex h-[176px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border/70 bg-black/10 px-4 text-center">
             <LineChartIcon className="size-4 text-faint" aria-hidden="true" />
-            <p className="text-[11px] text-muted">
-              {memberView
-                ? 'Party member lines appear once ACT reports combatants with jobs.'
-                : mode === 'current'
-                  ? metric === 'personal'
-                    ? 'Current personal DPS appears after five seconds of snapshots for your character.'
-                    : 'Current raid DPS appears after five seconds of combat data.'
-                  : metric === 'personal'
-                    ? 'Personal DPS appears after two combat snapshots for your character.'
-                    : 'The trend appears after a few seconds of combat data.'}
-            </p>
+            <p className="text-[11px] text-muted">{emptyMessage}</p>
           </div>
         )}
       </div>

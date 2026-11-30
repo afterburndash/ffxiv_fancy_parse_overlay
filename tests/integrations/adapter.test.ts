@@ -76,16 +76,24 @@ function combatData(options: {
   };
 }
 
-async function startAdapter() {
+async function startAdapter(shouldCaptureLogDetails?: () => boolean) {
   const { scope, api } = createScope({ withTransport: true });
   const adapter = new OverlayPluginAdapter({
     scope,
     loadCommonJs: () => Promise.resolve(),
+    shouldCaptureLogDetails,
   });
   const events: DomainEvent[] = [];
   adapter.subscribe((event) => events.push(event));
   await adapter.start();
   return { adapter, api, events };
+}
+
+function inCombatLine(act: '0' | '1', actChanged: '0' | '1') {
+  return {
+    type: 'LogLine',
+    line: ['260', '2026-11-27T10:15:30.0000000+09:00', act, act, actChanged, '0'],
+  };
 }
 
 function encounterIds(events: readonly DomainEvent[]): string[] {
@@ -327,6 +335,85 @@ describe('OverlayPluginAdapter', () => {
     handler?.(combatData({ duration: '11', damage: '110000' }));
 
     expect(encounterIds(events)).toEqual(['live-1', 'live-2']);
+    adapter.stop();
+  });
+
+  it('re-sends the subscription when heartbeats succeed but events stop', async () => {
+    const { adapter, api } = await startAdapter();
+    expect(api.startOverlayEvents).toHaveBeenCalledTimes(1);
+
+    // Heartbeat at 10 s with no event since start: subscription presumed lost.
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(api.startOverlayEvents).toHaveBeenCalledTimes(2);
+    expect(api.addOverlayListener).toHaveBeenCalledTimes(5);
+
+    // A fresh event before the next heartbeat means no re-subscribe.
+    await vi.advanceTimersByTimeAsync(8_000);
+    api.handlers.get('CombatData')?.(COMBAT_DATA);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(api.startOverlayEvents).toHaveBeenCalledTimes(2);
+
+    adapter.stop();
+  });
+
+  it('starts a new encounter on an ACT-combat start line 260', async () => {
+    const { adapter, api, events } = await startAdapter();
+    const handler = api.handlers.get('CombatData');
+    const logLine = api.handlers.get('LogLine');
+
+    handler?.(combatData({ duration: '10', damage: '100000' }));
+    logLine?.(inCombatLine('1', '0'));
+    handler?.(combatData({ duration: '11', damage: '110000' }));
+    logLine?.(inCombatLine('1', '1'));
+    // Same title, rising duration and damage: only line 260 marks the new pull.
+    handler?.(combatData({ duration: '12', damage: '120000' }));
+    handler?.(combatData({ duration: '13', damage: '130000' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-1', 'live-2', 'live-2']);
+    adapter.stop();
+  });
+
+  it('skips LogLine details when capture is off but still honors line 260', async () => {
+    const { adapter, api, events } = await startAdapter(() => false);
+    const handler = api.handlers.get('CombatData');
+    const logLine = api.handlers.get('LogLine');
+
+    logLine?.({ type: 'LogLine', rawLine: '25|2026-11-27T10:15:30.0000000+09:00|a|b|c|d' });
+    logLine?.({ type: 'LogLine', line: 'not-an-array' });
+    expect(events.some((event) => event.type === 'log-line')).toBe(false);
+    expect(events.some((event) => event.type === 'warning')).toBe(false);
+
+    handler?.(combatData({ duration: '10', damage: '100000' }));
+    logLine?.(inCombatLine('1', '1'));
+    handler?.(combatData({ duration: '11', damage: '110000' }));
+
+    expect(events.filter((event) => event.type === 'log-line')).toHaveLength(1);
+    expect(encounterIds(events)).toEqual(['live-1', 'live-2']);
+    adapter.stop();
+  });
+
+  it('rate-limits warnings per event type and reports the suppressed count', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { adapter, api, events } = await startAdapter();
+    const malformed = { type: 'CombatData', Encounter: 'nope' };
+
+    for (let i = 0; i < 3; i += 1) api.handlers.get('CombatData')?.(malformed);
+    api.handlers.get('ChangePrimaryPlayer')?.({ type: 'ChangePrimaryPlayer' });
+    await vi.advanceTimersByTimeAsync(5_000);
+    api.handlers.get('CombatData')?.(malformed);
+
+    const warnings = events.flatMap((event) =>
+      event.type === 'warning' ? [event.warning] : [],
+    );
+    expect(warnings.map((warning) => warning.eventType)).toEqual([
+      'CombatData',
+      'ChangePrimaryPlayer',
+      'CombatData',
+    ]);
+    expect(warnings[2]?.message).toContain('(2 similar warnings suppressed)');
+    expect(warnSpy).toHaveBeenCalledTimes(3);
+
+    warnSpy.mockRestore();
     adapter.stop();
   });
 });

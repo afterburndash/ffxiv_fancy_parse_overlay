@@ -1,7 +1,6 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useSettingsStore } from '@/store/settingsStore';
 import { GRAPHIC_REALISM_CSS } from './graphicRealismTokens';
-import { ThemeContext, type ThemeContextValue } from './themeContext';
 
 /**
  * Owns the document-level theme attributes and the Graphic Realism token
@@ -32,16 +31,5 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     style.textContent = GRAPHIC_REALISM_CSS;
   }, []);
 
-  const value = useMemo<ThemeContextValue>(
-    () => ({
-      palette,
-      visualMode,
-      isGraphicRealism: visualMode === 'graphic-realism',
-    }),
-    [palette, visualMode],
-  );
-
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  );
+  return children;
 }

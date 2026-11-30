@@ -9,6 +9,9 @@ import { useCombatStore } from '@/store/combatStore';
 /**
  * Read combat state once and derive the view models with pure functions.
  * Components below this hook receive plain props and contain no calculations.
+ *
+ * Log lines, warnings and counters are deliberately not subscribed here: they
+ * change on every LogLine, and only the diagnostics sheet reads them.
  */
 export function useOverlayViewModel() {
   const snapshot = useCombatStore((state) => state.snapshot);
@@ -17,13 +20,7 @@ export function useOverlayViewModel() {
   const zone = useCombatStore((state) => state.zone);
   const connection = useCombatStore((state) => state.connection);
   const simulation = useCombatStore((state) => state.simulation);
-  const logEvents = useCombatStore((state) => state.logEvents);
-  const warnings = useCombatStore((state) => state.warnings);
-  const counters = useCombatStore((state) => state.counters);
-  const dpsHistory = useCombatStore((state) => state.dpsHistory);
-  const pastPulls = useCombatStore((state) => state.pastPulls);
   const lastCompletedPull = useCombatStore((state) => state.lastCompletedPull);
-  const clearPullHistory = useCombatStore((state) => state.clearPullHistory);
   const source = useCombatStore((state) => state.source);
 
   const display = useMemo(
@@ -43,6 +40,28 @@ export function useOverlayViewModel() {
       }),
     [display.snapshot, display.party, primaryPlayer],
   );
+
+  return {
+    snapshot,
+    zone,
+    connection,
+    simulation,
+    viewingCompletedPull: display.viewingCompletedPull,
+    source,
+    summary,
+    partyView,
+    isSimulated: source === 'simulation' || connection.status === 'simulation',
+  };
+}
+
+/** Dashboard view model: the overlay view model plus the DPS trend display. */
+export function useDashboardViewModel() {
+  const base = useOverlayViewModel();
+  const dpsHistory = useCombatStore((state) => state.dpsHistory);
+  const pastPulls = useCombatStore((state) => state.pastPulls);
+  const clearPullHistory = useCombatStore((state) => state.clearPullHistory);
+  const { snapshot } = base;
+
   const trendDisplay = useMemo(() => {
     const current = snapshot
       ? { encounterId: snapshot.encounterId, title: snapshot.title }
@@ -57,25 +76,12 @@ export function useOverlayViewModel() {
   }, [dpsHistory, pastPulls, snapshot]);
 
   return {
-    snapshot,
-    zone,
-    connection,
-    simulation,
-    logEvents,
-    warnings,
-    counters,
-    dpsHistory,
-    pastPulls,
-    viewingCompletedPull: display.viewingCompletedPull,
+    ...base,
     trendPoints: trendDisplay.points,
     trendPreviousPulls: trendDisplay.previousPulls,
     reviewingCompletedPull: trendDisplay.reviewingCompletedPull,
     clearPullHistory,
-    source,
-    summary,
-    partyView,
-    isSimulated: source === 'simulation' || connection.status === 'simulation',
   };
 }
 
-export type OverlayViewModel = ReturnType<typeof useOverlayViewModel>;
+export type DashboardViewModel = ReturnType<typeof useDashboardViewModel>;

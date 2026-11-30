@@ -4,7 +4,6 @@ import { createId } from '@/lib/id';
 import { OverlayPluginAdapter } from '@/integrations/overlayplugin';
 import { detectOverlayEnvironment } from '@/integrations/overlayplugin/events';
 import { getSimulationFixture } from '@/mocks/fixtures/encounters';
-import { SimulationSource } from '@/mocks/simulation';
 import { useCombatStore } from '@/store/combatStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { resolveSourceMode, type SourceResolution } from './sourceResolution';
@@ -124,7 +123,9 @@ export class CombatSessionController {
     store.setSource(mode);
     this.activeMode = mode;
 
-    const source = this.createSource(mode);
+    const source = await this.createSource(mode);
+    // A newer activate() or stop() ran while the simulation chunk loaded.
+    if (generation !== this.generation) return;
     this.source = source;
 
     this.unsubscribe = source.subscribe((event) => {
@@ -160,8 +161,10 @@ export class CombatSessionController {
     }
   }
 
-  private createSource(mode: DataSource): CombatSource {
+  private async createSource(mode: DataSource): Promise<CombatSource> {
     if (mode === 'simulation') {
+      // Loaded on demand so live overlays never download the simulation engine.
+      const { SimulationSource } = await import('@/mocks/simulation');
       const settings = useSettingsStore.getState();
       const fixture = getSimulationFixture(settings.simulationScenarioId);
 
@@ -170,7 +173,12 @@ export class CombatSessionController {
       });
     }
 
-    return new OverlayPluginAdapter({ scope: this.scope });
+    return new OverlayPluginAdapter({
+      scope: this.scope,
+      // Diagnostic log lines are only recorded while the diagnostics sheet is open.
+      shouldCaptureLogDetails: () =>
+        useCombatStore.getState().logCaptureEnabled,
+    });
   }
 
   private teardownSource(): void {

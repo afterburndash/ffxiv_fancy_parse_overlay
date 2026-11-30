@@ -10,7 +10,7 @@
  * (Tailwind) and the compact overlay (CEF-safe plain CSS) share one palette.
  */
 
-export interface GraphicRealismPalette {
+interface GraphicRealismPalette {
   background: string;
   backgroundDeep: string;
   surface: string;
@@ -29,71 +29,31 @@ export interface GraphicRealismPalette {
   danger: string;
 }
 
-export interface GraphicRealismTypography {
+interface GraphicRealismTypography {
   sans: string;
   display: string;
   mono: string;
-  kickerSize: string;
-  titleSize: string;
-  metricSize: string;
   bodySize: string;
   labelSize: string;
   tracking: string;
 }
 
-export interface GraphicRealismSpacing {
-  unit: string;
-  tight: string;
-  base: string;
-  wide: string;
-  section: string;
-}
-
-export interface GraphicRealismGeometry {
+interface GraphicRealismGeometry {
   radius: string;
-  rule: string;
-  markerWidth: string;
-  jobMarkWidth: string;
 }
 
-export interface GraphicRealismShadows {
-  panel: string;
-  raised: string;
-}
-
-export interface GraphicRealismOpacity {
-  panel: number;
-  comparisonLine: number;
-  grid: number;
-  statusMuted: number;
-}
-
-export interface GraphicRealismJobTokens {
-  /** Job identity colors come from core/models/jobs.ts; they are accents only. */
-  accentOpacity: number;
-  markWidth: string;
-  fallback: string;
-}
-
-export interface GraphicRealismChartTokens {
+interface GraphicRealismChartTokens {
   primary: string;
   comparison: string;
-  comparisonRecent: string;
   grid: string;
   axis: string;
   tooltipBackground: string;
-  positive: string;
-  danger: string;
 }
 
-export interface GraphicRealismTokens {
+interface GraphicRealismTokens {
   palette: GraphicRealismPalette;
   typography: GraphicRealismTypography;
-  spacing: GraphicRealismSpacing;
   geometry: GraphicRealismGeometry;
-  shadows: GraphicRealismShadows;
-  opacity: GraphicRealismOpacity;
-  job: GraphicRealismJobTokens;
   chart: GraphicRealismChartTokens;
 }
 
@@ -120,50 +80,19 @@ export const GRAPHIC_REALISM_TOKENS: GraphicRealismTokens = {
     sans: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
     display: "Bahnschrift, 'DIN Alternate', 'Segoe UI', sans-serif",
     mono: "Consolas, 'Cascadia Mono', 'Courier New', monospace",
-    kickerSize: '10px',
-    titleSize: '30px',
-    metricSize: '34px',
     bodySize: '13px',
     labelSize: '10px',
     tracking: '0.16em',
   },
-  spacing: {
-    unit: '4px',
-    tight: '8px',
-    base: '12px',
-    wide: '20px',
-    section: '32px',
-  },
   geometry: {
     radius: '2px',
-    rule: '1px',
-    markerWidth: '3px',
-    jobMarkWidth: '2px',
-  },
-  shadows: {
-    panel: 'none',
-    raised: '0 1px 0 rgba(255, 255, 255, 0.04)',
-  },
-  opacity: {
-    panel: 0.94,
-    comparisonLine: 0.35,
-    grid: 0.11,
-    statusMuted: 0.7,
-  },
-  job: {
-    accentOpacity: 0.9,
-    markWidth: '2px',
-    fallback: '#9aa1a3',
   },
   chart: {
     primary: '#9fc6be',
     comparison: '#5b6264',
-    comparisonRecent: '#7b8283',
     grid: 'rgba(235, 234, 229, 0.09)',
     axis: '#7b8283',
     tooltipBackground: 'rgba(11, 12, 13, 0.96)',
-    positive: '#7fa98b',
-    danger: '#c8605c',
   },
 };
 
@@ -172,7 +101,7 @@ export const GRAPHIC_REALISM_TOKENS: GraphicRealismTokens = {
  * Standard components, so dialogs and controls stay coherent in either mode.
  */
 export function tokensToCssVariables(tokens: GraphicRealismTokens): string {
-  const { palette: p, typography: t, spacing: s, geometry: g } = tokens;
+  const { palette: p, typography: t, geometry: g } = tokens;
 
   const declarations: Record<string, string> = {
     '--gr-background': p.background,
@@ -195,33 +124,16 @@ export function tokensToCssVariables(tokens: GraphicRealismTokens): string {
     '--gr-font-sans': t.sans,
     '--gr-font-display': t.display,
     '--gr-font-mono': t.mono,
-    '--gr-kicker-size': t.kickerSize,
-    '--gr-title-size': t.titleSize,
-    '--gr-metric-size': t.metricSize,
     '--gr-body-size': t.bodySize,
     '--gr-label-size': t.labelSize,
     '--gr-tracking': t.tracking,
 
-    '--gr-space-unit': s.unit,
-    '--gr-space-tight': s.tight,
-    '--gr-space-base': s.base,
-    '--gr-space-wide': s.wide,
-    '--gr-space-section': s.section,
-
     '--gr-radius': g.radius,
-    '--gr-rule': g.rule,
-    '--gr-marker-width': g.markerWidth,
-    '--gr-job-mark-width': g.jobMarkWidth,
-    '--gr-job-accent-opacity': String(tokens.job.accentOpacity),
 
     '--gr-chart-primary': tokens.chart.primary,
     '--gr-chart-comparison': tokens.chart.comparison,
-    '--gr-chart-comparison-recent': tokens.chart.comparisonRecent,
-    '--gr-chart-grid': tokens.chart.grid,
     '--gr-chart-axis': tokens.chart.axis,
     '--gr-chart-tooltip-background': tokens.chart.tooltipBackground,
-    '--gr-chart-positive': tokens.chart.positive,
-    '--gr-chart-danger': tokens.chart.danger,
 
     // Shared variables, overridden with intentionally different values so
     // settings sheets, controls, and focus rings inherit the GR material.

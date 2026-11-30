@@ -1,20 +1,18 @@
 import type { EChartsCoreOption } from 'echarts/core';
 import { getJobDefinition } from '@/core/models/jobs';
-import type {
-  DpsMemberPoint,
-  DpsPoint,
-  PullHistoryEntry,
-} from '@/core/models/combat';
+import type { DpsPoint, PullHistoryEntry } from '@/core/models/combat';
+import {
+  buildDpsSeries,
+  buildMemberDpsSeries,
+  type DpsChartScope,
+  type DpsMetric,
+  type DpsTrendMode,
+} from '@/core/combat/dpsSeries';
 import { hexToRgba } from '@/lib/color';
 import { formatCompact, formatDuration, formatRate } from '@/lib/format';
 
-export type DpsMetric = 'personal' | 'raid';
-export type DpsTrendMode = 'total' | 'current';
-export type DpsChartScope = 'combined' | 'members';
+export type { DpsChartScope, DpsMetric, DpsTrendMode };
 export type DpsChartPresentation = 'standard' | 'telemetry';
-
-/** Rolling window used by the "Current" DPS view. */
-export const CURRENT_DPS_WINDOW_MS = 5_000;
 
 export interface DpsChartColors {
   accent: string;
@@ -48,180 +46,6 @@ export const DPS_TREND_MODE_LABELS: Record<DpsTrendMode, string> = {
   total: 'Total',
   current: 'Current',
 };
-
-export const DPS_SCOPE_LABELS: Record<DpsChartScope, string> = {
-  combined: 'Combined',
-  members: 'Members',
-};
-
-export function metricValue(
-  point: DpsPoint,
-  metric: DpsMetric,
-): number | undefined {
-  return metric === 'personal' ? point.personalDps : point.raidDps;
-}
-
-export function damageValue(
-  point: DpsPoint,
-  metric: DpsMetric,
-): number | undefined {
-  return metric === 'personal' ? point.personalDamage : point.raidDamage;
-}
-
-/**
- * Compute the rolling DPS ending at a point.
- *
- * The chart receives one CombatData snapshot per second. A cumulative average
- * hides bursts and deaths, so "Current" uses the damage delta across a trailing
- * five-second window. Points before the window has enough history return
- * `undefined` and render as a gap.
- */
-function rollingDamageRate(
-  points: readonly DpsPoint[],
-  index: number,
-  getDamage: (point: DpsPoint) => number | undefined,
-): number | undefined {
-  const point = points[index];
-  if (!point) return undefined;
-
-  const currentDamage = getDamage(point);
-  if (currentDamage === undefined) return undefined;
-
-  const targetElapsed = point.elapsedMs - CURRENT_DPS_WINDOW_MS;
-  let start: DpsPoint | undefined;
-
-  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
-    const candidate = points[cursor];
-    if (!candidate) continue;
-    if (candidate.elapsedMs <= targetElapsed) {
-      start = candidate;
-      break;
-    }
-  }
-
-  if (!start) return undefined;
-
-  const startDamage = getDamage(start);
-  const elapsedMs = point.elapsedMs - start.elapsedMs;
-  if (startDamage === undefined || elapsedMs <= 0) return undefined;
-
-  return Math.max(0, (currentDamage - startDamage) / (elapsedMs / 1000));
-}
-
-export function rollingMetricValue(
-  points: readonly DpsPoint[],
-  index: number,
-  metric: DpsMetric,
-): number | undefined {
-  return rollingDamageRate(points, index, (point) =>
-    damageValue(point, metric),
-  );
-}
-
-function memberKey(name: string): string {
-  return name.trim().toLocaleLowerCase('en-US');
-}
-
-export function findDpsMember(
-  point: DpsPoint,
-  name: string,
-): DpsMemberPoint | undefined {
-  const key = memberKey(name);
-  return point.members?.find((member) => memberKey(member.name) === key);
-}
-
-export function rollingMemberValue(
-  points: readonly DpsPoint[],
-  index: number,
-  name: string,
-): number | undefined {
-  return rollingDamageRate(points, index, (point) =>
-    findDpsMember(point, name)?.damage,
-  );
-}
-
-export interface DpsMemberSeries {
-  name: string;
-  job?: DpsMemberPoint['job'];
-  data: Array<[number, number | null]>;
-}
-
-/**
- * Collect the union of members across the displayed points. Unioning keeps a
- * member's earlier line visible if they leave the encounter mid-pull.
- */
-export function collectDpsMembers(
-  points: readonly DpsPoint[],
-): Array<Pick<DpsMemberPoint, 'name' | 'job'>> {
-  const members = new Map<string, Pick<DpsMemberPoint, 'name' | 'job'>>();
-
-  for (const point of points) {
-    for (const member of point.members ?? []) {
-      const key = memberKey(member.name);
-      if (!members.has(key)) {
-        members.set(key, { name: member.name, job: member.job });
-      }
-    }
-  }
-
-  return [...members.values()];
-}
-
-/** Build one line per party member for the active pull. */
-export function buildMemberDpsSeries(
-  points: readonly DpsPoint[],
-  mode: DpsTrendMode,
-): DpsMemberSeries[] {
-  return collectDpsMembers(points).map((member) => ({
-    ...member,
-    data: points.map((point, index) => {
-      const value =
-        mode === 'total'
-          ? findDpsMember(point, member.name)?.dps
-          : rollingMemberValue(points, index, member.name);
-      return [point.elapsedMs, value ?? null] as [number, number | null];
-    }),
-  }));
-}
-
-/** Build the chart series for the active or archived pull. */
-export function buildDpsSeries(
-  points: readonly DpsPoint[],
-  metric: DpsMetric,
-  mode: DpsTrendMode,
-): Array<[number, number | null]> {
-  return points.map((point, index) => {
-    const value =
-      mode === 'total'
-        ? metricValue(point, metric)
-        : rollingMetricValue(points, index, metric);
-    return [point.elapsedMs, value ?? null];
-  });
-}
-
-/** Latest non-null value in a built series. */
-export function lastSeriesValue(
-  data: readonly (readonly [number, number | null])[],
-): number | undefined {
-  for (let index = data.length - 1; index >= 0; index -= 1) {
-    const value = data[index]?.[1];
-    if (value !== null && value !== undefined) return value;
-  }
-  return undefined;
-}
-
-export function lastMetricValue(
-  points: readonly DpsPoint[],
-  metric: DpsMetric,
-): number | undefined {
-  for (let index = points.length - 1; index >= 0; index -= 1) {
-    const point = points[index];
-    if (!point) continue;
-    const value = metricValue(point, metric);
-    if (value !== undefined) return value;
-  }
-  return undefined;
-}
 
 function colorWithAlpha(color: string, alpha: number): string {
   return hexToRgba(color, alpha);

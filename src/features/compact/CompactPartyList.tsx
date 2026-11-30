@@ -1,10 +1,10 @@
 import { Activity } from 'lucide-react';
 import type { PartyRow } from '@/core/combat/partyViewModel';
 import type { ConnectionState } from '@/core/models/combat';
-import { getJobDefinition } from '@/core/models/jobs';
 import { JobBadge } from '@/components/JobBadge';
 import { hexToRgba } from '@/lib/color';
 import { formatCompact, formatPercent, formatRate } from '@/lib/format';
+import { emptyRosterMessage } from '@/core/combat/statusView';
 
 interface CompactPartyListProps {
   rows: readonly PartyRow[];
@@ -19,29 +19,14 @@ function EmptyRows({
   connection,
   isSimulated,
 }: Pick<CompactPartyListProps, 'connection' | 'isSimulated'>) {
-  let message = 'Waiting for combat data';
-  let detail = 'Start a pull in FFXIV.';
-
-  if (isSimulated) {
-    detail = 'The synthetic pull is starting.';
-  } else if (
-    connection.status === 'unavailable' ||
-    connection.status === 'disconnected' ||
-    connection.status === 'stale'
-  ) {
-    message = 'No ACT connection';
-    detail = 'Open the dashboard for diagnostics.';
-  } else if (connection.status === 'waiting' || connection.status === 'loading') {
-    message = 'Connecting to ACT';
-    detail = 'Waiting for OverlayPlugin data.';
-  }
+  const { title, detail } = emptyRosterMessage(connection.status, isSimulated, 'overlay');
 
   return (
     <div className="ol-empty">
       <div className="ol-empty-icon">
         <Activity aria-hidden="true" />
       </div>
-      <p className="ol-empty-title">{message}</p>
+      <p className="ol-empty-title">{title}</p>
       <p className="ol-empty-text">{detail}</p>
     </div>
   );
@@ -59,11 +44,10 @@ export function CompactPartyList({
     return <EmptyRows connection={connection} isSimulated={isSimulated} />;
   }
 
-  const barScale = Math.min(1, Math.max(0, barOpacity));
-
   return (
     <ol className={showShare ? 'ol-list' : 'ol-list no-share'}>
       <li className="ol-columns" aria-hidden="true">
+        <span className="ol-column-rank">#</span>
         <span />
         <span className="ol-column-name">Name</span>
         {showShare ? (
@@ -94,15 +78,19 @@ export function CompactPartyList({
         </span>
       </li>
 
-      {rows.map((row) => {
-        const jobColor = getJobDefinition(row.job)?.color;
+      {rows.map((row, index) => {
+        const { jobColor } = row;
         const barBackground = jobColor
-          ? `linear-gradient(90deg, ${hexToRgba(jobColor, 0.025 * barScale)}, ${hexToRgba(jobColor, barScale)})`
+          ? `linear-gradient(90deg, ${hexToRgba(jobColor, 0.025 * barOpacity)}, ${hexToRgba(jobColor, barOpacity)})`
           : undefined;
 
         return (
-          <li key={row.key} className="ol-row">
-            {showBars && barScale > 0 && row.barPercent > 0 ? (
+          <li
+            key={row.key}
+            className={row.isPrimary ? 'ol-row is-primary' : 'ol-row'}
+            aria-current={row.isPrimary ? 'true' : undefined}
+          >
+            {showBars && barOpacity > 0 && row.barPercent > 0 ? (
               <span
                 aria-hidden="true"
                 className="ol-row-bar"
@@ -112,6 +100,8 @@ export function CompactPartyList({
                 }}
               />
             ) : null}
+
+            <span className="ol-rank">{index + 1}</span>
 
             <JobBadge
               job={row.job}
@@ -128,6 +118,7 @@ export function CompactPartyList({
               >
                 {row.name}
               </span>
+              {row.isPrimary ? <span className="ol-sr-only"> (you)</span> : null}
               {!row.hasCombatData ? (
                 <span
                   className="ol-pending"

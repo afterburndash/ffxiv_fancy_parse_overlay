@@ -1,4 +1,4 @@
-export type AppPage = 'index.html' | 'overlay.html';
+type AppPage = 'index.html' | 'overlay.html';
 
 type Mode = 'live' | 'simulation';
 
@@ -28,7 +28,7 @@ export function buildPageHref(page: AppPage, search: string): string {
   return parts.length > 0 ? `${page}?${parts.join('&')}` : page;
 }
 
-export interface AbsolutePageHrefOptions {
+interface AbsolutePageHrefOptions {
   /**
    * Added for live/auto dashboards opened in a normal browser when the source
    * page did not carry an explicit OVERLAY_WS parameter.

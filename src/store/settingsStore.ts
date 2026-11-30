@@ -18,7 +18,7 @@ export type OverlayFont = 'segoe' | 'bahnschrift' | 'consolas';
 export type OverlayTextSize = 'small' | 'medium' | 'large' | 'xlarge';
 export type OverlayDensity = 'compact' | 'standard' | 'roomy';
 
-export interface ThemeDefinition {
+interface ThemeDefinition {
   id: ThemeId;
   name: string;
   description: string;
@@ -46,7 +46,7 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
 ];
 
-export interface VisualModeDefinition {
+interface VisualModeDefinition {
   id: VisualMode;
   name: string;
   description: string;
@@ -70,7 +70,7 @@ export const VISUAL_MODES: readonly VisualModeDefinition[] = [
   },
 ];
 
-export interface DisplaySettings {
+interface DisplaySettings {
   theme: ThemeId;
   /** Presentation mode. Independent of the accent palette in `theme`. */
   visualMode: VisualMode;
@@ -128,7 +128,7 @@ interface SettingsActions {
   ): void;
 }
 
-export type SettingsStore = DisplaySettings & SettingsActions;
+type SettingsStore = DisplaySettings & SettingsActions;
 
 export const DEFAULT_SETTINGS: DisplaySettings = {
   theme: 'abyss',
@@ -150,7 +150,7 @@ export const DEFAULT_SETTINGS: DisplaySettings = {
   overlayTextSize: 'large',
   overlayDensity: 'compact',
   overlayBackgroundOpacity: 92,
-  overlayBarOpacity: 100,
+  overlayBarOpacity: 65,
   overlayChromeOpacity: 20,
 };
 
@@ -179,29 +179,14 @@ export const useSettingsStore = create<SettingsStore>()(
     {
       name: SETTINGS_STORAGE_KEY,
       version: 1,
-      partialize: (state): DisplaySettings => ({
-        theme: state.theme,
-        visualMode: state.visualMode,
-        layout: state.layout,
-        sourcePreference: state.sourcePreference,
-        showHps: state.showHps,
-        showDamagePercent: state.showDamagePercent,
-        showDamageTaken: state.showDamageTaken,
-        showDeaths: state.showDeaths,
-        showDamageBars: state.showDamageBars,
-        showTrend: state.showTrend,
-        simulationScenarioId: state.simulationScenarioId,
-        simulationSpeed: state.simulationSpeed,
-        overlayShowShare: state.overlayShowShare,
-        overlayShowBars: state.overlayShowBars,
-        overlayShowFooter: state.overlayShowFooter,
-        overlayFont: state.overlayFont,
-        overlayTextSize: state.overlayTextSize,
-        overlayDensity: state.overlayDensity,
-        overlayBackgroundOpacity: state.overlayBackgroundOpacity,
-        overlayBarOpacity: state.overlayBarOpacity,
-        overlayChromeOpacity: state.overlayChromeOpacity,
-      }),
+      // Persist exactly the DEFAULT_SETTINGS keys so a new setting cannot be forgotten.
+      partialize: (state): DisplaySettings =>
+        Object.fromEntries(
+          Object.keys(DEFAULT_SETTINGS).map((key) => [
+            key,
+            state[key as keyof DisplaySettings],
+          ]),
+        ) as unknown as DisplaySettings,
     },
   ),
 );

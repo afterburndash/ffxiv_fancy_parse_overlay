@@ -16,6 +16,10 @@ import {
   formatRate,
 } from '@/lib/format';
 import type { CompactOverlayProps } from '@/features/compact/CompactOverlay';
+import {
+  combatStateLabel,
+  emptyRosterMessage,
+} from '@/core/combat/statusView';
 
 /**
  * Readout surface for the in-game overlay. Plain CEF 95-safe CSS, one glyph
@@ -36,7 +40,7 @@ export function ReadoutOverlay({
   onResume,
   onRestart,
 }: CompactOverlayProps) {
-  const ruleOpacity = Math.min(1, Math.max(0, barOpacity));
+  const empty = emptyRosterMessage(connection.status, isSimulated, 'overlay');
 
   const control = (
     label: string,
@@ -67,23 +71,19 @@ export function ReadoutOverlay({
           <Swords />
         </div>
         <div className="roc-heading">
-          <h1 className="roc-title">{summary.title ?? 'Awaiting encounter'}</h1>
+          <h1 className="roc-title" title={summary.title}>
+            {summary.title ?? 'Awaiting encounter'}
+          </h1>
           <span className="roc-meta">
             {summary.zoneName ?? 'Zone unknown'}
             <span aria-hidden="true"> · </span>
             {summary.playerCount} players
             <span aria-hidden="true"> · </span>
-            {summary.active === true
-              ? 'In combat'
-              : summary.active === false
-                ? 'Encounter ended'
-                : isSimulated
-                  ? 'Synthetic pull'
-                  : 'Idle'}
+            {combatStateLabel(summary, simulation).label}
             {isSimulated ? (
               <>
                 <span aria-hidden="true"> · </span>
-                <span className="roc-sim">Simulated</span>
+                <span className="roc-sim">Sim</span>
               </>
             ) : null}
           </span>
@@ -106,21 +106,16 @@ export function ReadoutOverlay({
 
       {rows.length === 0 ? (
         <div className="roc-empty">
-          <strong>
-            {isSimulated ? 'Preparing synthetic party' : 'Waiting for combat data'}
-          </strong>
-          <span>
-            {connection.status === 'unavailable' || connection.status === 'disconnected'
-              ? 'Check OverlayPlugin and reconnect from settings.'
-              : 'Start a pull in FFXIV.'}
-          </span>
+          <strong>{empty.title}</strong>
+          <span>{empty.detail}</span>
         </div>
       ) : (
         <ol className="roc-list">
           <li className="roc-columns" aria-hidden="true">
+            <span className="roc-rank">#</span>
             <span>Job</span>
             <span>Name</span>
-            {showShare ? <span>Share</span> : null}
+            {showShare ? <span>D%</span> : null}
             <span>DPS</span>
             <span className="roc-crit">Crit</span>
             <span className="roc-direct">Direct</span>
@@ -128,19 +123,25 @@ export function ReadoutOverlay({
             <span className="roc-maxhit">Max hit</span>
             <span>Dead</span>
           </li>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const job = getJobDefinition(row.job);
             const ruleColor = row.jobColor
-              ? hexToRgba(row.jobColor, ruleOpacity)
-              : hexToRgba('#9fc6be', ruleOpacity);
+              ? hexToRgba(row.jobColor, barOpacity)
+              : hexToRgba('#9fc6be', barOpacity);
 
             return (
               <li
                 key={row.key}
-                className={['roc-row', (row.deaths ?? 0) > 0 ? 'is-dead' : '']
+                className={[
+                  'roc-row',
+                  row.isDead ? 'is-dead' : '',
+                  row.isPrimary ? 'is-primary' : '',
+                ]
                   .filter(Boolean)
                   .join(' ')}
+                aria-current={row.isPrimary ? 'true' : undefined}
               >
+                <span className="roc-rank">{index + 1}</span>
                 <span className="roc-job" title={`${row.jobName} · ${JOB_ROLE_LABELS[row.role]}`}>
                   {job ? (
                     <JobBadge job={row.job} jobName={row.jobName} bare className="roc-job-icon" />
@@ -150,6 +151,7 @@ export function ReadoutOverlay({
                 </span>
                 <span className="roc-name" title={`${row.name} · ${row.jobName}`}>
                   {row.name}
+                  {row.isPrimary ? <span className="ol-sr-only"> (you)</span> : null}
                 </span>
                 {showShare ? (
                   <span className="roc-metric" title="Share of encounter damage">
@@ -175,7 +177,7 @@ export function ReadoutOverlay({
                 <span className="roc-metric roc-deaths" title="Deaths">
                   {row.deaths === undefined ? '—' : row.deaths}
                 </span>
-                {showBars && ruleOpacity > 0 && row.barPercent > 0 ? (
+                {showBars && barOpacity > 0 && row.barPercent > 0 ? (
                   <span
                     aria-hidden="true"
                     className="roc-rule"

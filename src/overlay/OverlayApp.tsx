@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { MonitorPlay } from 'lucide-react';
 import { detectOverlayEnvironment } from '@/integrations/overlayplugin/events';
 import { sessionController } from '@/services';
@@ -6,9 +13,23 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { useOverlayViewModel } from '@/features/overlay/useOverlayViewModel';
 import { useSettingsSync } from '@/features/settings/useSettingsSync';
 import { CompactOverlay } from '@/features/compact/CompactOverlay';
-import { CompactSettingsSheet } from '@/features/compact/CompactSettingsSheet';
-import { GRCompactOverlay } from '@/features/graphic-realism/GRCompactOverlay';
-import { ReadoutOverlay } from '@/features/readout/ReadoutOverlay';
+
+// Only the Standard overlay is in the initial bundle; the rest load on demand.
+const CompactSettingsSheet = lazy(() =>
+  import('@/features/compact/CompactSettingsSheet').then((m) => ({
+    default: m.CompactSettingsSheet,
+  })),
+);
+const GRCompactOverlay = lazy(() =>
+  import('@/features/graphic-realism/GRCompactOverlay').then((m) => ({
+    default: m.GRCompactOverlay,
+  })),
+);
+const ReadoutOverlay = lazy(() =>
+  import('@/features/readout/ReadoutOverlay').then((m) => ({
+    default: m.ReadoutOverlay,
+  })),
+);
 
 /**
  * Compact overlay entry point.
@@ -98,7 +119,7 @@ export default function OverlayApp() {
     isSimulated,
     showShare: overlayShowShare,
     showBars: overlayShowBars,
-    barOpacity: overlayBarOpacity / 100,
+    barOpacity: Math.min(1, Math.max(0, overlayBarOpacity / 100)),
     showFooter: overlayShowFooter,
     onOpenSettings: () => setSettingsOpen(true),
     onPause: () => sessionController.pauseSimulation(),
@@ -120,13 +141,15 @@ export default function OverlayApp() {
           </div>
         ) : null}
 
-        {visualMode === 'graphic-realism' ? (
-          <GRCompactOverlay {...presentationProps} />
-        ) : visualMode === 'readout' ? (
-          <ReadoutOverlay {...presentationProps} />
-        ) : (
-          <CompactOverlay {...presentationProps} />
-        )}
+        <Suspense fallback={null}>
+          {visualMode === 'graphic-realism' ? (
+            <GRCompactOverlay {...presentationProps} />
+          ) : visualMode === 'readout' ? (
+            <ReadoutOverlay {...presentationProps} />
+          ) : (
+            <CompactOverlay {...presentationProps} />
+          )}
+        </Suspense>
 
         {!overlayMode ? (
           <p className="overlay-preview-hint">
@@ -137,7 +160,11 @@ export default function OverlayApp() {
         ) : null}
       </div>
 
-      <CompactSettingsSheet open={settingsOpen} onClose={closeSettings} />
+      {settingsOpen ? (
+        <Suspense fallback={null}>
+          <CompactSettingsSheet open onClose={closeSettings} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

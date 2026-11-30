@@ -119,6 +119,25 @@ describe('parseLogLine', () => {
     }
   });
 
+  it('parses the InCombat line 260 flags', () => {
+    const result = parse([
+      '260',
+      '2026-11-27T10:15:30.0000000+09:00',
+      '1',
+      '0',
+      '1',
+      '0',
+      'hash',
+    ]);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.event.eventType).toBe('in-combat');
+    expect(result.event.inActCombat).toBe(true);
+    expect(result.event.inGameCombat).toBe(false);
+    expect(result.event.actCombatChanged).toBe(true);
+    expect(result.event.summary).toContain('ACT combat on');
+  });
+
   it('keeps unsupported line types as unknown events', () => {
     const result = parse([
       '99',

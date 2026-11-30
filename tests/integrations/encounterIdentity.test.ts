@@ -31,6 +31,14 @@ describe('shouldStartNewEncounter', () => {
     expect(shouldStartNewEncounter(previous, next)).toBe(false);
   });
 
+  it('starts a new encounter when ACT combat started, even if heuristics agree it continues', () => {
+    const previous = makeSnapshot();
+    const next = makeSnapshot({ durationMs: 31_000, totalDamage: 2_100_000 });
+
+    expect(shouldStartNewEncounter(previous, next, true)).toBe(true);
+    expect(shouldStartNewEncounter(undefined, next, true)).toBe(false);
+  });
+
   it('starts a new encounter when the title changes', () => {
     expect(
       shouldStartNewEncounter(

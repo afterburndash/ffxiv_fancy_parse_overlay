@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PartyRow } from '@/core/combat/partyViewModel';
+import { getJobDefinition } from '@/core/models/jobs';
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
 import type { ConnectionState, SimulationState } from '@/core/models/combat';
 import { CompactOverlay } from '@/features/compact/CompactOverlay';
 
 function row(overrides: Partial<PartyRow> = {}): PartyRow {
-  return {
+  const merged: Omit<PartyRow, 'isDead'> = {
     key: 'row',
     name: 'Aria Voss',
     job: 'DRG',
@@ -25,6 +26,11 @@ function row(overrides: Partial<PartyRow> = {}): PartyRow {
     deaths: 0,
     barPercent: 100,
     ...overrides,
+  };
+  return {
+    jobColor: getJobDefinition(merged.job)?.color,
+    isDead: (merged.deaths ?? 0) > 0,
+    ...merged,
   };
 }
 

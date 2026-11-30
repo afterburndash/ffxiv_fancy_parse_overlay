@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildDpsChartOption,
+  type DpsChartOptionInput,
+} from '@/features/overlay/dpsChartOptions';
+import {
+  availablePointCount,
   buildDpsSeries,
   buildMemberDpsSeries,
   collectDpsMembers,
@@ -8,8 +12,7 @@ import {
   lastSeriesValue,
   metricValue,
   rollingMetricValue,
-  type DpsChartOptionInput,
-} from '@/features/overlay/dpsChartOptions';
+} from '@/core/combat/dpsSeries';
 import type { DpsPoint, PullHistoryEntry } from '@/core/models/combat';
 
 const COLORS = {
@@ -260,6 +263,18 @@ describe('dpsChartOptions', () => {
     expect(collectDpsMembers(points)).toEqual([
       { name: 'Aria Voss', job: 'DRG' },
     ]);
+  });
+
+  it('matches members case-insensitively and counts available points', () => {
+    const points: DpsPoint[] = [
+      { elapsedMs: 1_000, receivedAt: 1, members: [{ name: 'Aria Voss', dps: 10 }] },
+      { elapsedMs: 2_000, receivedAt: 2, members: [{ name: ' aria voss ', dps: 20 }] },
+      { elapsedMs: 3_000, receivedAt: 3 },
+    ];
+
+    const [aria] = buildMemberDpsSeries(points, 'total');
+    expect(aria?.data.map((entry) => entry[1])).toEqual([10, 20, null]);
+    expect(availablePointCount(aria?.data ?? [])).toBe(2);
   });
 });
 

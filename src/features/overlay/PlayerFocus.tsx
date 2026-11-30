@@ -1,4 +1,4 @@
-import { HeartPulse, Shield, Skull, UserRoundSearch } from 'lucide-react';
+import { HeartPulse, Shield, Skull, Timer, UserRoundSearch } from 'lucide-react';
 import type { LocalPlayerViewModel } from '@/core/combat/partyViewModel';
 import { JOB_ROLE_LABELS } from '@/core/models/jobs';
 import { JobBadge } from '@/components/JobBadge';
@@ -45,6 +45,12 @@ export function PlayerFocus({
   showDeaths,
 }: PlayerFocusProps) {
   const stats = [
+    {
+      key: 'recent',
+      label: 'Last 10s',
+      value: formatRate(player.recentDps),
+      icon: Timer,
+    },
     showHps
       ? {
           key: 'hps',

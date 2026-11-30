@@ -17,6 +17,8 @@ import {
   HEARTBEAT_INTERVAL_MS,
   HEARTBEAT_STALE_AFTER_FAILURES,
   HEARTBEAT_TIMEOUT_MS,
+  RESUBSCRIBE_AFTER_SILENCE_MS,
+  WARNING_RATE_LIMIT_MS,
 } from './config';
 import {
   detectOverlayEnvironment,
@@ -64,6 +66,11 @@ export interface OverlayPluginAdapterOptions {
   disconnectedAfterFailures?: number;
   now?: () => number;
   scope?: Window;
+  /**
+   * When this returns false, LogLine payloads are dropped before parsing,
+   * except line 260 which drives encounter boundaries.
+   */
+  shouldCaptureLogDetails?: () => boolean;
 }
 
 function errorMessage(error: unknown): string {
@@ -77,6 +84,16 @@ function formatZodError(error: ZodError): string {
       return `${path}: ${issue.message}`;
     })
     .join('; ');
+}
+
+/** Read a LogLine's network type without validating or copying the payload. */
+function logLineType(payload: unknown): string | undefined {
+  if (typeof payload !== 'object' || payload === null) return undefined;
+  const { line, rawLine } = payload as { line?: unknown; rawLine?: unknown };
+  if (Array.isArray(line) && line.length > 0) {
+    return typeof line[0] === 'string' ? line[0].trim() : undefined;
+  }
+  return typeof rawLine === 'string' ? rawLine.split('|', 1)[0]?.trim() : undefined;
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
@@ -123,6 +140,7 @@ export class OverlayPluginAdapter implements CombatSource {
   private readonly heartbeatTimeoutMs: number;
   private readonly staleAfterFailures: number;
   private readonly disconnectedAfterFailures: number;
+  private readonly shouldCaptureLogDetails: () => boolean;
 
   private listeners = new Set<DomainEventListener>();
   private handlers: RegisteredHandler[] = [];
@@ -139,6 +157,10 @@ export class OverlayPluginAdapter implements CombatSource {
   private currentZone: ZoneInfo | undefined;
   private previousSnapshot: EncounterSnapshot | undefined;
   private encounterCounter = 1;
+  private startedAt: number | undefined;
+  /** Set by a line 260 ACT-combat start; consumed by the next CombatData. */
+  private actCombatStarted = false;
+  private warningGates = new Map<string, { at: number; suppressed: number }>();
 
   constructor(options: OverlayPluginAdapterOptions = {}) {
     this.scope = options.scope ?? window;
@@ -152,6 +174,7 @@ export class OverlayPluginAdapter implements CombatSource {
       options.staleAfterFailures ?? HEARTBEAT_STALE_AFTER_FAILURES;
     this.disconnectedAfterFailures =
       options.disconnectedAfterFailures ?? HEARTBEAT_DISCONNECTED_AFTER_FAILURES;
+    this.shouldCaptureLogDetails = options.shouldCaptureLogDetails ?? (() => true);
   }
 
   subscribe(listener: DomainEventListener): () => void {
@@ -171,6 +194,9 @@ export class OverlayPluginAdapter implements CombatSource {
     this.currentZone = undefined;
     this.previousSnapshot = undefined;
     this.encounterCounter = 1;
+    this.startedAt = this.now();
+    this.actCombatStarted = false;
+    this.warningGates.clear();
 
     const environment = detectOverlayEnvironment(this.scope);
     this.transport = environment.transport;
@@ -319,6 +345,13 @@ export class OverlayPluginAdapter implements CombatSource {
         }
 
         case 'LogLine': {
+          if (
+            !this.shouldCaptureLogDetails() &&
+            logLineType(payload) !== '260'
+          ) {
+            return;
+          }
+
           const parsed = logLineSchema.safeParse(payload);
           if (!parsed.success) {
             this.warn(eventName, formatZodError(parsed.error), payload);
@@ -335,7 +368,16 @@ export class OverlayPluginAdapter implements CombatSource {
             return;
           }
 
-          this.emit({ type: 'log-line', event: result.event });
+          const { event } = result;
+          if (
+            event.eventType === 'in-combat' &&
+            event.inActCombat === true &&
+            event.actCombatChanged === true
+          ) {
+            this.actCombatStarted = true;
+          }
+
+          this.emit({ type: 'log-line', event });
           return;
         }
 
@@ -388,9 +430,11 @@ export class OverlayPluginAdapter implements CombatSource {
 
   private resolveEncounterId(snapshot: EncounterSnapshot): string {
     const previous = this.previousSnapshot;
+    const actCombatStarted = this.actCombatStarted;
+    this.actCombatStarted = false;
     if (!previous) return `live-${this.encounterCounter}`;
 
-    if (shouldStartNewEncounter(previous, snapshot)) {
+    if (shouldStartNewEncounter(previous, snapshot, actCombatStarted)) {
       this.encounterCounter += 1;
       return `live-${this.encounterCounter}`;
     }
@@ -432,7 +476,19 @@ export class OverlayPluginAdapter implements CombatSource {
       if (this.stopped) return;
 
       this.heartbeatFailures = 0;
-      this.lastHeartbeatAt = this.now();
+      const now = this.now();
+      this.lastHeartbeatAt = now;
+
+      // common.js reconnects its WebSocket but does not replay the subscribe
+      // call, and CombatData normally arrives every second. A live transport
+      // with no events means the subscription was lost, so send it again.
+      const lastDataAt = this.lastEventAt ?? this.startedAt;
+      if (
+        lastDataAt !== undefined &&
+        now - lastDataAt > RESUBSCRIBE_AFTER_SILENCE_MS
+      ) {
+        api.startOverlayEvents();
+      }
 
       if (this.status !== 'connected') {
         this.setStatus('connected', 'Connected to OverlayPlugin.');
@@ -490,15 +546,29 @@ export class OverlayPluginAdapter implements CombatSource {
   }
 
   private warn(eventType: string, message: string, details?: unknown): void {
-    console.warn(`[OverlayPlugin] ${eventType}: ${message}`, details);
+    const now = this.now();
+    const gate = this.warningGates.get(eventType);
+    if (gate && now - gate.at < WARNING_RATE_LIMIT_MS) {
+      gate.suppressed += 1;
+      return;
+    }
+
+    const suppressed = gate?.suppressed ?? 0;
+    this.warningGates.set(eventType, { at: now, suppressed: 0 });
+    const text =
+      suppressed > 0
+        ? `${message} (${suppressed} similar warning${suppressed === 1 ? '' : 's'} suppressed)`
+        : message;
+
+    console.warn(`[OverlayPlugin] ${eventType}: ${text}`, details);
 
     this.emit({
       type: 'warning',
       warning: {
         id: createId('warning'),
-        at: this.now(),
+        at: now,
         eventType,
-        message,
+        message: text,
         details,
       },
     });

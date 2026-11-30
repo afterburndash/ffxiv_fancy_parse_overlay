@@ -32,11 +32,11 @@ html[data-visual='readout'] .overlay-preview {
   font-family: 'Segoe UI', system-ui, sans-serif;
   font-size: 12px;
 
-  --roc-columns: 24px minmax(120px, 1fr) 64px 44px 44px 60px 132px 32px;
+  --roc-columns: 16px 24px minmax(120px, 1fr) 64px 44px 44px 60px 132px 32px;
 }
 
 .roc-panel--share {
-  --roc-columns: 24px minmax(120px, 1fr) 48px 64px 44px 44px 60px 132px 32px;
+  --roc-columns: 16px 24px minmax(120px, 1fr) 48px 64px 44px 44px 60px 132px 32px;
 }
 
 html[data-overlay='true'] .roc-panel {
@@ -109,6 +109,7 @@ html[data-overlay='true'] .roc-panel {
 }
 
 .roc-sim {
+  text-transform: uppercase;
   color: var(--roc-warning);
 }
 
@@ -218,6 +219,27 @@ html[data-overlay='true'] .roc-list {
   padding-top: 2px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--roc-border-soft);
+}
+
+.roc-row.is-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--roc-accent);
+}
+
+.roc-row.is-primary .roc-name {
+  font-weight: 700;
+}
+
+.roc-rank {
+  color: var(--roc-muted);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .roc-row:last-child {
@@ -361,11 +383,41 @@ html[data-overlay='true'] .roc-list {
   }
 
   .roc-panel {
-    --roc-columns: 22px minmax(90px, 1fr) 58px 100px 30px;
+    --roc-columns: 16px 22px minmax(90px, 1fr) 58px 100px 30px;
   }
 
   .roc-panel--share {
-    --roc-columns: 22px minmax(90px, 1fr) 36px 58px 100px 30px;
+    --roc-columns: 16px 22px minmax(90px, 1fr) 36px 58px 100px 30px;
+  }
+}
+
+/* Max hit (value only here) shrinks, then drops, so Dead is never cut. */
+@media (max-width: 440px) {
+  .roc-columns,
+  .roc-row {
+    gap: 6px;
+  }
+
+  .roc-panel {
+    --roc-columns: 16px 22px minmax(72px, 1fr) 58px 60px 30px;
+  }
+
+  .roc-panel--share {
+    --roc-columns: 16px 22px minmax(72px, 1fr) 36px 58px 60px 30px;
+  }
+}
+
+@media (max-width: 355px) {
+  .roc-maxhit {
+    display: none;
+  }
+
+  .roc-panel {
+    --roc-columns: 16px 22px minmax(72px, 1fr) 58px 30px;
+  }
+
+  .roc-panel--share {
+    --roc-columns: 16px 22px minmax(72px, 1fr) 36px 58px 30px;
   }
 }
 

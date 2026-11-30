@@ -4,12 +4,12 @@ import type {
   PullHistoryEntry,
 } from '@/core/models/combat';
 
-export type CurrentEncounterRef = Pick<
+type CurrentEncounterRef = Pick<
   EncounterSnapshot,
   'encounterId' | 'title'
 >;
 
-export interface TrendDisplay {
+interface TrendDisplay {
   points: readonly DpsPoint[];
   previousPulls: readonly PullHistoryEntry[];
   /** True when the chart is showing an archived pull because current data reset. */

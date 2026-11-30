@@ -8,7 +8,8 @@ import type { SimulationSpeed, SimulationState } from '@/core/models/combat';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/segmented';
-import { formatDuration, formatSpeed } from '@/lib/format';
+import { formatDuration } from '@/lib/format';
+import { PHASE_LABELS, SPEED_OPTIONS } from './simulationOptions';
 import { useNow } from './useNow';
 
 interface SimulationDockProps {
@@ -19,19 +20,6 @@ interface SimulationDockProps {
   onRestart: () => void;
   onSpeedChange: (speed: SimulationSpeed) => void;
 }
-
-const PHASE_LABELS: Record<SimulationState['phase'], string> = {
-  idle: 'Preparing',
-  running: 'In progress',
-  paused: 'Paused',
-  complete: 'Complete',
-};
-
-const SPEED_OPTIONS = ([1, 2, 4, 8] as const).map((speed) => ({
-  value: String(speed) as `${SimulationSpeed}`,
-  label: formatSpeed(speed),
-  ariaLabel: `Set simulation speed to ${speed} times`,
-}));
 
 export function SimulationDock({
   simulation,
@@ -63,7 +51,7 @@ export function SimulationDock({
       <div className="pointer-events-auto relative mx-auto flex max-w-3xl flex-wrap items-center gap-2.5 overflow-hidden rounded-2xl border border-warning/25 bg-surface/95 px-3 py-2.5 shadow-[0_24px_70px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:gap-3 sm:px-4">
         <Badge variant="warning" className="shrink-0">
           <FlaskConical className="size-3" aria-hidden="true" />
-          Simulated
+          Simulation
         </Badge>
 
         <div className="min-w-0 flex-1">

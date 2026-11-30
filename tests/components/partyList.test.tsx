@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { PartyRow } from '@/core/combat/partyViewModel';
+import { getJobDefinition } from '@/core/models/jobs';
 import { PartyList } from '@/features/overlay/PartyList';
 
 function row(overrides: Partial<PartyRow> = {}): PartyRow {
-  return {
+  const merged: Omit<PartyRow, 'isDead'> = {
     key: 'row',
     name: 'Aria Voss',
     job: 'DRG',
@@ -17,6 +18,11 @@ function row(overrides: Partial<PartyRow> = {}): PartyRow {
     damagePercent: 60,
     barPercent: 100,
     ...overrides,
+  };
+  return {
+    jobColor: getJobDefinition(merged.job)?.color,
+    isDead: (merged.deaths ?? 0) > 0,
+    ...merged,
   };
 }
 
@@ -130,7 +136,7 @@ describe('PartyList', () => {
       <PartyList
         {...DEFAULT_PROPS}
         rows={[]}
-        connectionStatus="waiting"
+        connectionStatus="connected"
       />,
     );
 
@@ -151,7 +157,7 @@ describe('PartyList', () => {
     );
 
     expect(
-      screen.getByText('Preparing the synthetic party'),
+      screen.getByText('Preparing synthetic party'),
     ).toBeInTheDocument();
   });
 

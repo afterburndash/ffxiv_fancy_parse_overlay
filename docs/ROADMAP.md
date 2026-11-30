@@ -96,6 +96,23 @@ For the current handoff state and immediate next actions, see
   plain-CSS styling; both consume the same view models as Standard.
 - Limit Break appears as its own damage row, and the completed-pull roster is
   preserved across stale `PartyChanged` events between attempts.
+- Review pass (2026-11-30):
+  - Integration: adapter re-subscribes after 5 s of silence with a live
+    heartbeat; thousands-only comma parsing (decimal commas show `—`); log line
+    260 (InCombat) is the primary new-pull signal; `Last10/30/60DPS` normalized
+    with "Last 10s" on local-player cards; warnings rate-limited; LogLines
+    captured only while Diagnostics is open; `rawData` removed from events.
+  - Performance: slimmer `useOverlayViewModel` plus `useDashboardViewModel`;
+    DPS history cap 1500; archived pulls drop per-member data; `dpsSeries.ts`
+    and `useDpsTrend`; lazy-loaded presentations, compact settings, and
+    simulation (overlay entry JS about 33 kB to 10 kB).
+  - Cleanup: `statusView.ts` single label vocabulary; `useModalBehavior` for
+    both settings sheets; `themeContext.ts` and `connectionMeta.ts` removed;
+    settings persist exactly `DEFAULT_SETTINGS` keys; `APP_VERSION` from
+    `package.json`.
+  - UI: progressive column hiding at narrow widths; marked local-player row;
+    rank column (Standard, Readout); default bar opacity 65; Connect ACT steps
+    with Copy overlay URL; GR/Readout glitch fixes.
 - Documentation refreshed on 2026-11-30 from a fresh verification run; see
   `docs/HANDOFF.md` for the takeover brief.
 

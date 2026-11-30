@@ -101,6 +101,9 @@ html[data-visual='readout'] body {
 }
 
 .ro-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
   margin-top: 4px;
   color: var(--ro-muted);
   font-size: 12px;
@@ -434,6 +437,21 @@ html[data-visual='readout'] body {
   min-width: 0;
   flex-direction: column;
   gap: 2px;
+}
+
+.ro-row.is-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  background: var(--ro-accent);
+}
+
+.ro-row.is-primary .ro-row-name {
+  font-weight: 700;
 }
 
 .ro-row-name {

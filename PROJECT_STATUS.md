@@ -46,7 +46,24 @@ was refreshed from a fresh verification run on 2026-11-30; see
   stop the stream.
 - Normalization of ACT fields, including case-insensitive lookup, placeholder
   handling, numeric/string IDs, and job-ID mapping.
-- `getVersion` heartbeat with stale/disconnected thresholds.
+- `getVersion` heartbeat with stale/disconnected thresholds; if a heartbeat
+  succeeds but no event arrived for over 5 s, the adapter calls
+  `startOverlayEvents()` again (`common.js` does not replay the subscription
+  after a WebSocket reconnect).
+- Log line 260 (InCombat) is always parsed; an ACT-combat false→true
+  transition is the primary new-pull signal, with the title/`isActive`/
+  duration/damage/zone heuristics as fallback. Other LogLines are parsed and
+  captured only while the Diagnostics sheet is open.
+- `Last10DPS`/`Last30DPS`/`Last60DPS` are normalized; local-player cards show
+  "Last 10s" (simulation fills it too).
+- Warnings are rate-limited to one per event type per 5 s with a suppressed count.
+- Decimal-comma numbers such as `327394,16` parse to `undefined` (shown as `—`).
+- Compact overlays hide optional columns progressively at narrow widths (Max Hit,
+  Dead, `!!!`, DH, then CH); the local player row is marked; Standard and
+  Readout compact overlays show a rank column.
+- Dashboards' live empty state shows a 3-step Connect ACT block with Copy
+  overlay URL. Presentations, the compact settings sheet and the simulation are
+  lazy-loaded.
 - Listener and timer cleanup on stop; generation guards for source switching.
 - Raw payload retention for diagnostics.
 
@@ -77,7 +94,7 @@ was refreshed from a fresh verification run on 2026-11-30; see
   calculations.
 - Roster merge recovers job-bearing combatants missing from a stale
   `PartyChanged` event, while keeping jobless pets out of the table.
-- Bounded buffers: 300 log events, 50 warnings, 600 DPS points.
+- Bounded buffers: 300 log events, 50 warnings, 1500 DPS points (archived pulls keep per-member data only for the newest).
 - Zustand combat store plus persisted display settings.
 - Source resolution priority: URL → saved preference → OverlayPlugin detection →
   simulation.
@@ -141,7 +158,8 @@ was refreshed from a fresh verification run on 2026-11-30; see
   scenario, and a dashboard link.
 - Independent opacity controls for the panel background, damage bars, and
   header/footer shading. Damage bars taper from near-transparent left to fully
-  colored right at 100%, independent of panel background opacity.
+  colored right at 100%, independent of panel background opacity. Default bar
+  opacity is 65%.
 - White numeric values, player names, max-hit text, and column headers with a
   dark text shadow for legibility over job-colored bars. Name and max-hit cells
   render above the bars; table values scale with DPS, which is one step larger.
@@ -213,7 +231,7 @@ Run again on 2026-11-30 (Windows, Node 26.13.1, npm 11.20.0):
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 28 files, 202 tests pass |
+| `npm test` | 30 files, 222 tests pass |
 | `npm run test:e2e` | 17 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
 | Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here) |
@@ -226,14 +244,16 @@ made all 17 tests pass. See [HANDOFF.md](docs/HANDOFF.md).
 Production build output (2026-11-30):
 
 ```text
-dist/index.html                          1.87 kB │ gzip:   0.83 kB
-dist/overlay.html                        3.11 kB │ gzip:   1.08 kB
-dist/assets/overlay-*.css               35.73 kB │ gzip:   6.52 kB
-dist/assets/dashboard-*.css             63.27 kB │ gzip:  11.81 kB
-dist/assets/overlay-*.js                33.40 kB │ gzip:   8.40 kB
-dist/assets/dashboard-*.js              80.98 kB │ gzip:  20.44 kB
-dist/assets/ThemeProvider-*.js         441.18 kB │ gzip: 153.16 kB
+dist/index.html                          1.96 kB │ gzip:   0.86 kB
+dist/overlay.html                        3.11 kB │ gzip:   1.09 kB
+dist/assets/overlay-*.css               39.80 kB │ gzip:   7.05 kB
+dist/assets/dashboard-*.css             64.25 kB │ gzip:  12.01 kB
+dist/assets/overlay-*.js                10.33 kB │ gzip:   3.30 kB
+dist/assets/dashboard-*.js              57.72 kB │ gzip:  16.45 kB
+dist/assets/ThemeProvider-*.js         433.31 kB │ gzip: 151.22 kB
 dist/assets/echarts-*.js               506.12 kB │ gzip: 171.58 kB  (lazy, dashboard only)
+(lazy chunks, kB: GRCompactOverlay 5.04, ReadoutOverlay 4.88, CompactSettingsSheet 12.70,
+ simulation 7.69, GraphicRealismDashboard 13.35, ReadoutDashboard 8.32, useSourceControls 5.92)
 ```
 
 Locally bundled job-icon PNGs are also emitted into `dist/assets/`.
@@ -272,9 +292,9 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 5. **`common.min.js` requires network access by default.** Vendor it with
    `VITE_OVERLAYPLUGIN_COMMON_URL` for offline overlays.
 6. **Compact metric columns use fixed track widths.** Resizing widens only the
-   name column. At very narrow widths the table can clip metric columns; use at
-   least roughly 680 px with Large text, or reduce text size / hide Damage share.
-   Per-overlay layout profiles are not implemented yet.
+   name column. Narrow windows hide optional columns (Max Hit, Dead, `!!!`, DH,
+   then CH) instead of clipping. Per-overlay layout profiles are not
+   implemented yet.
 7. **Display settings sync is origin-scoped.** Dashboard and compact windows on
    the same browser origin sync; an OverlayPlugin CEF window keeps independent
    settings.

@@ -23,6 +23,8 @@ interface ActorRuntime {
   damageTaken: number;
   deaths: number;
   alive: boolean;
+  /** Cumulative damage after each simulated second, index 0 = pull start. */
+  damageBySecond: number[];
 }
 
 export interface SimulationEngineOptions {
@@ -63,6 +65,14 @@ function multiplierAt(
 
 function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
+}
+
+/** Mirrors ACT `Last10DPS`: damage over the trailing (up to) 10 seconds. */
+function last10Dps(damageBySecond: readonly number[]): number | undefined {
+  const back = Math.min(10, damageBySecond.length - 1);
+  if (back <= 0) return undefined;
+  const last = damageBySecond.length - 1;
+  return ((damageBySecond[last] ?? 0) - (damageBySecond[last - back] ?? 0)) / back;
 }
 
 /**
@@ -179,6 +189,7 @@ export class SimulationEngine {
       damageTaken: 0,
       deaths: 0,
       alive: true,
+      damageBySecond: [0],
     }));
 
     const now = this.now();
@@ -272,6 +283,7 @@ export class SimulationEngine {
       runtime.damageTaken += actor.damageTakenPerSecond * jitter;
     });
 
+    this.actors.forEach((runtime) => runtime.damageBySecond.push(runtime.damage));
     this.elapsedMs = nextElapsed;
 
     if (second % 2 === 0) {
@@ -310,6 +322,7 @@ export class SimulationEngine {
       name: runtime.actor.name,
       job: runtime.actor.job,
       dps: elapsedSeconds > 0 ? runtime.damage / elapsedSeconds : undefined,
+      last10Dps: last10Dps(runtime.damageBySecond),
       hps: elapsedSeconds > 0 ? runtime.healing / elapsedSeconds : undefined,
       damage: runtime.damage,
       healing: runtime.healing,

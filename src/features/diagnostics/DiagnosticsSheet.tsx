@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { ConnectionStatus } from '@/core/models/combat';
+import { connectionTone, type StatusTone } from '@/core/combat/statusView';
 import { useCombatStore } from '@/store/combatStore';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,17 +24,13 @@ interface DiagnosticsSheetProps {
 type CopyState = 'idle' | 'copied' | 'error';
 
 const STATUS_VARIANT: Record<
-  ConnectionStatus,
+  StatusTone,
   'default' | 'success' | 'warning' | 'danger'
 > = {
   idle: 'default',
-  loading: 'warning',
-  waiting: 'warning',
-  connected: 'success',
-  stale: 'warning',
-  disconnected: 'danger',
-  unavailable: 'danger',
-  simulation: 'warning',
+  warning: 'warning',
+  success: 'success',
+  danger: 'danger',
 };
 
 function safeStringify(value: unknown): string {
@@ -65,7 +61,26 @@ function Counter({
   );
 }
 
+/**
+ * The sheet subscribes to log lines, warnings and counters, which change on
+ * every LogLine. Mount that content only while open, and ask the live adapter
+ * to record log lines only for that time.
+ */
 export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
+  const setLogCaptureEnabled = useCombatStore(
+    (state) => state.setLogCaptureEnabled,
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    setLogCaptureEnabled(true);
+    return () => setLogCaptureEnabled(false);
+  }, [open, setLogCaptureEnabled]);
+
+  return open ? <DiagnosticsContent onClose={onClose} /> : null;
+}
+
+function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>) {
   const {
     connection,
     counters,
@@ -88,7 +103,7 @@ export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
     })),
   );
   const [copyState, setCopyState] = useState<CopyState>('idle');
-  const now = useNow(1_000, open);
+  const now = useNow(1_000);
 
   useEffect(() => {
     if (copyState === 'idle') return;
@@ -97,8 +112,8 @@ export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
   }, [copyState]);
 
   const rawSnapshot = useMemo(
-    () => (open && snapshot?.raw ? safeStringify(snapshot.raw) : ''),
-    [open, snapshot],
+    () => (snapshot?.raw ? safeStringify(snapshot.raw) : ''),
+    [snapshot],
   );
 
   const recentLogs = useMemo(
@@ -150,7 +165,7 @@ export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
 
   return (
     <Sheet
-      open={open}
+      open
       onClose={onClose}
       title="Diagnostics"
       description="Protocol health, recent warnings, and the latest normalized payload."
@@ -179,7 +194,7 @@ export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
         <section>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-xs font-semibold text-foreground">Connection</h3>
-            <Badge variant={STATUS_VARIANT[connection.status]}>
+            <Badge variant={STATUS_VARIANT[connectionTone(connection.status)]}>
               {connection.status}
             </Badge>
           </div>
@@ -313,10 +328,13 @@ export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
               Recent log lines
             </h3>
           </div>
+          <p className="mt-1 text-[10px] text-faint">
+            Live ACT log lines are captured only while this panel is open.
+          </p>
 
           {recentLogs.length === 0 ? (
             <p className="mt-3 text-[11px] text-faint">
-              No network log lines have been received.
+              No network log lines have been received since this panel opened.
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-border/50 rounded-lg border border-border/60">

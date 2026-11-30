@@ -15,46 +15,36 @@ import {
   X,
 } from 'lucide-react';
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { useModalBehavior } from '@/components/ui/useModalBehavior';
+import { isEmbeddedOverlayBrowser } from '@/integrations/overlayplugin/events';
 import { SIMULATION_SCENARIOS } from '@/mocks/fixtures/encounters';
-import { sessionController } from '@/services';
 import { buildAbsolutePageHref, openPageInNewWindow } from '@/lib/pages';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { formatDuration } from '@/lib/format';
 import {
   THEMES,
-  VISUAL_MODES,
   type OverlayDensity,
   type OverlayFont,
   type OverlayTextSize,
-  type SourcePreference,
 } from '@/store/settingsStore';
+import { APP_VERSION } from '@/config/app';
+import {
+  SOURCE_OPTIONS,
+  useSourceControls,
+  VISUAL_MODE_OPTIONS,
+} from '@/features/settings/useSourceControls';
 import { useSettingsStore } from '@/store/settingsStore';
 
 interface CompactSettingsSheetProps {
   open: boolean;
   onClose: () => void;
 }
-
-const SOURCE_OPTIONS: readonly {
-  value: SourcePreference;
-  label: string;
-  ariaLabel: string;
-}[] = [
-  { value: 'auto', label: 'Auto', ariaLabel: 'Detect the data source automatically' },
-  { value: 'live', label: 'Live', ariaLabel: 'Use ACT and OverlayPlugin' },
-  {
-    value: 'simulation',
-    label: 'Sim',
-    ariaLabel: 'Use the synthetic encounter',
-  },
-];
 
 const COLUMN_TOGGLES = [
   {
@@ -188,7 +178,6 @@ export function CompactSettingsSheet({
     overlayChromeOpacity,
     setTheme,
     setVisualMode,
-    setSourcePreference,
     setOverlayFont,
     setOverlayTextSize,
     setOverlayDensity,
@@ -211,7 +200,6 @@ export function CompactSettingsSheet({
       overlayChromeOpacity: state.overlayChromeOpacity,
       setTheme: state.setTheme,
       setVisualMode: state.setVisualMode,
-      setSourcePreference: state.setSourcePreference,
       setOverlayFont: state.setOverlayFont,
       setOverlayTextSize: state.setOverlayTextSize,
       setOverlayDensity: state.setOverlayDensity,
@@ -219,16 +207,21 @@ export function CompactSettingsSheet({
       toggleSetting: state.toggleSetting,
     })),
   );
-  const [reconnecting, setReconnecting] = useState(false);
+  const {
+    reconnecting,
+    handleReconnect,
+    handleSourceChange,
+    handleScenarioChange,
+  } = useSourceControls();
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>(
     'idle',
   );
   const closeRef = useRef<HTMLButtonElement>(null);
   const dashboardUrlRef = useRef<HTMLTextAreaElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalBehavior(open, onClose, dialogRef, closeRef);
 
-  const embeddedCef =
-    typeof window !== 'undefined' && Boolean(window.OverlayPluginApi);
+  const embeddedCef = isEmbeddedOverlayBrowser();
   const dashboardUrl = useMemo(
     () =>
       buildAbsolutePageHref(
@@ -239,30 +232,6 @@ export function CompactSettingsSheet({
       ),
     [],
   );
-
-  useEffect(() => {
-    if (!open) return;
-
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -276,24 +245,6 @@ export function CompactSettingsSheet({
     overlayBackgroundOpacity,
     overlayBarOpacity,
     overlayChromeOpacity,
-  };
-
-  const handleReconnect = async () => {
-    setReconnecting(true);
-    try {
-      await sessionController.reconnect();
-    } finally {
-      setReconnecting(false);
-    }
-  };
-
-  const handleSourceChange = (preference: SourcePreference) => {
-    setSourcePreference(preference);
-    void sessionController.applySourcePreference();
-  };
-
-  const handleScenarioChange = (scenarioId: string) => {
-    void sessionController.selectSimulationScenario(scenarioId);
   };
 
   const handleDashboardAction = async () => {
@@ -327,6 +278,7 @@ export function CompactSettingsSheet({
       />
 
       <div
+        ref={dialogRef}
         className="ol-settings-panel"
         role="dialog"
         aria-modal="true"
@@ -405,20 +357,20 @@ export function CompactSettingsSheet({
               role="group"
               aria-label="Overlay visual presentation"
             >
-              {VISUAL_MODES.map((mode) => (
+              {VISUAL_MODE_OPTIONS.map((option) => (
                 <button
-                  key={mode.id}
+                  key={option.value}
                   type="button"
-                  aria-label={`${mode.name} visual presentation`}
-                  aria-pressed={visualMode === mode.id}
-                  onClick={() => setVisualMode(mode.id)}
+                  aria-label={option.ariaLabel}
+                  aria-pressed={visualMode === option.value}
+                  onClick={() => setVisualMode(option.value)}
                   className={
-                    visualMode === mode.id
+                    visualMode === option.value
                       ? 'ol-segment is-active'
                       : 'ol-segment'
                   }
                 >
-                  {mode.name}
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -719,7 +671,9 @@ export function CompactSettingsSheet({
         </div>
 
         <footer className="ol-settings-footer">
-          <span className="ol-settings-footnote">overlay.html · v0.4</span>
+          <span className="ol-settings-footnote">
+            overlay.html · v{APP_VERSION}
+          </span>
           <button
             type="button"
             onClick={() => void handleReconnect()}

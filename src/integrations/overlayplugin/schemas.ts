@@ -38,7 +38,7 @@ export const changePrimaryPlayerSchema = z.object({
   charName: z.string().min(1),
 });
 
-export const partyMemberSchema = z.object({
+const partyMemberSchema = z.object({
   id: z.union([z.string(), z.number()]).optional(),
   name: z.string().min(1),
   worldId: z.number().optional(),

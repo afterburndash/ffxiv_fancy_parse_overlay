@@ -49,13 +49,18 @@ export function detectOverlayEnvironment(
 ): OverlayEnvironment {
   const websocketUrl = new URLSearchParams(scope.location.search).get('OVERLAY_WS');
   const hasWebSocket = Boolean(websocketUrl);
-  const hasCefApi = Boolean(scope.OverlayPluginApi);
+  const hasCefApi = isEmbeddedOverlayBrowser(scope);
 
   return {
     inOverlay: hasWebSocket || hasCefApi,
     transport: hasWebSocket ? 'websocket' : hasCefApi ? 'cef' : 'unknown',
     websocketUrl: websocketUrl ?? undefined,
   };
+}
+
+/** True inside OverlayPlugin's embedded CEF browser. */
+export function isEmbeddedOverlayBrowser(scope: Window = window): boolean {
+  return Boolean(scope.OverlayPluginApi);
 }
 
 export function hasOverlayPluginApi(scope: Window = window): boolean {

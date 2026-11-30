@@ -494,7 +494,7 @@ html[data-overlay='true'] .ol-footer {
   color: var(--ol-danger);
 }
 
-.ol-connection.tone-faint {
+.ol-connection.tone-idle {
   color: var(--ol-faint);
 }
 
@@ -593,6 +593,44 @@ html[data-overlay='true'] .ol-footer {
   padding: 0 12px;
   overflow: hidden;
   border-bottom: 1px solid rgba(255, 255, 255, 0.035);
+}
+
+.ol-row.is-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 2px;
+  background: var(--ol-accent);
+}
+
+.ol-row.is-primary .ol-player-name {
+  font-weight: 700;
+}
+
+.ol-rank,
+.ol-column-rank {
+  position: relative;
+  color: #fff;
+  opacity: 0.75;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.ol-rank {
+  font-size: calc(9px * var(--ol-scale));
+}
+
+.ol-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .ol-row:last-child {
@@ -1467,26 +1505,64 @@ html[data-overlay='true'] .ol-footer {
   height: calc(13px * var(--ol-scale));
 }
 
+/*
+ * Every track after the name carries its own leading 4px gap (column-gap is 0)
+ * so a hidden column can collapse to a 0px track without leaving a gap. The
+ * @media rules at the end of the compact section zero optional tracks as the
+ * window narrows, scaled per text size, so no column is ever cut mid-way.
+ */
 .ol-list {
-  --ol-grid-columns: calc(18px * var(--ol-scale))
-    minmax(calc(64px * var(--ol-scale)), 1fr)
-    calc(30px * var(--ol-scale)) calc(50px * var(--ol-scale))
-    calc(34px * var(--ol-scale)) calc(34px * var(--ol-scale))
-    calc(30px * var(--ol-scale)) calc(86px * var(--ol-scale))
-    calc(24px * var(--ol-scale));
+  --ol-t-name: calc(64px * var(--ol-scale));
+  --ol-t-ch: calc(38px * var(--ol-scale));
+  --ol-t-dh: calc(38px * var(--ol-scale));
+  --ol-t-cdh: calc(34px * var(--ol-scale));
+  --ol-t-maxhit: calc(90px * var(--ol-scale));
+  --ol-t-dead: calc(32px * var(--ol-scale));
+  --ol-grid-columns: calc(18px * var(--ol-scale)) calc(22px * var(--ol-scale))
+    minmax(var(--ol-t-name), 1fr) calc(34px * var(--ol-scale))
+    calc(54px * var(--ol-scale)) var(--ol-t-ch) var(--ol-t-dh)
+    var(--ol-t-cdh) var(--ol-t-maxhit) var(--ol-t-dead);
 }
 
 .ol-list.no-share {
-  --ol-grid-columns: calc(18px * var(--ol-scale))
-    minmax(calc(84px * var(--ol-scale)), 1fr)
-    calc(50px * var(--ol-scale)) calc(34px * var(--ol-scale))
-    calc(34px * var(--ol-scale)) calc(30px * var(--ol-scale))
-    calc(86px * var(--ol-scale)) calc(24px * var(--ol-scale));
+  --ol-grid-columns: calc(18px * var(--ol-scale)) calc(22px * var(--ol-scale))
+    minmax(var(--ol-t-name), 1fr) calc(54px * var(--ol-scale))
+    var(--ol-t-ch) var(--ol-t-dh) var(--ol-t-cdh) var(--ol-t-maxhit)
+    var(--ol-t-dead);
+}
+
+.ol-column-ch,
+.ol-ch {
+  visibility: var(--ol-v-ch, visible);
+}
+
+.ol-column-dh,
+.ol-dh {
+  visibility: var(--ol-v-dh, visible);
+}
+
+.ol-column-cdh,
+.ol-cdh {
+  visibility: var(--ol-v-cdh, visible);
+}
+
+.ol-column-maxhit,
+.ol-maxhit {
+  visibility: var(--ol-v-maxhit, visible);
+}
+
+.ol-column-deaths,
+.ol-deaths {
+  visibility: var(--ol-v-dead, visible);
+}
+
+.ol-maxhit {
+  padding-left: calc(4px * var(--ol-scale));
 }
 
 .ol-columns,
 .ol-row {
-  gap: calc(4px * var(--ol-scale));
+  column-gap: 0;
   padding-right: calc(12px * var(--ol-scale));
   padding-left: calc(12px * var(--ol-scale));
 }
@@ -1530,13 +1606,15 @@ html[data-overlay='true'] .ol-footer {
 }
 
 .ol-dps {
-  font-size: calc(12px * var(--ol-scale));
+  font-size: calc(14px * var(--ol-scale));
+  font-weight: 700;
 }
 
 .ol-ch,
 .ol-dh,
 .ol-cdh {
   font-size: calc(10.5px * var(--ol-scale));
+  opacity: 0.7;
 }
 
 .ol-maxhit {
@@ -1553,6 +1631,156 @@ html[data-overlay='true'] .ol-footer {
 
 .ol-deaths {
   font-size: calc(10.5px * var(--ol-scale));
+}
+
+
+/*
+ * Compact overlay column fit: hide Max Hit, then Dead, !!!, DH and CH as the
+ * window narrows. Widths are the summed tracks + padding (448, 358, 326, 292,
+ * 254 units) times each text size's --ol-scale, plus the 2px panel border.
+ */
+@media (max-width: 449px) {
+  html[data-text-size='small'] .ol-list {
+    --ol-t-maxhit: 0px;
+    --ol-v-maxhit: hidden;
+  }
+}
+
+@media (max-width: 359px) {
+  html[data-text-size='small'] .ol-list {
+    --ol-t-dead: 0px;
+    --ol-v-dead: hidden;
+  }
+}
+
+@media (max-width: 327px) {
+  html[data-text-size='small'] .ol-list {
+    --ol-t-cdh: 0px;
+    --ol-v-cdh: hidden;
+  }
+}
+
+@media (max-width: 293px) {
+  html[data-text-size='small'] .ol-list {
+    --ol-t-dh: 0px;
+    --ol-v-dh: hidden;
+  }
+}
+
+@media (max-width: 255px) {
+  html[data-text-size='small'] .ol-list {
+    --ol-t-ch: 0px;
+    --ol-v-ch: hidden;
+    --ol-t-name: calc(48px * var(--ol-scale));
+  }
+}
+
+@media (max-width: 530px) {
+  html[data-text-size='medium'] .ol-list {
+    --ol-t-maxhit: 0px;
+    --ol-v-maxhit: hidden;
+  }
+}
+
+@media (max-width: 424px) {
+  html[data-text-size='medium'] .ol-list {
+    --ol-t-dead: 0px;
+    --ol-v-dead: hidden;
+  }
+}
+
+@media (max-width: 386px) {
+  html[data-text-size='medium'] .ol-list {
+    --ol-t-cdh: 0px;
+    --ol-v-cdh: hidden;
+  }
+}
+
+@media (max-width: 346px) {
+  html[data-text-size='medium'] .ol-list {
+    --ol-t-dh: 0px;
+    --ol-v-dh: hidden;
+  }
+}
+
+@media (max-width: 301px) {
+  html[data-text-size='medium'] .ol-list {
+    --ol-t-ch: 0px;
+    --ol-v-ch: hidden;
+    --ol-t-name: calc(48px * var(--ol-scale));
+  }
+}
+
+@media (max-width: 629px) {
+  html[data-text-size='large'] .ol-list {
+    --ol-t-maxhit: 0px;
+    --ol-v-maxhit: hidden;
+  }
+}
+
+@media (max-width: 503px) {
+  html[data-text-size='large'] .ol-list {
+    --ol-t-dead: 0px;
+    --ol-v-dead: hidden;
+  }
+}
+
+@media (max-width: 458px) {
+  html[data-text-size='large'] .ol-list {
+    --ol-t-cdh: 0px;
+    --ol-v-cdh: hidden;
+  }
+}
+
+@media (max-width: 410px) {
+  html[data-text-size='large'] .ol-list {
+    --ol-t-dh: 0px;
+    --ol-v-dh: hidden;
+  }
+}
+
+@media (max-width: 357px) {
+  html[data-text-size='large'] .ol-list {
+    --ol-t-ch: 0px;
+    --ol-v-ch: hidden;
+    --ol-t-name: calc(48px * var(--ol-scale));
+  }
+}
+
+@media (max-width: 741px) {
+  html[data-text-size='xlarge'] .ol-list {
+    --ol-t-maxhit: 0px;
+    --ol-v-maxhit: hidden;
+  }
+}
+
+@media (max-width: 592px) {
+  html[data-text-size='xlarge'] .ol-list {
+    --ol-t-dead: 0px;
+    --ol-v-dead: hidden;
+  }
+}
+
+@media (max-width: 539px) {
+  html[data-text-size='xlarge'] .ol-list {
+    --ol-t-cdh: 0px;
+    --ol-v-cdh: hidden;
+  }
+}
+
+@media (max-width: 483px) {
+  html[data-text-size='xlarge'] .ol-list {
+    --ol-t-dh: 0px;
+    --ol-v-dh: hidden;
+  }
+}
+
+@media (max-width: 421px) {
+  html[data-text-size='xlarge'] .ol-list {
+    --ol-t-ch: 0px;
+    --ol-v-ch: hidden;
+    --ol-t-name: calc(48px * var(--ol-scale));
+  }
 }
 
 .ol-empty {
@@ -1730,7 +1958,10 @@ html[data-overlay='true'] .grc-list {
 }
 
 .grc-kicker {
+  overflow: hidden;
   color: var(--ol-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: Consolas, 'Cascadia Mono', monospace;
   font-size: calc(7px * var(--ol-scale));
   letter-spacing: 0.16em;
@@ -1738,14 +1969,19 @@ html[data-overlay='true'] .grc-list {
 }
 
 .grc-sim {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  text-transform: uppercase;
   margin-left: 6px;
   color: var(--ol-warning);
 }
 
 .grc-sim svg {
+  flex-shrink: 0;
   width: calc(7px * var(--ol-scale));
   height: calc(7px * var(--ol-scale));
-  vertical-align: middle;
 }
 
 .grc-title {
@@ -1905,6 +2141,20 @@ html[data-overlay='true'] .grc-list {
   border-bottom: 1px solid rgba(235, 234, 229, 0.05);
 }
 
+.grc-row.is-primary::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--ol-accent);
+}
+
+.grc-row.is-primary .grc-name {
+  font-weight: 700;
+}
+
 .grc-row:last-child {
   border-bottom: 0;
 }
@@ -2053,6 +2303,7 @@ html[data-overlay='true'] .grc-list {
 }
 
 .grc-footer-sim {
+  text-transform: uppercase;
   color: var(--ol-warning);
   font-family: Consolas, 'Cascadia Mono', monospace;
   font-size: calc(7.5px * var(--ol-scale));
@@ -2089,10 +2340,10 @@ html[data-overlay='true'] .grc-list {
   }
 
   .grc-list {
-    --grc-grid-columns: 16px 34px minmax(90px, 1fr) 58px 26px;
+    --grc-grid-columns: 16px 34px minmax(60px, 1fr) 58px 40px;
   }
 
   .grc-panel--share .grc-list {
-    --grc-grid-columns: 16px 34px minmax(90px, 1fr) 34px 58px 26px;
+    --grc-grid-columns: 16px 34px minmax(60px, 1fr) 34px 58px 40px;
   }
 }

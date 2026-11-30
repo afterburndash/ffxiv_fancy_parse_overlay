@@ -20,7 +20,7 @@ export interface SimulationWindow {
   multiplier: number;
 }
 
-export interface SimulatedBoss {
+interface SimulatedBoss {
   actorId: string;
   name: string;
   casts: readonly string[];

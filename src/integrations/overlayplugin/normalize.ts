@@ -94,6 +94,10 @@ function normalizeCombatant(
     maxHitName: maxHit.name,
     maxHitAmount:
       parseActNumber(read('MAXHIT')) ?? maxHit.amount,
+    // OverlayPlugin sends "" for these when unavailable; that parses to undefined.
+    last10Dps: parseActNumber(read('Last10DPS')),
+    last30Dps: parseActNumber(read('Last30DPS')),
+    last60Dps: parseActNumber(read('Last60DPS')),
   };
 }
 
@@ -122,6 +126,9 @@ export function normalizeCombatData(
     totalHealing: parseActNumber(read('healed')),
     raidDps: parseActNumber(read('encdps')) ?? parseActNumber(read('ENCDPS')),
     raidHps: parseActNumber(read('enchps')) ?? parseActNumber(read('ENCHPS')),
+    last10Dps: parseActNumber(read('Last10DPS')),
+    last30Dps: parseActNumber(read('Last30DPS')),
+    last60Dps: parseActNumber(read('Last60DPS')),
     deaths: parseActNumber(read('deaths')),
     combatants,
     receivedAt: context.receivedAt,

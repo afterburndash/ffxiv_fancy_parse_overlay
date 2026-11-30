@@ -1,28 +1,28 @@
 import { Activity, PanelsTopLeft, Pause, Play, RotateCcw, Settings2 } from 'lucide-react';
-import { useState } from 'react';
 import type { SimulationSpeed } from '@/core/models/combat';
 import type { LayoutMode, ThemeId } from '@/store/settingsStore';
 import { JobBadge } from '@/components/JobBadge';
 import { Segmented } from '@/components/ui/segmented';
 import { DpsTrendChart } from '@/features/overlay/DpsTrendChart';
 import {
-  buildDpsSeries,
-  collectDpsMembers,
   DPS_METRIC_LABELS,
   DPS_TREND_MODE_LABELS,
-  lastSeriesValue,
 } from '@/features/overlay/dpsChartOptions';
-import type {
-  DpsChartScope,
-  DpsMetric,
-  DpsTrendMode,
-} from '@/features/overlay/dpsChartOptions';
-import type { OverlayViewModel } from '@/features/overlay/useOverlayViewModel';
+import { useDpsTrend } from '@/features/overlay/useDpsTrend';
+import type { DashboardViewModel } from '@/features/overlay/useOverlayViewModel';
 import { SIMULATION_SCENARIOS } from '@/mocks/fixtures/encounters';
-import { formatCompact, formatDuration, formatPercent, formatRate, formatSpeed } from '@/lib/format';
+import {
+  combatStateLabel,
+  emptyRosterMessage,
+  needsActSetup,
+  sourceLabel,
+} from '@/core/combat/statusView';
+import { formatCompact, formatDuration, formatPercent, formatRate } from '@/lib/format';
+import { ConnectActSteps } from '@/features/overlay/ConnectActSteps';
+import { PHASE_LABELS, SPEED_OPTIONS } from '@/features/overlay/simulationOptions';
 
 interface ReadoutDashboardProps {
-  vm: OverlayViewModel;
+  vm: DashboardViewModel;
   settings: {
     layout: LayoutMode;
     theme: ThemeId;
@@ -41,12 +41,6 @@ interface ReadoutDashboardProps {
   onRestart: () => void;
   onSpeedChange: (speed: SimulationSpeed) => void;
 }
-
-const SPEED_OPTIONS = ([1, 2, 4, 8] as const).map((speed) => ({
-  value: String(speed) as `${SimulationSpeed}`,
-  label: formatSpeed(speed),
-  ariaLabel: `Set simulation speed to ${speed} times`,
-}));
 
 /**
  * Readout presentation: the trend is the main event, figures sit in a quiet
@@ -77,36 +71,32 @@ export function ReadoutDashboard({
     clearPullHistory,
   } = vm;
 
-  const [metric, setMetric] = useState<DpsMetric>('personal');
-  const [mode, setMode] = useState<DpsTrendMode>('total');
-  const [scope, setScope] = useState<DpsChartScope>('combined');
+  const {
+    metric,
+    setMetric,
+    mode,
+    setMode,
+    scope,
+    setScope,
+    memberView,
+    currentValue,
+    hasEnoughData,
+    emptyMessage,
+    metricOptions,
+    modeOptions,
+    scopeOptions,
+  } = useDpsTrend(trendPoints);
 
   const scenarioName =
     SIMULATION_SCENARIOS.find(
       (scenario) => scenario.id === simulation?.scenarioId,
     )?.name ?? 'Synthetic encounter';
 
-  const inCombat =
-    summary.active === true || simulation?.phase === 'running';
-  const stateLabel =
-    summary.active === false || simulation?.phase === 'complete'
-      ? 'Encounter ended'
-      : inCombat
-        ? 'In combat'
-        : 'Awaiting combat';
-  const sourceLabel = isSimulated
-    ? 'Synthetic source'
-    : source === 'live'
-      ? 'ACT / OverlayPlugin'
-      : 'No data source';
+  const combat = combatStateLabel(summary, simulation);
+  const inCombat = combat.state === 'active';
+  const stateLabel = combat.label;
+  const empty = emptyRosterMessage(connection.status, isSimulated);
 
-  const series = buildDpsSeries(trendPoints, metric, mode);
-  const currentValue = lastSeriesValue(series);
-  const memberView = metric === 'raid' && scope === 'members';
-  const memberLegend = memberView ? collectDpsMembers(trendPoints) : [];
-  const hasEnoughData =
-    series.filter((entry) => entry[1] !== null).length >= 2 &&
-    (!memberView || memberLegend.length > 0);
   const hasPreviousPulls = trendPreviousPulls.length > 0;
 
   const stats = [
@@ -114,7 +104,7 @@ export function ReadoutDashboard({
       label: 'Personal DPS',
       value: formatRate(partyView.localPlayer.dps),
       meta: partyView.localPlayer.isIdentified
-        ? partyView.localPlayer.name
+        ? `${partyView.localPlayer.name} · Last 10s ${formatRate(partyView.localPlayer.recentDps)}`
         : 'Local player not identified',
     },
     {
@@ -148,7 +138,7 @@ export function ReadoutDashboard({
               <div className="ro-meta">
                 <span>{summary.zoneName ?? 'Zone unknown'}</span>
                 <span aria-hidden="true">·</span>
-                <span>{sourceLabel}</span>
+                <span>{sourceLabel(source, isSimulated)}</span>
               </div>
             </div>
           </div>
@@ -195,11 +185,7 @@ export function ReadoutDashboard({
             <div className="ro-sim-copy">
               <strong>{scenarioName}</strong>
               <span>
-                {simulation.phase === 'paused'
-                  ? 'Paused'
-                  : simulation.phase === 'complete'
-                    ? 'Complete'
-                    : 'In progress'}
+                {PHASE_LABELS[simulation.phase]}
                 <span aria-hidden="true"> · </span>
                 {formatDuration(simulation.elapsedMs)} / {formatDuration(simulation.durationMs)}
               </span>
@@ -266,20 +252,14 @@ export function ReadoutDashboard({
                 <div className="ro-chart-controls">
                   <Segmented
                     value={metric}
-                    options={[
-                      { value: 'personal', label: 'Personal', ariaLabel: 'Show personal DPS' },
-                      { value: 'raid', label: 'Raid', ariaLabel: 'Show raid DPS' },
-                    ]}
+                    options={metricOptions}
                     onChange={setMetric}
                     ariaLabel="DPS trend metric"
                     size="xs"
                   />
                   <Segmented
                     value={mode}
-                    options={[
-                      { value: 'total', label: 'Total', ariaLabel: 'Show fight-to-date average DPS' },
-                      { value: 'current', label: 'Current', ariaLabel: 'Show rolling current DPS' },
-                    ]}
+                    options={modeOptions}
                     onChange={setMode}
                     ariaLabel="DPS trend calculation"
                     size="xs"
@@ -287,10 +267,7 @@ export function ReadoutDashboard({
                   {metric === 'raid' ? (
                     <Segmented
                       value={scope}
-                      options={[
-                        { value: 'combined', label: 'Combined', ariaLabel: 'Show combined raid DPS' },
-                        { value: 'members', label: 'Members', ariaLabel: 'Show individual party member DPS' },
-                      ]}
+                      options={scopeOptions}
                       onChange={setScope}
                       ariaLabel="Raid DPS chart scope"
                       size="xs"
@@ -313,13 +290,7 @@ export function ReadoutDashboard({
                   />
                 </div>
               ) : (
-                <div className="ro-chart-empty">
-                  {memberView
-                    ? 'Member lines appear once combatants with jobs are reported.'
-                    : mode === 'current'
-                      ? 'Current DPS appears after five seconds of snapshots.'
-                      : 'The trend appears after two combat snapshots.'}
-                </div>
+                <div className="ro-chart-empty">{emptyMessage}</div>
               )}
 
               <div className="ro-chart-foot">
@@ -363,25 +334,32 @@ export function ReadoutDashboard({
 
             {partyView.rows.length === 0 ? (
               <div className="ro-empty">
-                {isSimulated
-                  ? 'Preparing synthetic party'
-                  : connection.status === 'unavailable' || connection.status === 'disconnected'
-                    ? 'No live data. Check OverlayPlugin and reconnect from settings.'
-                    : 'Waiting for combat data. Start a pull in FFXIV.'}
+                {empty.title}. {empty.detail}
+                {needsActSetup(connection.status, isSimulated) ? (
+                  <ConnectActSteps />
+                ) : null}
               </div>
             ) : (
               <ol className="ro-roster">
                 {partyView.rows.map((row, index) => (
                   <li
                     key={row.key}
-                    className={['ro-row', (row.deaths ?? 0) > 0 ? 'is-dead' : '']
+                    className={[
+                      'ro-row',
+                      row.isDead ? 'is-dead' : '',
+                      row.isPrimary ? 'is-primary' : '',
+                    ]
                       .filter(Boolean)
                       .join(' ')}
+                    aria-current={row.isPrimary ? 'true' : undefined}
                   >
                     <span className="ro-row-rank">{index + 1}</span>
                     <JobBadge job={row.job} jobName={row.jobName} bare className="ro-row-job" />
                     <div className="ro-row-identity">
-                      <span className="ro-row-name">{row.name}</span>
+                      <span className="ro-row-name">
+                        {row.name}
+                        {row.isPrimary ? <span className="sr-only"> (you)</span> : null}
+                      </span>
                       <span className="ro-row-detail">
                         {row.jobName}
                         {!row.hasCombatData ? (
@@ -396,7 +374,7 @@ export function ReadoutDashboard({
                         {settings.showDamageTaken && row.damageTaken !== undefined ? (
                           <> · Taken {formatCompact(row.damageTaken)}</>
                         ) : null}
-                        {settings.showDeaths && (row.deaths ?? 0) > 0 ? (
+                        {settings.showDeaths && row.isDead ? (
                           <> · {row.deaths} deaths</>
                         ) : null}
                       </span>

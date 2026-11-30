@@ -1,7 +1,12 @@
 import { FlaskConical, Settings2, Swords } from 'lucide-react';
-import type { ConnectionState, ConnectionStatus } from '@/core/models/combat';
+import type { ConnectionState } from '@/core/models/combat';
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
 import { formatDuration } from '@/lib/format';
+import {
+  combatStateLabel,
+  connectionLabel,
+  connectionTone,
+} from '@/core/combat/statusView';
 
 interface CompactHeaderProps {
   summary: EncounterViewModel;
@@ -10,26 +15,7 @@ interface CompactHeaderProps {
   onOpenSettings: () => void;
 }
 
-type Tone = 'success' | 'warning' | 'danger' | 'faint';
-
-const CONNECTION_META: Record<
-  ConnectionStatus,
-  { label: string; tone: Tone }
-> = {
-  idle: { label: 'Idle', tone: 'faint' },
-  loading: { label: 'Wait', tone: 'warning' },
-  waiting: { label: 'Wait', tone: 'warning' },
-  connected: { label: 'Live', tone: 'success' },
-  stale: { label: 'Stale', tone: 'warning' },
-  disconnected: { label: 'Offline', tone: 'danger' },
-  unavailable: { label: 'Offline', tone: 'danger' },
-  simulation: { label: 'Local', tone: 'warning' },
-};
-
-function subtitleFor(
-  summary: EncounterViewModel,
-  isSimulated: boolean,
-): string {
+function subtitleFor(summary: EncounterViewModel): string {
   if (summary.title === undefined && summary.playerCount === 0) {
     return 'Waiting for combat data';
   }
@@ -37,13 +23,7 @@ function subtitleFor(
   const parts = [
     summary.zoneName ?? 'Zone unknown',
     summary.playerCount > 0 ? `${summary.playerCount} members` : null,
-    summary.active === true
-      ? 'In combat'
-      : summary.active === false
-        ? 'Ended'
-        : isSimulated
-          ? 'Synthetic pull'
-          : null,
+    combatStateLabel(summary).label,
   ];
 
   return parts.filter((part): part is string => part !== null).join(' · ');
@@ -55,7 +35,7 @@ export function CompactHeader({
   isSimulated,
   onOpenSettings,
 }: CompactHeaderProps) {
-  const status = CONNECTION_META[connection.status];
+  const tone = connectionTone(connection.status);
 
   return (
     <header className="ol-header">
@@ -69,7 +49,7 @@ export function CompactHeader({
 
       <div className="ol-heading">
         <div className="ol-title-row">
-          <h1 className="ol-title">{summary.title ?? 'Awaiting encounter'}</h1>
+          <h1 className="ol-title" title={summary.title}>{summary.title ?? 'Awaiting encounter'}</h1>
           {isSimulated ? (
             <span className="ol-sim" title="Synthetic encounter data">
               <FlaskConical aria-hidden="true" />
@@ -77,17 +57,17 @@ export function CompactHeader({
             </span>
           ) : null}
         </div>
-        <p className="ol-subtitle">{subtitleFor(summary, isSimulated)}</p>
+        <p className="ol-subtitle">{subtitleFor(summary)}</p>
       </div>
 
       <div className="ol-status">
         <div className="ol-duration">{formatDuration(summary.durationMs)}</div>
         <div
-          className={`ol-connection tone-${status.tone}`}
+          className={`ol-connection tone-${tone}`}
           title={connection.message ?? `Transport: ${connection.transport}`}
         >
           <span className="ol-connection-dot" aria-hidden="true" />
-          {status.label}
+          {connectionLabel(connection.status)}
         </div>
       </div>
 

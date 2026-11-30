@@ -74,6 +74,7 @@ export function GRLocalPlayer({
           </div>
 
           <div className="gr-focus__support">
+            <Support label="Last 10s" value={formatRate(player.recentDps)} />
             {showHps ? (
               <Support label="HPS" value={formatRate(player.hps)} />
             ) : null}

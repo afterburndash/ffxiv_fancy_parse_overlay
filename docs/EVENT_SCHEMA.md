@@ -80,7 +80,7 @@ though some community typings describe a boolean. The schema accepts either.
 | --- | --- | --- |
 | `title` | `title` | Empty/placeholder values become `undefined`. |
 | `DURATION` or `duration` | `durationMs` | Seconds or `MM:SS` / `H:MM:SS`; milliseconds internally. |
-| `damage` | `totalDamage` | Numeric strings may contain commas. |
+| `damage` | `totalDamage` | Numeric strings may contain commas only as thousands separators; decimal-comma values (`327394,16`) become `undefined`. |
 | `healed` | `totalHealing` | |
 | `encdps` / `ENCDPS` | `raidDps` | Encounter-wide DPS, preferred for overlay consistency. |
 | `enchps` / `ENCHPS` | `raidHps` | |
@@ -99,6 +99,7 @@ though some community typings describe a boolean. The schema accepts either.
 | `healed` | `healing` | ACT's healing field is `healed`. |
 | `damagetaken` | `damageTaken` | |
 | `deaths` | `deaths` | |
+| `Last10DPS` / `Last30DPS` / `Last60DPS` | `last10Dps` / `last30Dps` / `last60Dps` | Trailing-window DPS; shown as `recentDps` ("Last 10s") on the local-player cards. |
 | `damage%` | `damagePercent` | Trailing `%` accepted. |
 | `healed%` | `healingPercent` | |
 | `crithit%` | `critRate` | Critical-hit rate; trailing `%` accepted. |
@@ -260,9 +261,14 @@ handles this in modern browsers. If parsing fails, receipt time is used.
 | 25 | Actor defeated | 2/3 target, 4/5 source | `death` |
 | 26 | Status effect gained | 2 effect ID (hex), 3 effect, 5/6 source, 7/8 target | `buff` |
 | 30 | Status effect lost | 2 effect ID (hex), 3 effect, 5/6 source, 7/8 target | `buff-remove` |
+| 260 | InCombat | 2 ACT in combat, 3 game in combat, 4/5 changed flags | `in-combat` (drives new-pull detection) |
 
 All other types become `unknown` events with a truncated summary. The raw line
-array and `rawLine` are preserved.
+array and `rawLine` are preserved. Live LogLines are parsed and captured only while
+the Diagnostics sheet is open (`logCaptureEnabled` -> adapter option
+`shouldCaptureLogDetails`); line 260 is always parsed. Normalized events no
+longer carry `rawData`. Adapter warnings are limited to one per event type per
+5 s, with a suppressed count in the message.
 
 ### Deliberate omission: damage from 21/22
 
@@ -297,7 +303,7 @@ On failure the adapter:
 | --- | --- | --- |
 | Recent log events | 300 | Diagnostics and future trigger analysis. |
 | Protocol warnings | 50 | Prevent malformed streams from growing memory. |
-| DPS history | 600 | Ten minutes at one snapshot per second. |
+| DPS history | 1500 | 25 minutes at one snapshot per second. |
 | Raw CombatData | Latest only | Full payload can be large. |
 
 Counters for snapshots, log lines, party changes, zone changes, player changes,
@@ -307,7 +313,7 @@ and warnings are kept for the diagnostics sheet.
 
 CombatData is latest state only. If OverlayPlugin starts mid-fight, the first
 snapshot contains ACT's current totals, and earlier `LogLine` events are gone.
-The adapter infers a new encounter from title changes, false→true `isActive`, a
+The primary signal is log line 260 (InCombat, event type `in-combat`): an ACT-combat false→true transition starts a new pull. Fallback heuristics: title changes, false→true `isActive`, a
 duration reset, a cumulative-damage reset, or a zone change. `encounterIdentity.ts`
 owns these rules; this is intentionally conservative and has no formal encounter
 ID to rely on.

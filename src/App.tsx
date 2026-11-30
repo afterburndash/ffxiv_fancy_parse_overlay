@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { SIMULATION_SCENARIOS } from '@/mocks/fixtures/encounters';
 import { sessionController } from '@/services';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -10,15 +10,26 @@ import { EncounterStats } from '@/features/overlay/EncounterStats';
 import { PartyList } from '@/features/overlay/PartyList';
 import { PlayerFocus } from '@/features/overlay/PlayerFocus';
 import { SimulationDock } from '@/features/overlay/SimulationDock';
-import { useOverlayViewModel } from '@/features/overlay/useOverlayViewModel';
+import { useDashboardViewModel } from '@/features/overlay/useOverlayViewModel';
 import { SettingsSheet } from '@/features/settings/SettingsSheet';
 import { useSettingsSync } from '@/features/settings/useSettingsSync';
-import { GraphicRealismDashboard } from '@/features/graphic-realism/GraphicRealismDashboard';
-import { ReadoutDashboard } from '@/features/readout/ReadoutDashboard';
 import { cn } from '@/lib/utils';
+import { APP_VERSION } from '@/config/app';
+
+// Non-default presentations load on demand to keep the Standard path small.
+const GraphicRealismDashboard = lazy(() =>
+  import('@/features/graphic-realism/GraphicRealismDashboard').then((m) => ({
+    default: m.GraphicRealismDashboard,
+  })),
+);
+const ReadoutDashboard = lazy(() =>
+  import('@/features/readout/ReadoutDashboard').then((m) => ({
+    default: m.ReadoutDashboard,
+  })),
+);
 
 export default function App() {
-  const vm = useOverlayViewModel();
+  const vm = useDashboardViewModel();
   const {
     summary,
     partyView,
@@ -84,6 +95,7 @@ export default function App() {
   return (
     <div className={cn('relative min-h-screen', overlayMode && 'min-h-0')}>
       {visualMode === 'graphic-realism' ? (
+        <Suspense fallback={null}>
         <GraphicRealismDashboard
           vm={vm}
           settings={{
@@ -101,7 +113,9 @@ export default function App() {
           onOpenCompactOverlay={() => openPageInNewWindow('overlay.html')}
           docked={dockVisible}
         />
+        </Suspense>
       ) : visualMode === 'readout' ? (
+        <Suspense fallback={null}>
         <ReadoutDashboard
           vm={vm}
           settings={{
@@ -122,6 +136,7 @@ export default function App() {
           onRestart={() => sessionController.restartSimulation()}
           onSpeedChange={(speed) => sessionController.setSimulationSpeed(speed)}
         />
+        </Suspense>
       ) : (
       <main
         id="main"
@@ -190,7 +205,7 @@ export default function App() {
               {isSimulated
                 ? 'Synthetic data — not a real encounter'
                 : 'Read-only ACT / OverlayPlugin integration'}{' '}
-              · v0.4.0
+              · v{APP_VERSION}
             </span>
           </footer>
         ) : null}
