@@ -1508,7 +1508,7 @@ html[data-overlay='true'] .ol-footer {
   --ol-t-ch: calc(38px * var(--ol-scale));
   --ol-t-dh: calc(38px * var(--ol-scale));
   --ol-t-cdh: calc(34px * var(--ol-scale));
-  --ol-t-maxhit: calc(110px * var(--ol-scale));
+  --ol-t-maxhit: calc(116px * var(--ol-scale));
   --ol-t-dead: calc(24px * var(--ol-scale));
   --ol-grid-columns: calc(26px * var(--ol-scale))
     minmax(var(--ol-t-name), 1fr) calc(34px * var(--ol-scale))
@@ -1549,6 +1549,7 @@ html[data-overlay='true'] .ol-footer {
 }
 
 .ol-maxhit {
+  padding-right: calc(6px * var(--ol-scale));
   padding-left: calc(10px * var(--ol-scale));
 }
 
@@ -1623,10 +1624,10 @@ html[data-overlay='true'] .ol-footer {
 
 /*
  * Compact overlay column fit: hide Max Hit, then Dead, !!!, DH and CH as the
- * window narrows. Widths are the summed tracks + padding (440, 350, 326, 292,
+ * window narrows. Widths are the summed tracks + padding (446, 350, 326, 292,
  * 254 units) times each text size's --ol-scale, plus the 2px panel border.
  */
-@media (max-width: 441px) {
+@media (max-width: 447px) {
   html[data-text-size='small'] .ol-list {
     --ol-t-maxhit: 0px;
     --ol-v-maxhit: hidden;
@@ -1662,7 +1663,7 @@ html[data-overlay='true'] .ol-footer {
   }
 }
 
-@media (max-width: 521px) {
+@media (max-width: 528px) {
   html[data-text-size='medium'] .ol-list {
     --ol-t-maxhit: 0px;
     --ol-v-maxhit: hidden;
@@ -1698,7 +1699,7 @@ html[data-overlay='true'] .ol-footer {
   }
 }
 
-@media (max-width: 617px) {
+@media (max-width: 626px) {
   html[data-text-size='large'] .ol-list {
     --ol-t-maxhit: 0px;
     --ol-v-maxhit: hidden;
@@ -1734,7 +1735,7 @@ html[data-overlay='true'] .ol-footer {
   }
 }
 
-@media (max-width: 727px) {
+@media (max-width: 737px) {
   html[data-text-size='xlarge'] .ol-list {
     --ol-t-maxhit: 0px;
     --ol-v-maxhit: hidden;
