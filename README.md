@@ -16,10 +16,13 @@ same time:
 
 ![Dashboard](docs/assets/overlay-simulation.png)
 
-> **Prototype status:** both surfaces, live OverlayPlugin integration, and the
-> deterministic simulation are implemented and tested. Data in the screenshots is
-> synthetic. The live adapter has been exercised against a mocked OverlayPlugin
-> API, not yet against a full ACT session in this repository.
+> **Status:** both surfaces, live OverlayPlugin integration, three visual
+> presentations, and the deterministic simulation are implemented and tested.
+> The live adapter passed a mocked OverlayPlugin API and a real ACT WebSocket
+> session on 2026-11-27 (in-game CEF and headless compact overlay matched with
+> zero protocol warnings). The direct `window.OverlayPluginApi` transport and
+> other ACT versions still have mock-only coverage. Screenshots use synthetic
+> data.
 
 ## What it does
 
@@ -338,11 +341,12 @@ injection, or gameplay modification.
 
 ## Known limitations
 
-- The live path has unit/integration coverage with a mocked OverlayPlugin API,
-  but has not been validated against a real ACT install in this repository.
-- Encounter boundaries are inferred from CombatData title, `isActive`, and
-  duration resets. Zone changes and unusual ACT configurations may require
-  further heuristics.
+- The live path was validated over WebSocket against a real ACT session, but the
+  direct CEF API transport and field variance across ACT versions still have
+  mock-only coverage.
+- Encounter boundaries are inferred from CombatData title, `isActive`,
+  duration/cumulative-damage resets, and zone changes. Unusual ACT
+  configurations may require further heuristics.
 - Only a small set of network log lines is decoded (20/21/22/25/26/30), and those
   are used for diagnostics rather than damage attribution.
 - No backend, persistence, historical fights, or sharing yet. The architecture
@@ -368,6 +372,8 @@ injection, or gameplay modification.
 ## Documentation
 
 - [Agent handoff guide](AGENTS.md) — start here when taking over the project.
+- [Claude Code context](CLAUDE.md) and [takeover brief](docs/HANDOFF.md) — agent
+  entry points with freshly verified results.
 - [Architecture](docs/ARCHITECTURE.md)
 - [Event schema and normalization](docs/EVENT_SCHEMA.md)
 - [Development guide](docs/DEVELOPMENT.md)

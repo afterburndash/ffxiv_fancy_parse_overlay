@@ -1,7 +1,8 @@
 # Development Guide
 
 For the current project state, takeover checklist, and file map, see
-[AGENTS.md](../AGENTS.md).
+[AGENTS.md](../AGENTS.md). For a Claude takeover brief with freshly verified
+results, see [HANDOFF.md](HANDOFF.md).
 
 ## Prerequisites
 
@@ -285,6 +286,7 @@ tags.
 
 | Symptom | Likely cause | Action |
 | --- | --- | --- |
+| E2E says browser executable is missing | `PLAYWRIGHT_BROWSERS_PATH` points at an empty cache (e.g. a Hermes tool cache) | Point it at the Playwright cache (`%LOCALAPPDATA%\ms-playwright`) or run `npm run test:e2e:install`. |
 | Header shows `Unavailable` | No `OVERLAY_WS` and no `OverlayPluginApi` | Open inside OverlayPlugin, or enable its WebSocket server and use `?OVERLAY_WS=ws://127.0.0.1:10501/ws`. `?mode=live` does not create a transport. |
 | Dashboard is simulating in a normal browser | No `OVERLAY_WS` parameter | Append `?OVERLAY_WS=ws://127.0.0.1:10501/ws` after starting OverlayPlugin's WSServer. |
 | `common.js` failed to load | CDN blocked/offline | Vendor the file and set `VITE_OVERLAYPLUGIN_COMMON_URL`. |

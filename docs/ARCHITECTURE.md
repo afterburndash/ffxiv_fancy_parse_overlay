@@ -102,12 +102,13 @@ so they keep independent display settings by design.
 
 ## Visual presentation themes
 
-Presentation mode (`visualMode: 'standard' | 'graphic-realism'`) is a second,
-independent axis from the accent palette (`theme: abyss | nebula | frost`).
-Both live in the persisted `settingsStore`; `ThemeProvider` writes them to
-`data-visual` / `data-theme` on `<html>` and injects the Graphic Realism token
+Presentation mode (`visualMode: 'standard' | 'graphic-realism' | 'readout'`) is
+a second, independent axis from the accent palette (`theme: abyss | nebula |
+frost`). Both live in the persisted `settingsStore`; `ThemeProvider` writes them
+to `data-visual` / `data-theme` on `<html>` and injects the matching presentation
 CSS. Standard is the default, so existing behavior is unchanged until the user
-opts in.
+opts in. `App` and `OverlayApp` select the presentation component for their
+surface; all three receive the same view-model props and callbacks.
 
 The Graphic Realism tokens are defined once in `src/theme/graphicRealismTokens.ts`
 and emitted as `--gr-*` custom properties. Overridden shared variables let
@@ -127,8 +128,13 @@ Theme-specific presentation components live in `src/features/graphic-realism/`:
   axis lines, fill opacity, line weight); series data and all rolling-window
   math are unchanged.
 
+Readout components live in `src/features/readout/` (`ReadoutDashboard`,
+`ReadoutOverlay`) and use `src/theme/readout.css` plus the CEF-safe
+`readout-overlay.css`. It puts the DPS trend first with quiet rows and a single
+accent; simulation controls sit in the page flow.
+
 No parser, combat calculation, store data flow, or OverlayPlugin integration is
-duplicated or modified for either presentation.
+duplicated or modified for any presentation.
 
 ## Directory map
 
@@ -144,6 +150,7 @@ src/
     compact/           Compact header, party rows, footer, overlay settings
     diagnostics/       Diagnostics sheet
     graphic-realism/   Alternative dashboard + compact overlay presentation
+    readout/           Chart-led dashboard + quiet-row compact overlay
     overlay/           Dashboard header, roster, focus, totals, trend, dock
     settings/          Dashboard settings sheet and cross-window sync
   integrations/
@@ -155,7 +162,7 @@ src/
   overlay/             Compact overlay entry point, page composition, plain CSS
   services/            Session controller and source resolution
   store/               Zustand combat and persisted settings stores
-  theme/               Visual mode provider, tokens, dashboard GR stylesheet
+  theme/               Visual mode provider, tokens, GR/readout stylesheets
 tests/
   components/          Testing Library component tests
   core/                Parsers, buffers, view models

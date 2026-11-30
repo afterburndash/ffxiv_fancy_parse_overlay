@@ -2,13 +2,17 @@
 
 **Project:** FFXIV Combat Companion  
 **Version:** 0.4.0  
-**Last updated:** 2026-11-27  
-**Repository state:** `master` has four commits and an `origin` remote; the
-working tree is clean. Treat the whole tree as user work: do not rewrite or
-delete files casually, and do not create a commit unless the user asks.
+**Last updated:** 2026-11-30\
+**Repository state:** `master` has seven commits and is in sync with
+`origin/master`. Before the 2026-11-30 documentation pass the tracked tree was
+clean; three untracked scratch items remain. Treat the whole tree as user work:
+do not rewrite or delete files casually, and do not create a commit unless the
+user asks.
 
 This is the entry point for any agent picking up the project. Read it first, then
-follow the links for detailed design and history.
+follow the links for detailed design and history. Claude Code should also read
+`CLAUDE.md` (auto-loaded) and `docs/HANDOFF.md` (takeover brief with fresh
+verification evidence).
 
 ## What this project is
 
@@ -27,27 +31,32 @@ gameplay modification. Keep it that way.
 
 ## Current state
 
-- v0.4.0 is feature-complete for the compact-overlay readability milestone.
+- `package.json` declares v0.4.0; later roadmap milestones added Graphic
+  Realism, Readout, and Limit Break / roster fixes without a version bump.
 - Both surfaces, live OverlayPlugin integration, validation, diagnostics, and
-  deterministic simulation are implemented.
+  deterministic simulation are implemented, with three selectable visual
+  presentations (Standard, Graphic Realism, Readout).
 - The live adapter was exercised against a faithful mocked OverlayPlugin API
   **and validated against real ACT sessions on 2026-11-27**. A synchronized
   capture showed the in-game CEF overlay and the headless compact overlay
   rendering identical values with zero protocol warnings. Anonymized
   single-player and eight-player payload fixtures are in `tests/fixtures/live/`.
-- The working tree has been verified green on 2026-11-27:
+  Direct `window.OverlayPluginApi` CEF transport still has mock-only coverage.
+- The tree has been verified green again on 2026-11-30:
 
   | Check | Result |
   | --- | --- |
   | `npm run typecheck` | Pass |
   | `npm run lint` | Pass, no warnings |
-  | `npm test` | 26 files, 185 tests pass |
-  | `npm run test:e2e` | 15 Playwright tests pass |
+  | `npm test` | 28 files, 202 tests pass |
+  | `npm run test:e2e` | 17 Playwright tests pass |
   | `npm run build` | Pass, two HTML entry points |
 
 - Two real ACT payload fixtures (single-player and eight-player) are covered by
   normalization and roster-merge integration tests.
-- Nothing is currently in progress or blocked. There is no pending commit.
+- Nothing is in progress or blocked. The 2026-11-30 documentation changes are
+  uncommitted working-tree edits; commit only if the user asks. See
+  `docs/HANDOFF.md` for the full takeover brief.
 
 ## First commands
 
@@ -80,7 +89,9 @@ npm run build
 
 `npm run test:e2e` starts its own dev server on port **4174**. If another process
 owns that port, stop it first. Playwright Chromium is installed once with
-`npm run test:e2e:install`.
+`npm run test:e2e:install`. On this host a Hermes-exported
+`PLAYWRIGHT_BROWSERS_PATH` can point at an empty cache; point it at
+`%LOCALAPPDATA%\ms-playwright` if the browser executable is reported missing.
 
 ## Architecture in one screen
 
@@ -134,9 +145,9 @@ Non-negotiable rules:
 | Source lifecycle | `src/services/CombatSessionController.ts`, `src/services/sourceResolution.ts` |
 | Ephemeral combat state | `src/store/combatStore.ts` |
 | Persisted display settings | `src/store/settingsStore.ts` |
-| Dashboard UI | `src/features/overlay/`, `src/features/settings/`, `src/features/diagnostics/` |
+| Dashboard UI | `src/features/overlay/`, `src/features/settings/`, `src/features/diagnostics/`, `src/features/graphic-realism/`, `src/features/readout/` |
 | Compact overlay UI | `src/features/compact/` |
-| Compact overlay stylesheet | `src/overlay/overlay.css` |
+| Compact overlay stylesheets | `src/overlay/overlay.css`, `src/theme/readout-overlay.css` |
 | Overlay entry | `src/overlay/main.tsx`, `src/overlay/OverlayApp.tsx` |
 | Shared helpers | `src/lib/` (`format`, `color`, `clipboard`, `pages`, `echarts`) |
 | Tests | `tests/` mirrors `src/` plus `tests/e2e/` |
@@ -219,6 +230,11 @@ These landed in the v0.4.0 working tree and are easy to break:
    payloads (solo and eight-player); no real player names are stored.
 7. **Encounter boundaries** — `src/integrations/overlayplugin/encounterIdentity.ts`
    is the single source of boundary rules used by the adapter.
+8. **Three presentations** — `visualMode` selects Standard, Graphic Realism, or
+   Readout. Readout lives in `src/features/readout/` with CEF-safe styling in
+   `src/theme/readout-overlay.css`; all three share one view-model data flow.
+9. **Handover docs** — `CLAUDE.md` and `docs/HANDOFF.md` were added/updated on
+   2026-11-30 from a fresh verification run; they are uncommitted.
 
 ## Common change recipes
 
@@ -340,6 +356,7 @@ When behavior changes, update the relevant docs in the same change:
 - `docs/DEVELOPMENT.md` — conventions, workflows, troubleshooting.
 - `docs/ROADMAP.md` — move shipped work into the appropriate milestone.
 - `PROJECT_STATUS.md` — implementation inventory, verification table, limits.
+- `CLAUDE.md` / `docs/HANDOFF.md` — agent entry points and verification evidence.
 - `AGENTS.md` — only when the handoff workflow or guardrails change.
 
 Keep the verification table honest: rerun the commands before claiming counts.

@@ -307,8 +307,10 @@ and warnings are kept for the diagnostics sheet.
 
 CombatData is latest state only. If OverlayPlugin starts mid-fight, the first
 snapshot contains ACT's current totals, and earlier `LogLine` events are gone.
-The adapter infers a new encounter from title changes, false→true `isActive`, or
-a duration reset. This is intentionally conservative.
+The adapter infers a new encounter from title changes, false→true `isActive`, a
+duration reset, a cumulative-damage reset, or a zone change. `encounterIdentity.ts`
+owns these rules; this is intentionally conservative and has no formal encounter
+ID to rely on.
 
 ## Simulation equivalence
 

@@ -88,6 +88,17 @@ For the current handoff state and immediate next actions, see
 - Same-title back-to-back pulls split correctly when ACT omits an inactive
   snapshot; encounter-change archiving uses the previous pull, not the new one.
 
+## Shipped after v0.5 (unversioned; `package.json` still 0.4.0)
+
+- Graphic Realism presentation: token system, dashboard masthead/roster/totals,
+  telemetry chart styling, and a CEF-safe compact overlay variant.
+- Readout presentation: chart-led dashboard and quiet-row compact overlay with
+  plain-CSS styling; both consume the same view models as Standard.
+- Limit Break appears as its own damage row, and the completed-pull roster is
+  preserved across stale `PartyChanged` events between attempts.
+- Documentation refreshed on 2026-11-30 from a fresh verification run; see
+  `docs/HANDOFF.md` for the takeover brief.
+
 ## Near term: v0.5 — live hardening
 
 Priority is confidence against real ACT installations before adding a backend.
@@ -206,6 +217,7 @@ Implementation notes:
 | Dedicated plain-CSS overlay bundle | OverlayPlugin's CEF 95 discards Tailwind 4's cascade layers and modern color functions; the dashboard keeps Tailwind. |
 | Independent opacity sliders | Operators need to dim the panel without making text unreadable; background, bars, and chrome are separate surfaces with separate defaults. |
 | `execCommand` before Clipboard API | OverlayPlugin's Chromium 95 blocks or ignores the newer clipboard path in some configurations; selecting the URL is the final fallback. |
+| Three presentations, one data pipeline | Standard, Graphic Realism, and Readout change only rendering; view models, stores, and integration stay shared. |
 
 ## Risks
 

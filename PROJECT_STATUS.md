@@ -1,11 +1,13 @@
 # Project Status
 
-**Last updated:** 2026-11-27  
-**Version:** 0.4.0  
+**Last updated:** 2026-11-30\
+**Version:** 0.4.0 in `package.json` (roadmap milestones are not release bumps)\
 **Milestone:** Live ACT validation and encounter boundaries — complete
-**Next milestone:** Presentation and bounded persistence
-**Repository state:** `master` has four commits and an `origin` remote; the
-working tree is clean.
+**Next milestone:** Presentation complete; bounded persistence pending
+**Repository state:** `master` has seven commits and is in sync with
+`origin/master`. Before the 2026-11-30 documentation pass no tracked file was
+modified; three untracked scratch items remain and the handover docs are
+uncommitted.
 **Handoff guide:** [AGENTS.md](AGENTS.md)
 
 ## Summary
@@ -28,9 +30,10 @@ the in-game CEF overlay and the headless compact overlay rendered identical
 values at a synchronized capture, with zero protocol warnings across 82
 snapshots and 6,288 log lines.
 
-The repository has four commits, including the live-validation and
-encounter-boundary hardening described below. The current implementation and
-verification state are captured below.
+The repository has seven commits, including live validation, encounter-boundary
+hardening, Graphic Realism, Readout, and Limit Break/roster fixes. Documentation
+was refreshed from a fresh verification run on 2026-11-30; see
+[docs/HANDOFF.md](docs/HANDOFF.md) for the takeover brief.
 
 ## Implemented
 
@@ -111,6 +114,8 @@ verification state are captured below.
   presentation switch on both surfaces, instrument-style roster/focus/totals,
   telemetry chart styling, and a compact overlay variant. It shares the same
   view model, stores, calculations, and integration as Standard.
+- Readout presentation: chart-led dashboard and quiet-row compact overlay with
+  their own CEF-safe stylesheets, sharing the same view models and integration.
 
 ### Compact overlay
 
@@ -204,30 +209,36 @@ verification state are captured below.
 
 ## Verification
 
-Run on 2026-11-27 (Windows, Node 26.13.1, npm 11.20.0):
+Run again on 2026-11-30 (Windows, Node 26.13.1, npm 11.20.0):
 
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 28 files, 196 tests pass |
+| `npm test` | 28 files, 202 tests pass |
 | `npm run test:e2e` | 17 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
-| Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match |
+| Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here) |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
 
-Production build output:
+The e2e suite required a host-specific fix: `PLAYWRIGHT_BROWSERS_PATH` was
+pointed at an empty Hermes cache; setting it to `%LOCALAPPDATA%\ms-playwright`
+made all 17 tests pass. See [HANDOFF.md](docs/HANDOFF.md).
+
+Production build output (2026-11-30):
 
 ```text
-dist/overlay.html                        2.85 kB │ gzip:   1.03 kB
-dist/index.html                          1.62 kB │ gzip:   0.78 kB
-dist/assets/overlay-*.css               22.71 kB │ gzip:   4.58 kB
-dist/assets/dashboard-*.css             43.23 kB │ gzip:   8.18 kB
-dist/assets/overlay-*.js                23.44 kB │ gzip:   6.94 kB
-dist/assets/dashboard-*.js              56.49 kB │ gzip:  16.13 kB
-dist/assets/useSettingsSync-*.js       396.33 kB │ gzip: 122.16 kB
-dist/assets/echarts-*.js               506.12 kB │ gzip: 171.59 kB  (lazy, dashboard only)
+dist/index.html                          1.87 kB │ gzip:   0.83 kB
+dist/overlay.html                        3.11 kB │ gzip:   1.08 kB
+dist/assets/overlay-*.css               35.73 kB │ gzip:   6.52 kB
+dist/assets/dashboard-*.css             63.27 kB │ gzip:  11.81 kB
+dist/assets/overlay-*.js                33.40 kB │ gzip:   8.40 kB
+dist/assets/dashboard-*.js              80.98 kB │ gzip:  20.44 kB
+dist/assets/ThemeProvider-*.js         441.18 kB │ gzip: 153.16 kB
+dist/assets/echarts-*.js               506.12 kB │ gzip: 171.58 kB  (lazy, dashboard only)
 ```
+
+Locally bundled job-icon PNGs are also emitted into `dist/assets/`.
 
 The compact overlay has its own small CSS/JS entry, never loads ECharts, and
 does not depend on the dashboard's Tailwind bundle. Its plain stylesheet is kept
@@ -281,12 +292,15 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 
 ## Recommended next actions
 
-1. Update docs and commit the v0.5 hardening work when the user approves.
-2. Add overlay scale/width presets for common game resolutions; opacity,
-   typeface, text size, and row density are already implemented.
+1. Commit this 2026-11-30 documentation pass if the user asks; do not commit
+   unprompted.
+2. Validate the direct `window.OverlayPluginApi` CEF transport in a real
+   OverlayPlugin install; WebSocket already has real-session evidence.
 3. Persist pull-comparison history with bounded retention and explicit delete
-   controls, then add per-boss labels and metric toggles to saved reports.
-4. Add column and sort configuration for different overlay sizes.
-5. Capture regression fixtures for all supported log line types.
-6. Only then start the local Fastify/SQLite/Drizzle backend described in
+   controls, then share it between dashboard windows without mixing sessions.
+4. Add overlay scale/width presets for common game resolutions; opacity,
+   typeface, text size, and density are already implemented.
+5. Add column and sort configuration for different overlay sizes.
+6. Capture regression fixtures for all supported log line types.
+7. Only then start the local Fastify/SQLite/Drizzle backend described in
    `docs/ROADMAP.md`.
