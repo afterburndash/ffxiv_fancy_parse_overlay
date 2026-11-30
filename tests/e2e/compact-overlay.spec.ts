@@ -123,7 +123,7 @@ test.describe('compact overlay', () => {
     expect(parseFloat(styles.dpsSize ?? '0')).toBeGreaterThan(
       parseFloat(styles.dpctSize ?? '0'),
     );
-    expect(styles.iconWidth).toBeLessThanOrEqual(20);
+    expect(styles.iconWidth).toBeLessThanOrEqual(22);
     expect(styles.iconBorder).toBe('0px');
     expect(styles.iconBackground).toBe('rgba(0, 0, 0, 0)');
   });

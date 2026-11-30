@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils';
 
 interface EncounterStatsProps {
   summary: EncounterViewModel;
-  showHps: boolean;
   showDeaths: boolean;
 }
 
@@ -17,7 +16,6 @@ interface StatTile {
 
 export function EncounterStats({
   summary,
-  showHps,
   showDeaths,
 }: EncounterStatsProps) {
   const tiles: StatTile[] = [
@@ -29,15 +27,6 @@ export function EncounterStats({
     },
   ];
 
-  if (showHps) {
-    tiles.push({
-      key: 'raid-hps',
-      label: 'Raid HPS',
-      value: formatRate(summary.raidHps),
-      title: summary.raidHps === undefined ? undefined : formatNumber(summary.raidHps),
-    });
-  }
-
   tiles.push({
     key: 'total-damage',
     label: 'Total damage',
@@ -47,18 +36,6 @@ export function EncounterStats({
         ? undefined
         : formatNumber(summary.totalDamage),
   });
-
-  if (showHps) {
-    tiles.push({
-      key: 'total-healing',
-      label: 'Total healing',
-      value: formatCompact(summary.totalHealing),
-      title:
-        summary.totalHealing === undefined
-          ? undefined
-          : formatNumber(summary.totalHealing),
-    });
-  }
 
   if (showDeaths) {
     tiles.push({

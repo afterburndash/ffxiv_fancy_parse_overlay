@@ -1,4 +1,4 @@
-import { HeartPulse, Shield, Skull, Timer, UserRoundSearch } from 'lucide-react';
+import { Shield, Skull, Timer, UserRoundSearch } from 'lucide-react';
 import type { LocalPlayerViewModel } from '@/core/combat/partyViewModel';
 import { JOB_ROLE_LABELS } from '@/core/models/jobs';
 import { JobBadge } from '@/components/JobBadge';
@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 
 interface PlayerFocusProps {
   player: LocalPlayerViewModel;
-  showHps: boolean;
   showDamageTaken: boolean;
   showDeaths: boolean;
 }
@@ -20,7 +19,7 @@ function MiniStat({
 }: {
   label: string;
   value: string;
-  icon: typeof HeartPulse;
+  icon: typeof Shield;
   className?: string;
 }) {
   return (
@@ -40,7 +39,6 @@ function MiniStat({
 
 export function PlayerFocus({
   player,
-  showHps,
   showDamageTaken,
   showDeaths,
 }: PlayerFocusProps) {
@@ -51,14 +49,6 @@ export function PlayerFocus({
       value: formatRate(player.recentDps),
       icon: Timer,
     },
-    showHps
-      ? {
-          key: 'hps',
-          label: 'HPS',
-          value: formatRate(player.hps),
-          icon: HeartPulse,
-        }
-      : null,
     showDamageTaken
       ? {
           key: 'taken',

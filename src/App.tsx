@@ -162,7 +162,6 @@ export default function App() {
             <PartyList
               rows={partyView.rows}
               layout={layout}
-              showHps={showHps}
               showDamagePercent={showDamagePercent}
               showDeaths={showDeaths}
               showDamageBars={showDamageBars}
@@ -185,14 +184,12 @@ export default function App() {
           <aside className="flex min-w-0 flex-col gap-4">
             <PlayerFocus
               player={partyView.localPlayer}
-              showHps={showHps}
               showDamageTaken={showDamageTaken}
               showDeaths={showDeaths}
             />
 
             <EncounterStats
               summary={summary}
-              showHps={showHps}
               showDeaths={showDeaths}
             />
           </aside>

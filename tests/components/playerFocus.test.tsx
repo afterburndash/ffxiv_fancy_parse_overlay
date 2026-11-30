@@ -7,7 +7,6 @@ describe('PlayerFocus', () => {
     render(
       <PlayerFocus
         player={{ isIdentified: false, role: 'unknown', hasCombatData: false }}
-        showHps
         showDamageTaken
         showDeaths
       />,
@@ -26,13 +25,11 @@ describe('PlayerFocus', () => {
           jobName: 'Dragoon',
           role: 'melee',
           dps: 14_200,
-          hps: undefined,
           damagePercent: 22.4,
           damageTaken: 138_600,
           deaths: 0,
           hasCombatData: true,
         }}
-        showHps
         showDamageTaken
         showDeaths
       />,
@@ -56,7 +53,6 @@ describe('PlayerFocus', () => {
           role: 'melee',
           hasCombatData: false,
         }}
-        showHps
         showDamageTaken
         showDeaths
       />,
@@ -78,18 +74,15 @@ describe('PlayerFocus', () => {
           jobName: 'Dragoon',
           role: 'melee',
           dps: 14_200,
-          hps: 0,
           damageTaken: 100,
           deaths: 1,
           hasCombatData: true,
         }}
-        showHps={false}
         showDamageTaken={false}
         showDeaths={false}
       />,
     );
 
-    expect(screen.queryByText('HPS')).not.toBeInTheDocument();
     expect(screen.queryByText('Damage taken')).not.toBeInTheDocument();
     expect(screen.queryByText('Deaths')).not.toBeInTheDocument();
   });

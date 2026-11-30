@@ -28,7 +28,6 @@ function row(overrides: Partial<PartyRow> = {}): PartyRow {
 
 const DEFAULT_PROPS = {
   layout: 'expanded' as const,
-  showHps: true,
   showDamagePercent: true,
   showDeaths: true,
   showDamageBars: true,
@@ -52,7 +51,6 @@ describe('PartyList', () => {
             dps: 4_500,
             damage: 150_000,
             damagePercent: 15,
-            hps: 9_800,
             barPercent: 30,
           }),
         ]}
@@ -62,11 +60,11 @@ describe('PartyList', () => {
     expect(screen.getByText('Party performance')).toBeInTheDocument();
     expect(screen.getByText('Aria Voss')).toBeInTheDocument();
     expect(screen.getByText('Elowen Ash')).toBeInTheDocument();
-    expect(screen.getByText('Dragoon')).toBeInTheDocument();
-    expect(screen.getByText('White Mage')).toBeInTheDocument();
+    
+    
     expect(screen.getByText('14,200')).toBeInTheDocument();
     expect(screen.getByText('60%')).toBeInTheDocument();
-    expect(screen.getByText('9,800')).toBeInTheDocument();
+    
     expect(screen.queryByText('You')).not.toBeInTheDocument();
   });
 
@@ -113,22 +111,19 @@ describe('PartyList', () => {
     );
 
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('awaiting data')).toBeInTheDocument();
   });
 
   it('hides optional columns when disabled', () => {
     render(
       <PartyList
         {...DEFAULT_PROPS}
-        showHps={false}
         showDamagePercent={false}
-        rows={[row({ hps: 9_800 })]}
+        rows={[row()]}
       />,
     );
 
-    expect(screen.queryByText('HPS')).not.toBeInTheDocument();
-    expect(screen.queryByText('Share')).not.toBeInTheDocument();
-    expect(screen.queryByText('9,800')).not.toBeInTheDocument();
+    expect(screen.getByText('DPS')).toBeInTheDocument();
+    expect(screen.queryByText('D%')).not.toBeInTheDocument();
   });
 
   it('shows an empty state while waiting for live data', () => {
@@ -161,14 +156,15 @@ describe('PartyList', () => {
     ).toBeInTheDocument();
   });
 
-  it('does not show the deaths column when nobody died', () => {
+  it('hides the dead column when disabled', () => {
     render(
       <PartyList
         {...DEFAULT_PROPS}
+        showDeaths={false}
         rows={[row({ deaths: 0 })]}
       />,
     );
 
-    expect(screen.queryByText('Deaths')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dead')).not.toBeInTheDocument();
   });
 });

@@ -47,7 +47,6 @@ export function CompactPartyList({
   return (
     <ol className={showShare ? 'ol-list' : 'ol-list no-share'}>
       <li className="ol-columns" aria-hidden="true">
-        <span className="ol-column-rank">#</span>
         <span />
         <span className="ol-column-name">Name</span>
         {showShare ? (
@@ -78,7 +77,7 @@ export function CompactPartyList({
         </span>
       </li>
 
-      {rows.map((row, index) => {
+      {rows.map((row) => {
         const { jobColor } = row;
         const barBackground = jobColor
           ? `linear-gradient(90deg, ${hexToRgba(jobColor, 0.025 * barOpacity)}, ${hexToRgba(jobColor, barOpacity)})`
@@ -101,8 +100,6 @@ export function CompactPartyList({
               />
             ) : null}
 
-            <span className="ol-rank">{index + 1}</span>
-
             <JobBadge
               job={row.job}
               jobName={row.jobName}
@@ -119,14 +116,6 @@ export function CompactPartyList({
                 {row.name}
               </span>
               {row.isPrimary ? <span className="ol-sr-only"> (you)</span> : null}
-              {!row.hasCombatData ? (
-                <span
-                  className="ol-pending"
-                  title="Waiting for ACT combat data"
-                >
-                  …
-                </span>
-              ) : null}
             </div>
 
             {showShare ? (

@@ -90,7 +90,7 @@ export default function OverlayApp() {
     );
     root.style.setProperty(
       '--ol-chrome-opacity',
-      String((overlayChromeOpacity / 100) * 0.55),
+      String(overlayChromeOpacity / 100),
     );
   }, [overlayBackgroundOpacity, overlayChromeOpacity]);
 
