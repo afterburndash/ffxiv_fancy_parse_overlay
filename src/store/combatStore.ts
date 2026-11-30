@@ -49,6 +49,12 @@ interface CombatStoreState {
   party: readonly PartyMember[];
   /** Roster as of the last snapshot, used to archive the right party. */
   partyAtSnapshot: readonly PartyMember[];
+  /**
+   * A roster that collapsed to the local player while ACT still reported the
+   * pull as active (leaving the instance). Held back so the table keeps its
+   * rows, and applied once the pull is no longer active.
+   */
+  pendingParty: readonly PartyMember[] | null;
   primaryPlayer: PrimaryPlayer | null;
   zone: ZoneInfo | null;
   connection: ConnectionState;
@@ -83,6 +89,7 @@ function initialState(): Pick<
   | 'snapshot'
   | 'party'
   | 'partyAtSnapshot'
+  | 'pendingParty'
   | 'primaryPlayer'
   | 'zone'
   | 'connection'
@@ -101,6 +108,7 @@ function initialState(): Pick<
     snapshot: null,
     party: [],
     partyAtSnapshot: [],
+    pendingParty: null,
     primaryPlayer: null,
     zone: null,
     connection: EMPTY_CONNECTION,
@@ -366,9 +374,22 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
             lastCompletedPull = null;
           }
 
+          // Apply a held-back roster collapse once the pull is no longer active.
+          const releaseParty =
+            state.pendingParty !== null && event.snapshot.active !== true;
+          const party = releaseParty
+            ? (state.pendingParty ?? state.party)
+            : state.party;
+
           return {
             snapshot: event.snapshot,
-            partyAtSnapshot: state.party,
+            party,
+            pendingParty: releaseParty ? null : state.pendingParty,
+            // Only an active pull defines the roster to archive. Inactive snapshots
+            // (the tail of the last pull, or leftovers in a new zone) must not
+            // pair the old combatants with a newly loaded party.
+            partyAtSnapshot:
+              event.snapshot.active === true ? party : state.partyAtSnapshot,
             dpsHistory,
             pastPulls,
             lastCompletedPull,
@@ -380,14 +401,32 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
           };
         }
 
-        case 'party':
+        case 'party': {
+          // Leaving an instance collapses the roster to the local player a few
+          // seconds before ACT ends the pull. Applying it immediately would
+          // cut the table down to one row while the pull is still displayed.
+          const collapsesMidPull =
+            event.members.length <= 1 &&
+            state.party.length >= 2 &&
+            state.snapshot?.active === true;
+          if (collapsesMidPull) {
+            return {
+              pendingParty: event.members,
+              counters: {
+                ...state.counters,
+                partyChanges: state.counters.partyChanges + 1,
+              },
+            };
+          }
           return {
             party: event.members,
+            pendingParty: null,
             counters: {
               ...state.counters,
               partyChanges: state.counters.partyChanges + 1,
             },
           };
+        }
 
         case 'zone':
           return {

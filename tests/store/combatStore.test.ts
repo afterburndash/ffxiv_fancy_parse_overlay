@@ -171,6 +171,69 @@ describe('combatStore', () => {
     expect(state.counters.playerChanges).toBe(1);
   });
 
+  it('holds back a roster collapse while the pull is still active, then applies it', () => {
+    const store = useCombatStore.getState();
+    const full = [
+      { id: '1', name: 'Aria Voss', job: 'DRG' as const, inParty: true },
+      { id: '2', name: 'Elowen Ash', job: 'WHM' as const, inParty: true },
+    ];
+
+    store.applyEvent({ type: 'party', members: full, receivedAt: 1 });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { active: true }),
+    });
+
+    // Leaving the instance: roster shrinks while ACT still reports the pull active.
+    store.applyEvent({ type: 'party', members: [full[0]!], receivedAt: 2 });
+    expect(useCombatStore.getState().party).toHaveLength(2);
+
+    // The pull ends (here via a new encounter in another zone): roster applies.
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, { active: false, encounterId: 'encounter-b' }),
+    });
+    expect(useCombatStore.getState().party).toHaveLength(1);
+    expect(useCombatStore.getState().pendingParty).toBeNull();
+  });
+
+  it('does not pair a newly loaded party with the previous pull archive', () => {
+    const store = useCombatStore.getState();
+    const oldParty = [
+      { id: '1', name: 'Aria Voss', job: 'DRG' as const, inParty: true },
+      { id: '2', name: 'Elowen Ash', job: 'WHM' as const, inParty: true },
+    ];
+    const newParty = [
+      { id: '9', name: 'New Person', job: 'BLM' as const, inParty: true },
+      { id: '10', name: 'Other Person', job: 'PLD' as const, inParty: true },
+    ];
+
+    store.applyEvent({ type: 'party', members: oldParty, receivedAt: 1 });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { active: true }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, { active: false }),
+    });
+
+    // New instance: new roster arrives while ACT still reports old, inactive data.
+    store.applyEvent({ type: 'party', members: newParty, receivedAt: 2 });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(2, { active: false }),
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(3, { active: false, encounterId: 'encounter-b' }),
+    });
+
+    expect(
+      useCombatStore.getState().lastCompletedPull?.party.map((m) => m.name),
+    ).toEqual(['Aria Voss', 'Elowen Ash']);
+  });
+
   it('resets all session data', () => {
     const store = useCombatStore.getState();
     store.setSource('simulation');
