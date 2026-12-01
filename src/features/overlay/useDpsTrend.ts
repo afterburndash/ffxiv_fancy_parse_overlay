@@ -48,11 +48,30 @@ function emptyMessage(
     : 'The trend appears after a few seconds of combat data.';
 }
 
+/** External (e.g. persisted) control state; omit to keep it in the hook. */
+export interface DpsTrendControls {
+  metric: DpsMetric;
+  mode: DpsTrendMode;
+  scope: DpsChartScope;
+  setMetric: (metric: DpsMetric) => void;
+  setMode: (mode: DpsTrendMode) => void;
+  setScope: (scope: DpsChartScope) => void;
+}
+
 /** Shared metric/mode/scope state and derived readings for every DPS trend panel. */
-export function useDpsTrend(points: readonly DpsPoint[]) {
-  const [metric, setMetric] = useState<DpsMetric>('personal');
-  const [mode, setMode] = useState<DpsTrendMode>('total');
-  const [scope, setScope] = useState<DpsChartScope>('combined');
+export function useDpsTrend(
+  points: readonly DpsPoint[],
+  controls?: DpsTrendControls,
+) {
+  const [localMetric, setLocalMetric] = useState<DpsMetric>('personal');
+  const [localMode, setLocalMode] = useState<DpsTrendMode>('total');
+  const [localScope, setLocalScope] = useState<DpsChartScope>('combined');
+  const metric = controls?.metric ?? localMetric;
+  const mode = controls?.mode ?? localMode;
+  const scope = controls?.scope ?? localScope;
+  const setMetric = controls?.setMetric ?? setLocalMetric;
+  const setMode = controls?.setMode ?? setLocalMode;
+  const setScope = controls?.setScope ?? setLocalScope;
   const memberView = metric === 'raid' && scope === 'members';
 
   const series = useMemo(

@@ -155,6 +155,12 @@ was refreshed from a fresh verification run on 2026-11-30; see
   compact overlay uses `bare` icons beside the name, without badge chrome; the
   dashboard keeps the tinted badge. Provenance and licensing notes live in
   `src/assets/job-icons/`. Unknown jobs keep the text fallback.
+- Standard overlay split view: header toggle and settings-sheet control swap
+  the stat table for a job icon / name / DPS ladder beside the dashboard DPS
+  line chart, with persisted Personal/Raid, Total/Current, Combined/Members
+  controls, prior-pull comparison and clear button, and four name styles
+  (full, abbreviated, initials, hidden). Verified in headless Chromium only; not
+  yet checked in the in-game CEF 95 overlay.
 - Compact settings sheet: theme, typeface, text size, row density, opacity,
   damage-share visibility, damage bars, footer, data source, simulation
   scenario, and a dashboard link.

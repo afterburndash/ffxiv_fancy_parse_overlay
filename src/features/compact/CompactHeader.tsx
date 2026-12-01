@@ -1,7 +1,8 @@
-import { FlaskConical, Settings2, Swords } from 'lucide-react';
+import { Columns2, FlaskConical, Settings2, Swords, Table2 } from 'lucide-react';
 import type { ConnectionState } from '@/core/models/combat';
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
 import { formatDuration } from '@/lib/format';
+import type { OverlayView } from '@/store/settingsStore';
 import {
   combatStateLabel,
   connectionLabel,
@@ -12,6 +13,9 @@ interface CompactHeaderProps {
   summary: EncounterViewModel;
   connection: ConnectionState;
   isSimulated: boolean;
+  /** Current Standard view; omit `onToggleView` to hide the switch. */
+  view?: OverlayView;
+  onToggleView?: () => void;
   onOpenSettings: () => void;
 }
 
@@ -33,6 +37,8 @@ export function CompactHeader({
   summary,
   connection,
   isSimulated,
+  view = 'table',
+  onToggleView,
   onOpenSettings,
 }: CompactHeaderProps) {
   const tone = connectionTone(connection.status);
@@ -70,6 +76,26 @@ export function CompactHeader({
           {connectionLabel(connection.status)}
         </div>
       </div>
+
+      {onToggleView ? (
+        <button
+          type="button"
+          className="ol-settings-button"
+          aria-label={
+            view === 'split' ? 'Show full stat table' : 'Split with DPS chart'
+          }
+          title={
+            view === 'split' ? 'Show full stat table' : 'Split with DPS chart'
+          }
+          onClick={onToggleView}
+        >
+          {view === 'split' ? (
+            <Table2 aria-hidden="true" />
+          ) : (
+            <Columns2 aria-hidden="true" />
+          )}
+        </button>
+      ) : null}
 
       <button
         type="button"

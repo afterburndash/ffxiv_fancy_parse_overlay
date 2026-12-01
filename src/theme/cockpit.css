@@ -1,0 +1,351 @@
+/* Cockpit presentation for the dashboard: neutral graphite, one amber accent. */
+
+:root[data-visual='cockpit'] {
+  --ck-bg: #0b0c0e;
+  --ck-card: #111316;
+  --ck-line: rgba(236, 239, 238, 0.1);
+  --ck-line-soft: rgba(236, 239, 238, 0.06);
+  --ck-text: #ecefee;
+  --ck-secondary: #a3acaa;
+  --ck-muted: #747d7b;
+  --ck-accent: #f0b44c;
+  --ck-mono: 'Cascadia Mono', Consolas, monospace;
+
+  /* The shared chart reads these names regardless of presentation. */
+  --accent: #f0b44c;
+  --muted: #a3acaa;
+  --foreground: #ecefee;
+  --grid-line: rgba(236, 239, 238, 0.06);
+  --gr-chart-primary: #f0b44c;
+  --gr-chart-comparison: #596260;
+  --gr-chart-axis: #747d7b;
+  --gr-chart-tooltip-background: rgba(13, 15, 17, 0.96);
+}
+
+html[data-visual='cockpit'] body {
+  background-image: none;
+  background-color: var(--ck-bg);
+}
+
+.ck-root {
+  min-height: 100vh;
+  background: var(--ck-bg);
+  color: var(--ck-text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.ck-shell {
+  display: flex;
+  max-width: 1440px;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+}
+
+.ck-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+}
+
+.ck-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 4px;
+  background: var(--ck-muted);
+}
+
+.ck-dot.is-live {
+  background: var(--ck-accent);
+}
+
+.ck-heading {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.ck-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.ck-meta {
+  color: var(--ck-muted);
+  font-size: 12px;
+}
+
+.ck-timer {
+  margin-right: 8px;
+  font-family: var(--ck-mono);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-icon {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ck-muted);
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms;
+}
+
+.ck-icon:hover:not(:disabled) {
+  background: rgba(236, 239, 238, 0.06);
+  color: var(--ck-text);
+}
+
+.ck-icon:focus-visible {
+  outline: 2px solid var(--ck-accent);
+  outline-offset: 1px;
+}
+
+.ck-icon:disabled {
+  opacity: 0.4;
+}
+
+.ck-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+.ck-label {
+  color: var(--ck-muted);
+  font-size: 12px;
+}
+
+/* Hero: one big number ------------------------------------------------- */
+
+.ck-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 160px 120px;
+  align-items: end;
+  gap: 32px;
+  padding: 20px 24px;
+  border: 1px solid var(--ck-line);
+  border-radius: 16px;
+  background: var(--ck-card);
+}
+
+.ck-hero-main,
+.ck-hero-share,
+.ck-hero-line {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ck-big {
+  color: var(--ck-accent);
+  font-family: var(--ck-mono);
+  font-size: 64px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ck-mid {
+  font-family: var(--ck-mono);
+  font-size: 28px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ck-sub {
+  color: var(--ck-secondary);
+  font-size: 12px;
+}
+
+.ck-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--ck-line);
+}
+
+.ck-track-fill {
+  display: block;
+  height: 100%;
+  background: var(--ck-text);
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Body ------------------------------------------------------------------ */
+
+.ck-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  align-items: start;
+  gap: 16px;
+}
+
+.ck-card {
+  border: 1px solid var(--ck-line);
+  border-radius: 16px;
+  background: var(--ck-card);
+}
+
+.ck-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 8px;
+}
+
+.ck-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ck-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.ck-plot {
+  padding: 0 12px 12px;
+}
+
+.ck-empty {
+  padding: 32px 20px;
+  color: var(--ck-muted);
+  text-align: center;
+}
+
+.ck-list {
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+}
+
+.ck-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 20px 0 22px;
+}
+
+.ck-row::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--ck-job);
+}
+
+.ck-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(236, 239, 238, 0.07);
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ck-row > :not(.ck-fill) {
+  position: relative;
+}
+
+.ck-row.is-primary {
+  background: rgba(240, 180, 76, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(240, 180, 76, 0.28);
+}
+
+.ck-rank {
+  width: 14px;
+  color: var(--ck-muted);
+  font-family: var(--ck-mono);
+  font-size: 12px;
+  text-align: right;
+}
+
+.ck-job {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.ck-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ck-row.is-primary .ck-name {
+  font-weight: 600;
+}
+
+.ck-down {
+  color: var(--ck-accent);
+  font-size: 12px;
+}
+
+.ck-share {
+  width: 40px;
+  color: var(--ck-muted);
+  font-family: var(--ck-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ck-dps {
+  width: 72px;
+  font-family: var(--ck-mono);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ck-sim {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 1000px) {
+  .ck-hero {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ck-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ck-fill,
+  .ck-track-fill,
+  .ck-icon {
+    transition: none;
+  }
+}

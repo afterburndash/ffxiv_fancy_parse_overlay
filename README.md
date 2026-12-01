@@ -49,6 +49,12 @@ same time:
   65%), and header/footer shading.
 - Progressive column hiding at narrow widths, a marked local-player row, and a
   rank column (Readout and Graphic Realism; not the Standard overlay).
+- **Split view** (Standard only): the header button swaps the stat table for a
+  slim ladder (job icon, optionally abbreviated name, DPS) beside the
+  dashboard's DPS line chart, with the same Personal/Raid, Total/Current and
+  Combined/Members controls and prior-pull comparison. Names can be full,
+  abbreviated ("Aria V."), initials, or hidden. Below 480 px the chart stacks
+  under the ladder.
 - Simulation controls and an amber **Sim** label when synthetic data is active.
 - Its own settings sheet for theme, typeface, text size, row density, opacity,
   damage-share visibility, damage bars, footer, and data source.

@@ -29,29 +29,41 @@ interface DpsTrendChartProps {
   durationMs?: number;
   theme: ThemeId;
   presentation?: DpsChartPresentation;
+  /**
+   * `overlay` renders with the compact overlay's plain-CSS classes (the page has
+   * no Tailwind) and reads its `--ol-*` palette variables.
+   */
+  surface?: 'dashboard' | 'overlay';
+  /** Multiplier for chart text; the overlay passes its text-size scale. */
+  textScale?: number;
 }
 
-function cssVariable(name: string, fallback: string): string {
+/** First defined CSS variable wins; the dashboard and overlay name theirs differently. */
+function cssVariable(names: readonly string[], fallback: string): string {
   if (typeof window === 'undefined') return fallback;
-  const value = getComputedStyle(document.documentElement)
-    .getPropertyValue(name)
-    .trim();
-  return value || fallback;
+  const style = getComputedStyle(document.documentElement);
+
+  for (const name of names) {
+    const value = style.getPropertyValue(name).trim();
+    if (value) return value;
+  }
+
+  return fallback;
 }
 
 function readChartColors(presentation: DpsChartPresentation): DpsChartColors {
   return {
-    accent: cssVariable('--accent', '#7ee7f5'),
-    muted: cssVariable('--muted', '#93a6b9'),
-    foreground: cssVariable('--foreground', '#e8f1f8'),
-    gridLine: cssVariable('--grid-line', 'rgba(255,255,255,0.055)'),
+    accent: cssVariable(['--accent', '--ol-accent'], '#7ee7f5'),
+    muted: cssVariable(['--muted', '--ol-muted'], '#93a6b9'),
+    foreground: cssVariable(['--foreground', '--ol-text'], '#e8f1f8'),
+    gridLine: cssVariable(['--grid-line'], 'rgba(255,255,255,0.055)'),
     ...(presentation === 'telemetry'
       ? {
-          primary: cssVariable('--gr-chart-primary', '#9fc6be'),
-          comparison: cssVariable('--gr-chart-comparison', '#5b6264'),
-          axis: cssVariable('--gr-chart-axis', '#7b8283'),
+          primary: cssVariable(['--gr-chart-primary'], '#9fc6be'),
+          comparison: cssVariable(['--gr-chart-comparison'], '#5b6264'),
+          axis: cssVariable(['--gr-chart-axis'], '#7b8283'),
           tooltipBackground: cssVariable(
-            '--gr-chart-tooltip-background',
+            ['--gr-chart-tooltip-background'],
             'rgba(11,12,13,0.96)',
           ),
         }
@@ -73,6 +85,8 @@ export function DpsTrendChart({
   durationMs,
   theme,
   presentation = 'standard',
+  surface = 'dashboard',
+  textScale = 1,
 }: DpsTrendChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<EChartsType | null>(null);
@@ -129,7 +143,7 @@ export function DpsTrendChart({
     const chart = chartRef.current;
     if (!chart || status !== 'ready') return;
 
-    const colorKey = `${theme}|${presentation}`;
+    const colorKey = `${theme}|${presentation}|${surface}`;
     if (colorsRef.current?.key !== colorKey) {
       colorsRef.current = { key: colorKey, colors: readChartColors(presentation) };
     }
@@ -147,6 +161,8 @@ export function DpsTrendChart({
           scope,
           durationMs,
           presentation,
+          textScale,
+          tight: surface === 'overlay',
           colors: colorsRef.current.colors,
         }),
         animation,
@@ -163,12 +179,15 @@ export function DpsTrendChart({
     durationMs,
     theme,
     presentation,
+    surface,
+    textScale,
   ]);
 
   const memberView = metric === 'raid' && scope === 'members';
+  const overlay = surface === 'overlay';
 
   return (
-    <div className="relative">
+    <div className={overlay ? 'ol-trend-chart' : 'relative'}>
       <div
         ref={containerRef}
         role="img"
@@ -177,17 +196,29 @@ export function DpsTrendChart({
             ? 'Individual party member DPS for the displayed pull'
             : `${DPS_METRIC_LABELS[metric]} ${DPS_TREND_MODE_LABELS[mode].toLowerCase()} view across the current and previous pulls`
         }
-        className="h-[176px] w-full"
+        className={overlay ? 'ol-trend-canvas' : 'h-[176px] w-full'}
       />
 
       {status === 'loading' ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] text-faint">
+        <div
+          className={
+            overlay
+              ? 'ol-trend-status'
+              : 'pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] text-faint'
+          }
+        >
           Loading trend…
         </div>
       ) : null}
 
       {status === 'error' ? (
-        <div className="absolute inset-0 flex items-center justify-center rounded-lg border border-dashed border-border bg-black/20 px-4 text-center text-[11px] text-muted">
+        <div
+          className={
+            overlay
+              ? 'ol-trend-status is-error'
+              : 'absolute inset-0 flex items-center justify-center rounded-lg border border-dashed border-border bg-black/20 px-4 text-center text-[11px] text-muted'
+          }
+        >
           The trend chart could not be loaded. Combat data is unaffected.
         </div>
       ) : null}

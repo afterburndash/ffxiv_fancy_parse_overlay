@@ -27,6 +27,11 @@ const ReadoutDashboard = lazy(() =>
     default: m.ReadoutDashboard,
   })),
 );
+const CockpitDashboard = lazy(() =>
+  import('@/features/cockpit/CockpitDashboard').then((m) => ({
+    default: m.CockpitDashboard,
+  })),
+);
 
 export default function App() {
   const vm = useDashboardViewModel();
@@ -112,6 +117,20 @@ export default function App() {
           onOpenDiagnostics={() => setDiagnosticsOpen(true)}
           onOpenCompactOverlay={() => openPageInNewWindow('overlay.html')}
           docked={dockVisible}
+        />
+        </Suspense>
+      ) : visualMode === 'cockpit' ? (
+        <Suspense fallback={null}>
+        <CockpitDashboard
+          vm={vm}
+          settings={{ layout, theme, showDamagePercent, showDamageBars, showTrend }}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenDiagnostics={() => setDiagnosticsOpen(true)}
+          onOpenCompactOverlay={() => openPageInNewWindow('overlay.html')}
+          onPause={() => sessionController.pauseSimulation()}
+          onResume={() => sessionController.resumeSimulation()}
+          onRestart={() => sessionController.restartSimulation()}
+          onSpeedChange={(speed) => sessionController.setSimulationSpeed(speed)}
         />
         </Suspense>
       ) : visualMode === 'readout' ? (
@@ -209,7 +228,7 @@ export default function App() {
       </main>
       )}
 
-      {dockVisible && visualMode !== 'readout' ? (
+      {dockVisible && visualMode !== 'readout' && visualMode !== 'cockpit' ? (
         <SimulationDock
           simulation={simulation}
           scenarioName={scenarioName}

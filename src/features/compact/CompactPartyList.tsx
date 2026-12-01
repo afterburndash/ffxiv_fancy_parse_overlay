@@ -15,7 +15,7 @@ interface CompactPartyListProps {
   barOpacity: number;
 }
 
-function EmptyRows({
+export function EmptyRows({
   connection,
   isSimulated,
 }: Pick<CompactPartyListProps, 'connection' | 'isSimulated'>) {

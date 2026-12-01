@@ -5,6 +5,7 @@ import { ThemeProvider } from './theme/ThemeProvider';
 import './index.css';
 import './theme/graphic-realism.css';
 import './theme/readout.css';
+import './theme/cockpit.css';
 
 const rootElement = document.getElementById('root');
 

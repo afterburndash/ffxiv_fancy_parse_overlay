@@ -1,9 +1,12 @@
 import type { ConnectionState, SimulationState } from '@/core/models/combat';
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
 import type { PartyRow } from '@/core/combat/partyViewModel';
+import type { NameStyle } from '@/core/combat/displayName';
+import type { OverlayView } from '@/store/settingsStore';
 import { CompactFooter } from './CompactFooter';
 import { CompactHeader } from './CompactHeader';
 import { CompactPartyList } from './CompactPartyList';
+import { CompactSplitView } from './CompactSplitView';
 
 export interface CompactOverlayProps {
   summary: EncounterViewModel;
@@ -16,6 +19,10 @@ export interface CompactOverlayProps {
   showFooter: boolean;
   /** 0–1 multiplier for damage-bar shading. */
   barOpacity?: number;
+  /** `split` pairs a slim ladder with the DPS chart. */
+  view?: OverlayView;
+  splitNames?: NameStyle;
+  onToggleView?: () => void;
   onOpenSettings: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -39,6 +46,9 @@ export function CompactOverlay({
   showBars,
   showFooter,
   barOpacity = 1,
+  view = 'table',
+  splitNames = 'short',
+  onToggleView,
   onOpenSettings,
   onPause,
   onResume,
@@ -58,17 +68,31 @@ export function CompactOverlay({
           summary={summary}
           connection={connection}
           isSimulated={isSimulated}
+          view={view}
+          onToggleView={onToggleView}
           onOpenSettings={onOpenSettings}
         />
 
-        <CompactPartyList
-          rows={rows}
-          connection={connection}
-          isSimulated={isSimulated}
-          showShare={showShare}
-          showBars={showBars}
-          barOpacity={barOpacity}
-        />
+        {view === 'split' ? (
+          <CompactSplitView
+            rows={rows}
+            connection={connection}
+            isSimulated={isSimulated}
+            showBars={showBars}
+            barOpacity={barOpacity}
+            nameStyle={splitNames}
+            durationMs={summary.durationMs}
+          />
+        ) : (
+          <CompactPartyList
+            rows={rows}
+            connection={connection}
+            isSimulated={isSimulated}
+            showShare={showShare}
+            showBars={showBars}
+            barOpacity={barOpacity}
+          />
+        )}
 
         {showFooter ? (
           <CompactFooter

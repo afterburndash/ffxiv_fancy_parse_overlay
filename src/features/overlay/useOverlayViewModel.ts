@@ -54,13 +54,16 @@ export function useOverlayViewModel() {
   };
 }
 
-/** Dashboard view model: the overlay view model plus the DPS trend display. */
-export function useDashboardViewModel() {
-  const base = useOverlayViewModel();
+/**
+ * The DPS trend series for the displayed pull plus comparison pulls. Split out
+ * so surfaces that only sometimes draw the chart (the compact overlay) can
+ * subscribe to the history on demand.
+ */
+export function useTrendDisplay() {
+  const snapshot = useCombatStore((state) => state.snapshot);
   const dpsHistory = useCombatStore((state) => state.dpsHistory);
   const pastPulls = useCombatStore((state) => state.pastPulls);
   const clearPullHistory = useCombatStore((state) => state.clearPullHistory);
-  const { snapshot } = base;
 
   const trendDisplay = useMemo(() => {
     const current = snapshot
@@ -76,12 +79,19 @@ export function useDashboardViewModel() {
   }, [dpsHistory, pastPulls, snapshot]);
 
   return {
-    ...base,
     trendPoints: trendDisplay.points,
     trendPreviousPulls: trendDisplay.previousPulls,
     reviewingCompletedPull: trendDisplay.reviewingCompletedPull,
     clearPullHistory,
   };
+}
+
+/** Dashboard view model: the overlay view model plus the DPS trend display. */
+export function useDashboardViewModel() {
+  const base = useOverlayViewModel();
+  const trend = useTrendDisplay();
+
+  return { ...base, ...trend };
 }
 
 export type DashboardViewModel = ReturnType<typeof useDashboardViewModel>;

@@ -146,6 +146,93 @@ test.describe('compact overlay', () => {
     await expect(page.getByText('Aria Voss')).toBeVisible();
   });
 
+  test('splits the overlay between a slim ladder and the DPS chart', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 760, height: 520 });
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+    await page.locator('.ol-row').first().waitFor();
+    await expect(page.locator('.ol-row .ol-ch')).toHaveCount(8);
+
+    await page.getByRole('button', { name: 'Split with DPS chart' }).click();
+
+    const split = page.getByTestId('compact-split');
+    await expect(split).toBeVisible();
+    // Only job icon, name and DPS remain.
+    await expect(page.locator('.ol-row .ol-ch')).toHaveCount(0);
+    await expect(page.locator('.ol-row .ol-maxhit')).toHaveCount(0);
+    await expect(page.locator('.ol-split-list .ol-job-icon')).toHaveCount(8);
+    await expect(page.locator('.ol-split-list .ol-dps')).toHaveCount(8);
+    // Default name style abbreviates to first name + last initial.
+    await expect(page.getByText('Aria V.')).toBeVisible();
+
+    // Chart controls mirror the dashboard's and persist.
+    const metric = page.getByRole('group', { name: 'DPS trend metric' });
+    await expect(metric.getByRole('button', { name: 'Show personal DPS' }))
+      .toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByRole('group', { name: 'Raid DPS chart scope' }),
+    ).toHaveCount(0);
+    await metric.getByRole('button', { name: 'Show raid DPS' }).click();
+    await expect(
+      page.getByRole('group', { name: 'Raid DPS chart scope' }),
+    ).toBeVisible();
+    await page
+      .getByRole('group', { name: 'DPS trend calculation' })
+      .getByRole('button', { name: 'Show rolling current DPS' })
+      .click();
+
+    // The chart renders once the simulation has produced history.
+    await expect(
+      page.locator('.ol-trend-canvas canvas').first(),
+    ).toBeVisible({ timeout: 20_000 });
+
+    const sizes = await page.evaluate(() => {
+      const list = document
+        .querySelector('.ol-split-list')
+        ?.getBoundingClientRect();
+      const plot = document
+        .querySelector('.ol-trend-plot')
+        ?.getBoundingClientRect();
+      return { list: list?.width ?? 0, plot: plot?.width ?? 0 };
+    });
+    expect(sizes.list).toBeGreaterThan(120);
+    expect(sizes.plot).toBeGreaterThan(200);
+
+    await page.reload();
+    await page.locator('.ol-split-list .ol-row').first().waitFor();
+    await expect(
+      page
+        .getByRole('group', { name: 'DPS trend metric' })
+        .getByRole('button', { name: 'Show raid DPS' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: 'Show full stat table' }).click();
+    await expect(page.locator('.ol-row .ol-ch')).toHaveCount(8);
+  });
+
+  test('changes split view name style from the settings sheet', async ({
+    page,
+  }) => {
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+    await page.getByRole('button', { name: 'Split with DPS chart' }).click();
+    await page.locator('.ol-split-list .ol-row').first().waitFor();
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await page
+      .getByRole('button', { name: 'Show name initials in split view' })
+      .click();
+    await page.getByRole('button', { name: 'Close panel' }).click();
+    await expect(page.locator('.ol-split-list .ol-player-name').first())
+      .toHaveText('AV');
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await page.getByRole('button', { name: 'Hide names in split view' }).click();
+    await page.getByRole('button', { name: 'Close panel' }).click();
+    await expect(page.locator('.ol-split-list .ol-player-name')).toHaveCount(0);
+    await expect(page.locator('.ol-split-list.is-nameless')).toBeVisible();
+  });
+
   test('shows a preview backdrop outside OverlayPlugin', async ({ page }) => {
     await page.goto('/overlay.html?mode=simulation');
 

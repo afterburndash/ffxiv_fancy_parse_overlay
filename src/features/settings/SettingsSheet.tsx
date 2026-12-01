@@ -182,7 +182,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
           <p className="mt-0.5 text-[10px] leading-relaxed text-faint">
             Standard keeps the original layout. Graphic Realism is an
             instrument-style view. Readout puts the trend chart first with
-            quieter rows. None changes combat data.
+            quieter rows. Cockpit is a DPS ladder with one big personal readout. None changes combat data.
           </p>
           <div className="mt-2.5">
             <Segmented

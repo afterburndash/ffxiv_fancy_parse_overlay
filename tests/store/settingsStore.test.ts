@@ -78,16 +78,48 @@ describe('settingsStore overlay preferences', () => {
     expect(state.showDamageBars).toBe(DEFAULT_SETTINGS.showDamageBars);
   });
 
+  it('defaults to the full table with an abbreviated-name split view', () => {
+    const state = useSettingsStore.getState();
+
+    expect(state.overlayView).toBe('table');
+    expect(state.overlaySplitNames).toBe('short');
+    expect(state.overlayTrendMetric).toBe('personal');
+    expect(state.overlayTrendMode).toBe('total');
+    expect(state.overlayTrendScope).toBe('combined');
+  });
+
+  it('stores the split view and its chart controls', () => {
+    const store = useSettingsStore.getState();
+
+    store.setOverlayView('split');
+    store.setOverlaySplitNames('initials');
+    store.setOverlayTrendMetric('raid');
+    store.setOverlayTrendMode('current');
+    store.setOverlayTrendScope('members');
+
+    const persisted = JSON.parse(
+      localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}',
+    ).state;
+    expect(persisted).toMatchObject({
+      overlayView: 'split',
+      overlaySplitNames: 'initials',
+      overlayTrendMetric: 'raid',
+      overlayTrendMode: 'current',
+      overlayTrendScope: 'members',
+    });
+  });
+
   it('defaults to the standard visual presentation', () => {
     expect(DEFAULT_SETTINGS.visualMode).toBe('standard');
     expect(useSettingsStore.getState().visualMode).toBe('standard');
   });
 
-  it('registers three toggleable presentations', () => {
+  it('registers four toggleable presentations', () => {
     expect(VISUAL_MODES.map((mode) => mode.id)).toEqual([
       'standard',
       'graphic-realism',
       'readout',
+      'cockpit',
     ]);
 
     useSettingsStore.getState().setVisualMode('readout');

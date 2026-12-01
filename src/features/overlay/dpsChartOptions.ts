@@ -35,6 +35,13 @@ export interface DpsChartOptionInput {
   durationMs?: number;
   colors: DpsChartColors;
   presentation?: DpsChartPresentation;
+  /** Multiplies chart text and the margins that hold it. Defaults to 1. */
+  textScale?: number;
+  /**
+   * Minimal margins sized to the axis labels, for space-constrained surfaces
+   * (the compact overlay). Labels sit closer to the axes.
+   */
+  tight?: boolean;
 }
 
 export const DPS_METRIC_LABELS: Record<DpsMetric, string> = {
@@ -129,6 +136,8 @@ export function buildDpsChartOption({
   durationMs,
   colors,
   presentation = 'standard',
+  textScale = 1,
+  tight = false,
 }: DpsChartOptionInput): EChartsCoreOption {
   const telemetry = presentation === 'telemetry';
   const primaryColor = colors.primary ?? colors.accent;
@@ -210,7 +219,19 @@ export function buildDpsChartOption({
   return {
     animationDuration: 280,
     animationEasing: 'cubicOut',
-    grid: { left: telemetry ? 52 : 46, right: 14, top: 16, bottom: 26 },
+    grid: tight
+      ? {
+          left: Math.round(27 * textScale),
+          right: Math.round(12 * textScale),
+          top: Math.round(7 * textScale),
+          bottom: Math.round(15 * textScale),
+        }
+      : {
+          left: Math.round((telemetry ? 52 : 46) * textScale),
+          right: 14,
+          top: 16,
+          bottom: Math.round(26 * textScale),
+        },
     tooltip: {
       trigger: 'axis',
       backgroundColor:
@@ -218,7 +239,7 @@ export function buildDpsChartOption({
       borderColor: colorWithAlpha(primaryColor, 0.28),
       borderWidth: 1,
       padding: [8, 10],
-      textStyle: { color: colors.foreground, fontSize: 11 },
+      textStyle: { color: colors.foreground, fontSize: 11 * textScale },
       axisPointer: {
         type: 'line',
         lineStyle: { color: colorWithAlpha(primaryColor, 0.32) },
@@ -233,7 +254,8 @@ export function buildDpsChartOption({
       axisTick: { show: false },
       axisLabel: {
         color: axisColor,
-        fontSize: 9,
+        fontSize: 9 * textScale,
+        ...(tight ? { margin: 4 } : {}),
         formatter: (value: number) => formatDuration(value),
       },
       splitLine: telemetry
@@ -248,7 +270,8 @@ export function buildDpsChartOption({
       axisTick: { show: false },
       axisLabel: {
         color: axisColor,
-        fontSize: 9,
+        fontSize: 9 * textScale,
+        ...(tight ? { margin: 4 } : {}),
         formatter: (value: number) => formatCompact(value),
       },
       splitLine: {

@@ -2,6 +2,12 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { SETTINGS_STORAGE_KEY } from '@/config/app';
 import type { SimulationSpeed } from '@/core/models/combat';
+import type { NameStyle } from '@/core/combat/displayName';
+import type {
+  DpsChartScope,
+  DpsMetric,
+  DpsTrendMode,
+} from '@/core/combat/dpsSeries';
 import { DEFAULT_SIMULATION_SCENARIO_ID } from '@/mocks/fixtures/encounters';
 
 export type ThemeId = 'abyss' | 'nebula' | 'frost';
@@ -11,12 +17,14 @@ export type ThemeId = 'abyss' | 'nebula' | 'frost';
  * appearance. `graphic-realism` and `readout` are alternative visual systems
  * that consume the same combat data and view models.
  */
-export type VisualMode = 'standard' | 'graphic-realism' | 'readout';
+export type VisualMode = 'standard' | 'graphic-realism' | 'readout' | 'cockpit';
 export type LayoutMode = 'compact' | 'expanded';
 export type SourcePreference = 'auto' | 'live' | 'simulation';
 export type OverlayFont = 'segoe' | 'bahnschrift' | 'consolas';
 export type OverlayTextSize = 'small' | 'medium' | 'large' | 'xlarge';
 export type OverlayDensity = 'compact' | 'standard' | 'roomy';
+/** Standard overlay: the full stat table, or a slim ladder beside the DPS chart. */
+export type OverlayView = 'table' | 'split';
 
 interface ThemeDefinition {
   id: ThemeId;
@@ -68,6 +76,11 @@ export const VISUAL_MODES: readonly VisualModeDefinition[] = [
     name: 'Readout',
     description: 'Chart-led layout, quiet rows, one accent.',
   },
+  {
+    id: 'cockpit',
+    name: 'Cockpit',
+    description: 'DPS ladder: neutral bars, job-colour edge, you pinned.',
+  },
 ];
 
 interface DisplaySettings {
@@ -95,6 +108,13 @@ interface DisplaySettings {
   overlayBackgroundOpacity: number;
   overlayBarOpacity: number;
   overlayChromeOpacity: number;
+  /** Standard overlay only: `split` pairs a slim ladder with the DPS chart. */
+  overlayView: OverlayView;
+  overlaySplitNames: NameStyle;
+  /** DPS chart controls for the split view (same options as the dashboard). */
+  overlayTrendMetric: DpsMetric;
+  overlayTrendMode: DpsTrendMode;
+  overlayTrendScope: DpsChartScope;
 }
 
 interface SettingsActions {
@@ -107,6 +127,11 @@ interface SettingsActions {
   setOverlayFont(font: OverlayFont): void;
   setOverlayTextSize(size: OverlayTextSize): void;
   setOverlayDensity(density: OverlayDensity): void;
+  setOverlayView(view: OverlayView): void;
+  setOverlaySplitNames(style: NameStyle): void;
+  setOverlayTrendMetric(metric: DpsMetric): void;
+  setOverlayTrendMode(mode: DpsTrendMode): void;
+  setOverlayTrendScope(scope: DpsChartScope): void;
   setOverlayOpacity(
     key:
       | 'overlayBackgroundOpacity'
@@ -152,6 +177,11 @@ export const DEFAULT_SETTINGS: DisplaySettings = {
   overlayBackgroundOpacity: 92,
   overlayBarOpacity: 65,
   overlayChromeOpacity: 20,
+  overlayView: 'table',
+  overlaySplitNames: 'short',
+  overlayTrendMetric: 'personal',
+  overlayTrendMode: 'total',
+  overlayTrendScope: 'combined',
 };
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -169,6 +199,12 @@ export const useSettingsStore = create<SettingsStore>()(
       setOverlayFont: (overlayFont) => set({ overlayFont }),
       setOverlayTextSize: (overlayTextSize) => set({ overlayTextSize }),
       setOverlayDensity: (overlayDensity) => set({ overlayDensity }),
+      setOverlayView: (overlayView) => set({ overlayView }),
+      setOverlaySplitNames: (overlaySplitNames) => set({ overlaySplitNames }),
+      setOverlayTrendMetric: (overlayTrendMetric) =>
+        set({ overlayTrendMetric }),
+      setOverlayTrendMode: (overlayTrendMode) => set({ overlayTrendMode }),
+      setOverlayTrendScope: (overlayTrendScope) => set({ overlayTrendScope }),
       setOverlayOpacity: (key, value) =>
         set({
           [key]: Math.min(100, Math.max(0, Math.round(value))),

@@ -82,7 +82,14 @@ panel fills the resizable overlay window and switches the document background to
 transparent when OverlayPlugin is detected or `?overlay=1` is present. Its stat
 table uses a fixed-track grid with only the job and name columns left-anchored;
 all numeric columns are right-anchored so resizing widens the name column without
-shifting the metrics. Row density (`compact`, `standard`, `roomy`) is a separate
+shifting the metrics. The Standard overlay has a second view, `split`
+(`CompactSplitView`): a slim ladder (`CompactSplitList`: job icon, name via the
+pure `abbreviateName`, DPS) beside `CompactTrendPanel`, which reuses
+`DpsTrendChart` (`surface="overlay"`, plain-CSS markup, `--ol-*` palette,
+`textScale` mirroring `--ol-scale` from `features/compact/textScale.ts`) and
+`useDpsTrend` driven by the persisted `overlayTrend*` settings. The panel is
+lazy-loaded and subscribes to DPS history through `useTrendDisplay` only while
+the split view is mounted. Row density (`compact`, `standard`, `roomy`) is a separate
 preference from text size, so operators can fit eight players vertically without
 reducing legibility. Three independent opacity preferences control the panel
 surface (`--ol-bg-opacity`), job-colored bars (`barOpacity` scales a gradient
@@ -417,6 +424,9 @@ Persisted to `localStorage` under `ffxiv-combat-companion:settings`:
   (`overlayTextSize`), and row density (`overlayDensity`),
 - compact overlay opacity percentages (`overlayBackgroundOpacity`,
   `overlayBarOpacity`, `overlayChromeOpacity`),
+- Standard overlay split view: `overlayView` (`table` | `split`),
+  `overlaySplitNames` (`full` | `short` | `initials` | `hidden`), and the chart
+  controls `overlayTrendMetric`, `overlayTrendMode`, `overlayTrendScope`,
 - simulation scenario and speed.
 
 A small inline script in both HTML files applies the saved theme, overlay font,

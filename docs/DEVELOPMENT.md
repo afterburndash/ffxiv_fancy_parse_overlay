@@ -82,6 +82,10 @@ Run `npm run test:e2e:install` once per machine before the first e2e run.
   `--ol-scale` custom property; font choice is `data-font` plus `--ol-font`.
   Keep new overlay dimensions expressed as `calc(base * var(--ol-scale))` so all
   size presets stay consistent.
+- Split view CSS (`.ol-split*`, `.ol-trend*`) is plain CSS with the same
+  `--ol-scale` rule. The chart canvas cannot read CSS variables for size, so
+  `OVERLAY_TEXT_SCALE` in `src/features/compact/textScale.ts` must match
+  `--ol-scale`. Do not use Tailwind classes in anything rendered by the overlay.
 - Overlay row density is `data-density` plus `--ol-density`, used only for row
   and job-box height. Do not apply density to font sizes; text size is a separate
   accessibility preference.

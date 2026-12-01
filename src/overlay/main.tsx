@@ -4,6 +4,7 @@ import OverlayApp from './OverlayApp';
 import { ThemeProvider } from '../theme/ThemeProvider';
 import '../overlay/overlay.css';
 import '../theme/readout-overlay.css';
+import '../theme/cockpit-overlay.css';
 
 const rootElement = document.getElementById('root');
 

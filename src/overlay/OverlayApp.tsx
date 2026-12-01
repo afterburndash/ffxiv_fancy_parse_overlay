@@ -30,6 +30,11 @@ const ReadoutOverlay = lazy(() =>
     default: m.ReadoutOverlay,
   })),
 );
+const CockpitOverlay = lazy(() =>
+  import('@/features/cockpit/CockpitOverlay').then((m) => ({
+    default: m.CockpitOverlay,
+  })),
+);
 
 /**
  * Compact overlay entry point.
@@ -65,6 +70,11 @@ export default function OverlayApp() {
   const overlayChromeOpacity = useSettingsStore(
     (state) => state.overlayChromeOpacity,
   );
+  const overlayView = useSettingsStore((state) => state.overlayView);
+  const overlaySplitNames = useSettingsStore(
+    (state) => state.overlaySplitNames,
+  );
+  const setOverlayView = useSettingsStore((state) => state.setOverlayView);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   useSettingsSync();
@@ -144,10 +154,19 @@ export default function OverlayApp() {
         <Suspense fallback={null}>
           {visualMode === 'graphic-realism' ? (
             <GRCompactOverlay {...presentationProps} />
+          ) : visualMode === 'cockpit' ? (
+            <CockpitOverlay {...presentationProps} />
           ) : visualMode === 'readout' ? (
             <ReadoutOverlay {...presentationProps} />
           ) : (
-            <CompactOverlay {...presentationProps} />
+            <CompactOverlay
+              {...presentationProps}
+              view={overlayView}
+              splitNames={overlaySplitNames}
+              onToggleView={() =>
+                setOverlayView(overlayView === 'split' ? 'table' : 'split')
+              }
+            />
           )}
         </Suspense>
 

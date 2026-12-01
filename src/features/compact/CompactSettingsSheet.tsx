@@ -1,6 +1,7 @@
 import {
   ALargeSmall,
   Check,
+  Columns2,
   Contrast,
   Copy,
   ExternalLink,
@@ -32,7 +33,9 @@ import {
   type OverlayDensity,
   type OverlayFont,
   type OverlayTextSize,
+  type OverlayView,
 } from '@/store/settingsStore';
+import type { NameStyle } from '@/core/combat/displayName';
 import { APP_VERSION } from '@/config/app';
 import {
   SOURCE_OPTIONS,
@@ -107,6 +110,38 @@ const DENSITY_OPTIONS: readonly {
   { value: 'roomy', label: 'Roomy', ariaLabel: 'Roomy row density' },
 ];
 
+const VIEW_OPTIONS: readonly {
+  value: OverlayView;
+  label: string;
+  ariaLabel: string;
+}[] = [
+  { value: 'table', label: 'Full table', ariaLabel: 'Full stat table view' },
+  {
+    value: 'split',
+    label: 'Split + chart',
+    ariaLabel: 'Split view with DPS chart',
+  },
+];
+
+const SPLIT_NAME_OPTIONS: readonly {
+  value: NameStyle;
+  label: string;
+  ariaLabel: string;
+}[] = [
+  { value: 'full', label: 'Full', ariaLabel: 'Show full names in split view' },
+  {
+    value: 'short',
+    label: 'Aria V.',
+    ariaLabel: 'Abbreviate names in split view',
+  },
+  {
+    value: 'initials',
+    label: 'AV',
+    ariaLabel: 'Show name initials in split view',
+  },
+  { value: 'hidden', label: 'None', ariaLabel: 'Hide names in split view' },
+];
+
 const OPACITY_CONTROLS = [
   {
     key: 'overlayBackgroundOpacity' as const,
@@ -176,11 +211,15 @@ export function CompactSettingsSheet({
     overlayBackgroundOpacity,
     overlayBarOpacity,
     overlayChromeOpacity,
+    overlayView,
+    overlaySplitNames,
     setTheme,
     setVisualMode,
     setOverlayFont,
     setOverlayTextSize,
     setOverlayDensity,
+    setOverlayView,
+    setOverlaySplitNames,
     setOverlayOpacity,
     toggleSetting,
   } = useSettingsStore(
@@ -198,11 +237,15 @@ export function CompactSettingsSheet({
       overlayBackgroundOpacity: state.overlayBackgroundOpacity,
       overlayBarOpacity: state.overlayBarOpacity,
       overlayChromeOpacity: state.overlayChromeOpacity,
+      overlayView: state.overlayView,
+      overlaySplitNames: state.overlaySplitNames,
       setTheme: state.setTheme,
       setVisualMode: state.setVisualMode,
       setOverlayFont: state.setOverlayFont,
       setOverlayTextSize: state.setOverlayTextSize,
       setOverlayDensity: state.setOverlayDensity,
+      setOverlayView: state.setOverlayView,
+      setOverlaySplitNames: state.setOverlaySplitNames,
       setOverlayOpacity: state.setOverlayOpacity,
       toggleSetting: state.toggleSetting,
     })),
@@ -349,7 +392,7 @@ export function CompactSettingsSheet({
 
           <SettingsSection
             title="Presentation"
-            description="Standard is the original overlay, Graphic Realism is an instrument-style view, and Readout uses quiet rows with one accent. All share the same data."
+            description="Standard is the original overlay, Graphic Realism is an instrument-style view, and Readout uses quiet rows with one accent, and Cockpit is a DPS ladder. All share the same data."
             icon={LayoutList}
           >
             <div
@@ -517,9 +560,63 @@ export function CompactSettingsSheet({
             </div>
           </SettingsSection>
 
+          {visualMode === 'standard' ? (
+            <SettingsSection
+              title="Layout"
+              description="Switch between the full stat table and a slim ladder beside the DPS chart. The header button toggles it in-game."
+              icon={Columns2}
+            >
+              <div
+                className="ol-segments"
+                role="group"
+                aria-label="Standard overlay view"
+              >
+                {VIEW_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-label={option.ariaLabel}
+                    aria-pressed={overlayView === option.value}
+                    onClick={() => setOverlayView(option.value)}
+                    className={
+                      overlayView === option.value
+                        ? 'ol-segment is-active'
+                        : 'ol-segment'
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="ol-settings-note">Names in split view</p>
+              <div
+                className="ol-segments"
+                role="group"
+                aria-label="Split view name style"
+              >
+                {SPLIT_NAME_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-label={option.ariaLabel}
+                    aria-pressed={overlaySplitNames === option.value}
+                    onClick={() => setOverlaySplitNames(option.value)}
+                    className={
+                      overlaySplitNames === option.value
+                        ? 'ol-segment is-active'
+                        : 'ol-segment'
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </SettingsSection>
+          ) : null}
+
           <SettingsSection
             title="Columns"
-            description="Keep the overlay narrow by hiding secondary metrics."
+            description="Keep the overlay narrow by hiding secondary metrics. Share applies to the full table; bars and footer apply to both views."
             icon={SlidersHorizontal}
           >
             {COLUMN_TOGGLES.map((toggle) => (
