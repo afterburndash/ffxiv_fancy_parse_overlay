@@ -361,5 +361,41 @@ describe('telemetry chart presentation', () => {
     ]);
     expect(build({ markers: [] }).series).toHaveLength(3);
   });
+
+  it('draws raid buffs as one lane per player buff below the plot, not as lines', () => {
+    const litany = (id: string, elapsedMs: number) => ({
+      id,
+      elapsedMs,
+      kind: 'raid-buff' as const,
+      label: 'Battle Litany · Aria Voss',
+      status: 'Battle Litany',
+      durationMs: 20_000,
+    });
+    const option = build({
+      markers: [
+        litany('a', 10_000),
+        { id: 'b', elapsedMs: 11_000, kind: 'raid-buff', label: 'Mystery · Nyx', status: 'Mystery' },
+        litany('c', 130_000),
+      ],
+    }) as unknown as {
+      grid: unknown[];
+      yAxis: Array<{ data?: string[]; axisLabel: { formatter: (v: string, i: number) => string } }>;
+      series: Array<{ name: string; xAxisIndex?: number; data: unknown[]; markLine?: unknown }>;
+    };
+
+    expect(option.grid).toHaveLength(2);
+    expect(option.series.some((series) => series.markLine)).toBe(false);
+    expect(option.yAxis[1]?.data).toEqual(['Battle Litany · Aria Voss', 'Mystery · Nyx']);
+    const lanes = option.series.filter((series) => series.xAxisIndex === 1);
+    expect(lanes.map((lane) => lane.data)).toEqual([
+      [[10_000, 'Battle Litany · Aria Voss'], [30_000, 'Battle Litany · Aria Voss'], '-',
+        [130_000, 'Battle Litany · Aria Voss'], [150_000, 'Battle Litany · Aria Voss'], '-'],
+      // Unknown duration: a 1 s stub.
+      [[11_000, 'Mystery · Nyx'], [12_000, 'Mystery · Nyx'], '-'],
+    ]);
+    // Bundled icon for known buffs, a two-letter abbreviation otherwise.
+    expect(option.yAxis[1]?.axisLabel.formatter('', 0)).toBe('{i0|}');
+    expect(option.yAxis[1]?.axisLabel.formatter('', 1)).toBe('MY');
+  });
 });
 

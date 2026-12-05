@@ -426,7 +426,10 @@ re-reads it on a 1 s tick and recomputes `core/combat/deathRecap.ts` /
 never re-render React or copy arrays. `useTimelineMarkers` does the same for
 `core/combat/timelineMarkers.ts` (deaths, allowlisted two-minute raid buffs, enemy casts of
 3 s or longer, line 33 wipe/victory). The dashboard `DpsTrendChart` draws them
-as an ECharts `markLine` series with an `sr-only` text list; the compact
+as an ECharts `markLine` series with an `sr-only` text list; raid buffs (which
+carry `status` and `durationMs`) instead become lanes in a second grid below
+the plot that shares the x range (`buildRaidBuffLanes`, icons from
+`features/overlay/raidBuffIcons.ts`); the compact
 overlay passes `surface="overlay"` and neither ticks nor draws them.
 `useOverlayViewModel` does not subscribe to logs/warnings/counters/history;
 `useDashboardViewModel` serves the dashboard. Diagnostics content mounts only

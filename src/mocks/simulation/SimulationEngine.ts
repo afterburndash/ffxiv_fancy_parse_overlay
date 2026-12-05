@@ -7,7 +7,7 @@ import type {
   SimulationState,
 } from '@/core/models/combat';
 import type { DomainEvent, DomainEventListener } from '@/core/models/events';
-import { getJobDefinition } from '@/core/models/jobs';
+import { getJobDefinition, type Job } from '@/core/models/jobs';
 import { parseLogLine } from '@/core/events/logLineParser';
 import { createId } from '@/lib/id';
 import type {
@@ -52,6 +52,14 @@ function jitterFor(seed: number, index: number, second: number): number {
 }
 
 const SIMULATED_MAX_HP = 100_000;
+
+/** Two-minute party buffs each simulated job casts at burst start (status ID hex, name). */
+const SIMULATED_RAID_BUFFS: Partial<Record<Job, readonly (readonly [string, string])[]>> = {
+  DRG: [['312', 'Battle Litany']],
+  MNK: [['4A1', 'Brotherhood']],
+  BRD: [['8D', 'Battle Voice'], ['B94', 'Radiant Finale']],
+  PCT: [['E65', 'Starry Muse']],
+};
 
 /** Encode a damage amount as a line 21 effect value (cactbot "Ability Damage"). */
 function encodeDamageValue(amount: number): string {
@@ -520,30 +528,30 @@ export class SimulationEngine {
     this.emitParsedLog(line);
   }
 
-  /** A party-wide raid buff: one line 26 per living party member. */
+  /** Two-minute party buffs: one line 26 per living party member per buff. */
   private emitBuffLog(): void {
-    const source =
-      this.actors.find((runtime) => runtime.actor.job === 'DRG')?.actor ??
-      this.actors[0]?.actor;
-    if (!source) return;
-
     const timestamp = new Date(this.now()).toISOString();
-    for (const runtime of this.actors) {
-      if (!runtime.alive) continue;
-      this.emitParsedLog([
-        '26',
-        timestamp,
-        '312F',
-        'Battle Litany',
-        '15.00',
-        source.actorId,
-        source.name,
-        runtime.actor.actorId,
-        runtime.actor.name,
-        '00',
-        '100000',
-        '100000',
-      ]);
+    for (const source of this.actors) {
+      if (!source.alive) continue;
+      for (const [statusId, name] of SIMULATED_RAID_BUFFS[source.actor.job] ?? []) {
+        for (const runtime of this.actors) {
+          if (!runtime.alive) continue;
+          this.emitParsedLog([
+            '26',
+            timestamp,
+            statusId,
+            name,
+            '20.00',
+            source.actor.actorId,
+            source.actor.name,
+            runtime.actor.actorId,
+            runtime.actor.name,
+            '00',
+            '100000',
+            '100000',
+          ]);
+        }
+      }
     }
   }
 

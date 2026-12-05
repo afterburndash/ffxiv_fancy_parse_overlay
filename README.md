@@ -93,10 +93,14 @@ same time:
   debuffs marked. Built from lines 26/30 without game data, so every status is
   listed; statuses gained before the pull and never removed are not seen.
 - Timeline markers on the dashboard DPS trend for the current pull: party
-  deaths (solid red), two-minute raid buffs (Battle Litany, Brotherhood,
-  Searing Light, Technical Finish, Chain Stratagem and the like; songs, heals
-  and mitigation are left out), enemy casts of 3 s or longer, and wipe/victory. Hover a
-  line for its label. The compact overlay does not show them.
+  deaths (solid red), enemy casts of 3 s or longer, and wipe/victory. Hover a
+  line for its label.
+- Raid buff alignment lanes below the dashboard DPS trend: one lane per
+  player's two-minute buff (Battle Litany, Brotherhood, Searing Light,
+  Technical Finish, Chain Stratagem and the like), labelled with the in-game
+  status icon, with a bar for each window it was up. Songs, heals and
+  mitigation are left out. Hovering the chart lists the buffs up at that
+  moment. The compact overlay shows neither markers nor lanes.
 - Uses explicit placeholders (`—`) whenever a source has not reported a value.
 
 Both surfaces share the same combat sources, normalization, store, and
@@ -376,6 +380,8 @@ injection, or gameplay modification.
 - Job icons from an MIT-licensed collection are bundled locally; the art is
   still derived from Square Enix IP and is used at the operator's discretion.
   See `src/assets/job-icons/README.md` for provenance and the license notice.
+  Raid buff status icons are game art exported from XIVAPI; see
+  `src/assets/status-icons/README.md`.
 - ECharts is lazy-loaded and only used for the DPS comparison trend.
 - The compact overlay fills its OverlayPlugin window and offers typeface,
   text-size, row-density, and opacity controls. Metric columns use fixed widths;

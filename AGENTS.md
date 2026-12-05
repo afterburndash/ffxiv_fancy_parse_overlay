@@ -174,7 +174,8 @@ material, not a specification of the current build.
 - **Job colors:** FFLogs palette in `src/core/models/jobs.ts`, including VPR and
   PCT; Blue Mage keeps its existing blue. The compact overlay renders bare job
   icons beside names; the dashboard keeps tinted badges. Provenance is documented
-  in `src/assets/job-icons/README.md`.
+  in `src/assets/job-icons/README.md`; raid buff status icons in
+  `src/assets/status-icons/README.md`.
 - **Charts:** ECharts is lazy-loaded and dashboard-only. Total = cumulative
   encounter DPS; Current = rolling five-second damage delta. Prior pulls are grey
   lines, newest ten shown, scoped by encounter title.

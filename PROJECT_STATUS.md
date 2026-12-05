@@ -131,8 +131,9 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Settings sheet with persisted preferences and reconnect.
 - Status uptime per party member in the Diagnostics sheet (lines 26/30,
   merged across sources, this or previous pull).
-- Timeline markers on the dashboard DPS trend (deaths, two-minute raid buffs,
-  enemy casts ≥ 3 s, wipe/victory); dashboard only.
+- Timeline markers on the dashboard DPS trend (deaths, enemy casts ≥ 3 s,
+  wipe/victory) and raid buff alignment lanes (two-minute buffs with status
+  icons and up-time bars); dashboard only.
 - Diagnostics sheet with a death recap (last hits/heals within 10 s, sampled
   HP, active statuses; this or previous pull), counters, warnings, recent log
   lines, and raw CombatData.

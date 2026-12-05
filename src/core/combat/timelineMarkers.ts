@@ -13,6 +13,9 @@ export interface TimelineMarker {
   elapsedMs: number;
   kind: TimelineMarkerKind;
   label: string;
+  /** Raid buffs only: the English status name and how long it stayed up, if known. */
+  status?: string;
+  durationMs?: number;
 }
 
 export interface TimelineMarkerOptions {
@@ -63,10 +66,13 @@ export function buildTimelineMarkers(
   if (startedAt === undefined) return [];
 
   const markers: TimelineMarker[] = [];
-  /** `status|source` → when that use was marked. */
-  const lastRaidBuff = new Map<string, number>();
+  /** `status|source` → the marker for that use, and when it was first gained. */
+  const lastRaidBuff = new Map<string, { at: number; marker?: TimelineMarker }>();
   const add = (id: string, at: number, kind: TimelineMarkerKind, label: string) => {
-    if (at >= startedAt) markers.push({ id, elapsedMs: at - startedAt, kind, label });
+    if (at < startedAt) return undefined;
+    const marker: TimelineMarker = { id, elapsedMs: at - startedAt, kind, label };
+    markers.push(marker);
+    return marker;
   };
 
   for (const event of log.events) {
@@ -84,10 +90,20 @@ export function buildTimelineMarkers(
       case 'buff': {
         if (!isPlayerId(event.sourceId) || !event.actionName || !RAID_BUFFS.has(event.actionName)) break;
         const key = `${event.actionName}|${event.sourceId}`;
-        const last = lastRaidBuff.get(key);
-        if (last !== undefined && event.timestamp - last < RAID_BUFF_REUSE_MS) break;
-        lastRaidBuff.set(key, event.timestamp);
-        add(event.id, event.timestamp, 'raid-buff', `${event.actionName} · ${event.sourceName ?? '—'}`);
+        let use = lastRaidBuff.get(key);
+        if (!use || event.timestamp - use.at >= RAID_BUFF_REUSE_MS) {
+          const marker = add(event.id, event.timestamp, 'raid-buff', `${event.actionName} · ${event.sourceName ?? '—'}`);
+          if (marker) marker.status = event.actionName;
+          use = { at: event.timestamp, marker };
+          lastRaidBuff.set(key, use);
+        }
+        // The buff is up until the latest expiry of any gain in this use.
+        if (use.marker && event.durationMs !== undefined && event.durationMs > 0) {
+          use.marker.durationMs = Math.max(
+            use.marker.durationMs ?? 0,
+            event.timestamp + event.durationMs - use.at,
+          );
+        }
         break;
       }
 
@@ -106,11 +122,12 @@ export function buildTimelineMarkers(
 
   markers.sort((left, right) => left.elapsedMs - right.elapsedMs);
 
-  // Collapse same-kind clusters (e.g. several deaths to one mechanic).
+  // Collapse same-kind clusters (e.g. several deaths to one mechanic). Raid
+  // buffs stay separate: their overlap is the point.
   const grouped: TimelineMarker[] = [];
   const lastByKind = new Map<TimelineMarkerKind, TimelineMarker>();
   for (const marker of markers) {
-    const previous = lastByKind.get(marker.kind);
+    const previous = marker.kind === 'raid-buff' ? undefined : lastByKind.get(marker.kind);
     if (previous && marker.elapsedMs - previous.elapsedMs <= groupMs) {
       if (!previous.label.split(' / ').includes(marker.label)) {
         previous.label = `${previous.label} / ${marker.label}`;

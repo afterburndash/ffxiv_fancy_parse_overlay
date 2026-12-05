@@ -8,7 +8,9 @@ import { formatDuration, formatRate } from '@/lib/format';
 import { getJobDefinition } from '@/core/models/jobs';
 import {
   buildDpsChartOption,
+  buildRaidBuffLanes,
   DPS_METRIC_LABELS,
+  RAID_BUFF_LANE_PX,
   DPS_TREND_MODE_LABELS,
 } from './dpsChartOptions';
 import { useDpsTrend } from './useDpsTrend';
@@ -193,6 +195,7 @@ export function DpsTrendChart({
 
   const memberView = metric === 'raid' && scope === 'members';
   const overlay = surface === 'overlay';
+  const laneCount = overlay ? 0 : buildRaidBuffLanes(markers).length;
 
   return (
     <div className={overlay ? 'ol-trend-chart' : 'relative'}>
@@ -205,6 +208,8 @@ export function DpsTrendChart({
             : `${DPS_METRIC_LABELS[metric]} ${DPS_TREND_MODE_LABELS[mode].toLowerCase()} view across the current and previous pulls`
         }
         className={overlay ? 'ol-trend-canvas' : 'h-[176px] w-full'}
+        // The plot keeps its 176 px; raid-buff lanes add height below it.
+        style={laneCount > 0 ? { height: 176 + laneCount * RAID_BUFF_LANE_PX + 8 } : undefined}
       />
       {markers.length > 0 ? (
         <p className="sr-only">

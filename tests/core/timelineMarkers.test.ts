@@ -89,6 +89,23 @@ describe('buildTimelineMarkers', () => {
     ]);
   });
 
+  it('keeps simultaneous raid buffs separate and records how long each stayed up', () => {
+    const markers = buildTimelineMarkers({
+      startedAt: START,
+      events: [
+        buff(10, 1, { durationMs: 20_000 }),
+        buff(10.5, 1, { actionName: 'Brotherhood', sourceName: 'Aria Voss', durationMs: 20_000 }),
+        // A later partial re-gain in the same use extends the window.
+        buff(25, 2, { durationMs: 8_000 }),
+      ],
+    });
+
+    expect(markers.map((marker) => [marker.elapsedMs, marker.status, marker.durationMs])).toEqual([
+      [10_000, 'Battle Litany', 23_000],
+      [10_500, 'Brotherhood', 20_000],
+    ]);
+  });
+
   it('collapses same-kind markers within the group window', () => {
     const markers = buildTimelineMarkers({
       startedAt: START,

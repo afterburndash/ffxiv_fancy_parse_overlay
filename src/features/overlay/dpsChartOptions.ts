@@ -14,6 +14,7 @@ import type {
 } from '@/core/combat/timelineMarkers';
 import { hexToRgba } from '@/lib/color';
 import { formatCompact, formatDuration, formatRate } from '@/lib/format';
+import { raidBuffAbbreviation, raidBuffIconSrc } from './raidBuffIcons';
 
 export type { DpsChartScope, DpsMetric, DpsTrendMode };
 export type DpsChartPresentation = 'standard' | 'telemetry';
@@ -62,11 +63,41 @@ export const DPS_TREND_MODE_LABELS: Record<DpsTrendMode, string> = {
   current: 'Current',
 };
 
+/** Pixel height of one raid-buff lane below the plot. */
+export const RAID_BUFF_LANE_PX = 16;
+
+export interface RaidBuffLane {
+  /** `Status · Player`; one lane per player's buff. */
+  key: string;
+  status: string;
+  windows: { startMs: number; endMs: number }[];
+}
+
+/** Raid-buff markers grouped into lanes in order of first use. */
+export function buildRaidBuffLanes(markers: readonly TimelineMarker[]): RaidBuffLane[] {
+  const lanes = new Map<string, RaidBuffLane>();
+  for (const marker of markers) {
+    if (marker.kind !== 'raid-buff' || !marker.status) continue;
+    let lane = lanes.get(marker.label);
+    if (!lane) {
+      lane = { key: marker.label, status: marker.status, windows: [] };
+      lanes.set(marker.label, lane);
+    }
+    // Missing duration: draw a short stub so the use is still visible.
+    lane.windows.push({
+      startMs: marker.elapsedMs,
+      endMs: marker.elapsedMs + (marker.durationMs ?? 1_000),
+    });
+  }
+  return [...lanes.values()];
+}
+
 function colorWithAlpha(color: string, alpha: number): string {
   return hexToRgba(color, alpha);
 }
 
 interface TooltipItem {
+  axisValue?: unknown;
   value?: unknown;
   seriesName?: string;
   color?: string;
@@ -76,6 +107,7 @@ function buildTooltip(
   params: unknown,
   metric: DpsMetric,
   mode: DpsTrendMode,
+  lanes: readonly RaidBuffLane[],
 ): string {
   const list = (Array.isArray(params) ? params : [params]).filter(
     (item): item is TooltipItem => typeof item === 'object' && item !== null,
@@ -84,7 +116,8 @@ function buildTooltip(
   const firstValue = list.find((item) => Array.isArray(item.value))?.value;
   if (!Array.isArray(firstValue)) return '';
 
-  const elapsed = Number(firstValue[0]);
+  // Prefer the pointer position: buff-lane points snap to window edges.
+  const elapsed = Number(list[0]?.axisValue ?? firstValue[0]);
   if (!Number.isFinite(elapsed)) return '';
 
   const rows = list.flatMap((item) => {
@@ -102,6 +135,16 @@ function buildTooltip(
         `</div>`,
     ];
   });
+
+  const activeBuffs = lanes.filter((lane) =>
+    lane.windows.some((window) => elapsed >= window.startMs && elapsed <= window.endMs),
+  );
+  if (activeBuffs.length > 0) {
+    rows.push(
+      `<div style="margin-top:6px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;opacity:.58">Buffs up</div>` +
+        activeBuffs.map((lane) => `<div style="margin-top:2px;opacity:.86">${lane.key}</div>`).join(''),
+    );
+  }
 
   if (rows.length === 0) return '';
 
@@ -232,7 +275,13 @@ export function buildDpsChartOption({
     wipe: colors.foreground,
     victory: colors.foreground,
   };
-  const markerSeries = markers.length === 0
+  // Raid buffs get their own lanes below the plot instead of vertical lines.
+  const lineMarkers = markers.filter((marker) => marker.kind !== 'raid-buff');
+  const lanes = tight ? [] : buildRaidBuffLanes(markers);
+  const stripHeight = lanes.length * RAID_BUFF_LANE_PX;
+  const hasStrip = lanes.length > 0;
+
+  const markerSeries = lineMarkers.length === 0
     ? []
     : [
         {
@@ -253,7 +302,7 @@ export function buildDpsChartOption({
                 fontSize: 10 * textScale,
               },
             },
-            data: markers.map((marker) => ({
+            data: lineMarkers.map((marker) => ({
               name: marker.label,
               xAxis: marker.elapsedMs,
               lineStyle: {
@@ -269,22 +318,110 @@ export function buildDpsChartOption({
         },
       ];
 
+  const buffColor = colorWithAlpha(primaryColor, 0.6);
+  const laneSeries = lanes.map((lane) => ({
+    name: lane.key,
+    type: 'line' as const,
+    xAxisIndex: 1,
+    yAxisIndex: 1,
+    // Each window is a thick segment; '-' breaks the line between windows.
+    data: lane.windows.flatMap((window) => [
+      [window.startMs, lane.key],
+      [window.endMs, lane.key],
+      '-',
+    ]),
+    symbol: 'none',
+    connectNulls: false,
+    silent: true,
+    animation: false,
+    lineStyle: { width: RAID_BUFF_LANE_PX - 6, color: buffColor, cap: 'butt' as const },
+    itemStyle: { color: buffColor },
+    z: 2,
+  }));
+
+  const xMax = maxElapsed(points, memberView ? [] : previousPulls, durationMs);
+  const xAxisLabel = {
+    color: axisColor,
+    fontSize: 9 * textScale,
+    ...(tight ? { margin: 4 } : {}),
+    formatter: (value: number) => formatDuration(value),
+  };
+  const xSplitLine = telemetry
+    ? { show: true, lineStyle: { color: colors.gridLine, type: 'solid' } }
+    : { show: false };
+  const xAxisBase = { type: 'value', min: 0, max: xMax, axisLine: { show: false }, axisTick: { show: false } };
+  const iconRich = Object.fromEntries(
+    lanes.flatMap((lane, index) => {
+      const src = raidBuffIconSrc(lane.status);
+      return src ? [[`i${index}`, { height: RAID_BUFF_LANE_PX - 2, width: (RAID_BUFF_LANE_PX - 2) * 0.75, backgroundColor: { image: src } }]] : [];
+    }),
+  );
+  const mainGrid = tight
+    ? {
+        left: Math.round(27 * textScale),
+        right: Math.round(12 * textScale),
+        top: Math.round(7 * textScale),
+        bottom: Math.round(15 * textScale),
+      }
+    : {
+        left: Math.round((telemetry ? 52 : 46) * textScale),
+        right: 14,
+        top: 16,
+        bottom: Math.round(26 * textScale) + (hasStrip ? stripHeight + 8 : 0),
+      };
+
+  const valueYAxis = {
+    type: 'value',
+    min: 0,
+    splitNumber: 3,
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: {
+      color: axisColor,
+      fontSize: 9 * textScale,
+      ...(tight ? { margin: 4 } : {}),
+      formatter: (value: number) => formatCompact(value),
+    },
+    splitLine: {
+      lineStyle: {
+        color: colors.gridLine,
+        type: telemetry ? 'solid' : 'dashed',
+      },
+    },
+  };
+  const laneYAxis = {
+    type: 'category',
+    gridIndex: 1,
+    inverse: true,
+    data: lanes.map((lane) => lane.key),
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { show: false },
+    axisLabel: {
+      margin: 6,
+      color: axisColor,
+      fontSize: 8 * textScale,
+      fontWeight: 600,
+      rich: iconRich,
+      formatter: (_: string, index: number) => {
+        const lane = lanes[index];
+        if (!lane) return '';
+        return iconRich[`i${index}`] ? `{i${index}|}` : raidBuffAbbreviation(lane.status);
+      },
+    },
+  };
+
   return {
     animationDuration: 280,
     animationEasing: 'cubicOut',
-    grid: tight
-      ? {
-          left: Math.round(27 * textScale),
-          right: Math.round(12 * textScale),
-          top: Math.round(7 * textScale),
-          bottom: Math.round(15 * textScale),
-        }
-      : {
-          left: Math.round((telemetry ? 52 : 46) * textScale),
-          right: 14,
-          top: 16,
-          bottom: Math.round(26 * textScale),
-        },
+    grid: hasStrip
+      ? [
+          mainGrid,
+          { left: mainGrid.left, right: mainGrid.right, bottom: Math.round(26 * textScale), height: stripHeight },
+        ]
+      : mainGrid,
+    // Hovering the buff lanes drives the same tooltip as the plot.
+    ...(hasStrip ? { axisPointer: { link: [{ xAxisIndex: 'all' }] } } : {}),
     tooltip: {
       trigger: 'axis',
       backgroundColor:
@@ -297,46 +434,19 @@ export function buildDpsChartOption({
         type: 'line',
         lineStyle: { color: colorWithAlpha(primaryColor, 0.32) },
       },
-      formatter: (params: unknown) => buildTooltip(params, metric, mode),
+      formatter: (params: unknown) => buildTooltip(params, metric, mode, lanes),
     },
-    xAxis: {
-      type: 'value',
-      min: 0,
-      max: maxElapsed(points, memberView ? [] : previousPulls, durationMs),
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: {
-        color: axisColor,
-        fontSize: 9 * textScale,
-        ...(tight ? { margin: 4 } : {}),
-        formatter: (value: number) => formatDuration(value),
-      },
-      splitLine: telemetry
-        ? { show: true, lineStyle: { color: colors.gridLine, type: 'solid' } }
-        : { show: false },
-    },
-    yAxis: {
-      type: 'value',
-      min: 0,
-      splitNumber: 3,
-      axisLine: { show: false },
-      axisTick: { show: false },
-      axisLabel: {
-        color: axisColor,
-        fontSize: 9 * textScale,
-        ...(tight ? { margin: 4 } : {}),
-        formatter: (value: number) => formatCompact(value),
-      },
-      splitLine: {
-        lineStyle: {
-          color: colors.gridLine,
-          type: telemetry ? 'solid' : 'dashed',
-        },
-      },
-    },
+    xAxis: hasStrip
+      ? [
+          { ...xAxisBase, axisLabel: { show: false }, splitLine: xSplitLine },
+          { ...xAxisBase, gridIndex: 1, axisLabel: xAxisLabel, splitLine: xSplitLine },
+        ]
+      : { ...xAxisBase, axisLabel: xAxisLabel, splitLine: xSplitLine },
+    yAxis: hasStrip ? [valueYAxis, laneYAxis] : valueYAxis,
     series: [
       ...(memberView ? memberSeries : [...previousSeries, currentSeries]),
       ...markerSeries,
+      ...laneSeries,
     ],
   };
 }
