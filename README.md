@@ -88,6 +88,10 @@ same time:
 - Death recap (Diagnostics sheet): for each party death in this or the previous
   pull, the last hits and heals within 10 s (crit/direct hit, ACT's sampled HP)
   and the statuses the player had.
+- Status uptime (Diagnostics sheet): for each party member, the share of this
+  or the previous pull each status was up, merged across sources, with enemy
+  debuffs marked. Built from lines 26/30 without game data, so every status is
+  listed; statuses gained before the pull and never removed are not seen.
 - Timeline markers on the dashboard DPS trend for the current pull: party
   deaths (solid red), raid buffs (a player status that lands on four or more
   players within 2 s), enemy casts of 3 s or longer, and wipe/victory. Hover a

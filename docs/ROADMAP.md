@@ -158,7 +158,8 @@ Priority is confidence against real ACT installations before adding a backend.
    - ~~Death recap~~ — done 2026-12-05 (Diagnostics sheet, current/previous pull).
    - ~~Encounter timeline markers~~ — done 2026-12-05 (deaths, inferred raid
      buffs, enemy casts ≥ 3 s, line 33 wipe/victory; dashboard DPS trend).
-   - Buff/aura uptime from lines 26/30 (all statuses, no game data).
+   - ~~Buff/aura uptime~~ — done 2026-12-05 (party statuses from lines 26/30,
+     all statuses, no game data). Enemy debuff uptime is not captured yet.
 
 8. **Accessibility and resilience**
    - Keyboard traversal and focus trap polish for sheets.

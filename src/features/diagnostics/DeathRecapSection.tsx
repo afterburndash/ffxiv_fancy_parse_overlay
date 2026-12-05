@@ -4,9 +4,9 @@ import { Segmented, type SegmentedOption } from '@/components/ui/segmented';
 import type { DeathRecap, DeathRecapHit } from '@/core/combat/deathRecap';
 import { formatDuration, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { useDeathRecaps, type DeathRecapScope } from './useDeathRecaps';
+import { useDeathRecaps, type PullScope } from './usePullLogViews';
 
-const SCOPE_OPTIONS: readonly SegmentedOption<DeathRecapScope>[] = [
+const SCOPE_OPTIONS: readonly SegmentedOption<PullScope>[] = [
   { value: 'current', label: 'This pull' },
   { value: 'previous', label: 'Previous pull' },
 ];
@@ -79,7 +79,7 @@ function RecapCard({ recap }: { recap: DeathRecap }) {
 
 /** Party deaths for a pull, recorded from ACT log lines whether or not this sheet is open. */
 export function DeathRecapSection() {
-  const [scope, setScope] = useState<DeathRecapScope>('current');
+  const [scope, setScope] = useState<PullScope>('current');
   const recaps = useDeathRecaps(scope);
 
   return (

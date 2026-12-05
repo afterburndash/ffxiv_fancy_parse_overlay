@@ -317,7 +317,7 @@ On failure the adapter:
 | Data | Limit | Rationale |
 | --- | --- | --- |
 | Recent log events | 300 | Diagnostics sheet list. |
-| Pull diagnostic events | 20,000 per pull, current + previous pull | Death recaps and timeline markers; raw `line`/`rawLine` dropped (~4 MB worst case), memory only. |
+| Pull diagnostic events | 20,000 per pull, current + previous pull | Death recaps, timeline markers and status uptime; raw `line`/`rawLine` dropped (~4 MB worst case), memory only. |
 | Protocol warnings | 50 | Prevent malformed streams from growing memory. |
 | DPS history | 1500 | 25 minutes at one snapshot per second. |
 | Raw CombatData | Latest only | Full payload can be large. |

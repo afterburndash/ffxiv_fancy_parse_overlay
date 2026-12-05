@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { formatNumber, formatRelativeTime } from '@/lib/format';
 import { useNow } from '@/features/overlay/useNow';
+import { AuraUptimeSection } from './AuraUptimeSection';
 import { DeathRecapSection } from './DeathRecapSection';
 
 interface DiagnosticsSheetProps {
@@ -170,7 +171,7 @@ function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>)
       open
       onClose={onClose}
       title="Diagnostics"
-      description="Death recaps, protocol health, recent warnings, and the latest normalized payload."
+      description="Death recaps, status uptime, protocol health, recent warnings, and the latest normalized payload."
       width="lg"
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -194,6 +195,8 @@ function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>)
     >
       <div className="space-y-6">
         <DeathRecapSection />
+
+        <AuraUptimeSection />
 
         <section>
           <div className="flex items-center justify-between gap-3">

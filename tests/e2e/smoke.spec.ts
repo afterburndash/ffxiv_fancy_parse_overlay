@@ -73,5 +73,17 @@ test.describe('simulation smoke test', () => {
     await expect(markers).toContainText('Battle Litany · ');
     await expect(markers).toContainText('Gilded');
   });
+
+  test('shows status uptime for the local player', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/?mode=simulation&overlay=1');
+    await expect(page.getByText('00:01', { exact: true }).first()).toBeVisible();
+    await page.clock.runFor(60_000);
+
+    await page.getByRole('button', { name: 'Open diagnostics' }).click();
+    const uptime = page.getByRole('region', { name: 'Status uptime' });
+    await expect(uptime.getByText('Aria Voss', { exact: false }).first()).toBeVisible();
+    await expect(uptime.getByText('Battle Litany').first()).toBeVisible();
+  });
 });
 

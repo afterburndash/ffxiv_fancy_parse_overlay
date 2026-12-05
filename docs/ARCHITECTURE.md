@@ -155,7 +155,7 @@ src/
     models/            Framework-free domain types and job metadata
   features/
     compact/           Compact header, party rows, footer, overlay settings
-    diagnostics/       Diagnostics sheet, death recap section
+    diagnostics/       Diagnostics sheet, death recap and status uptime sections
     graphic-realism/   Alternative dashboard + compact overlay presentation
     readout/           Chart-led dashboard + quiet-row compact overlay
     overlay/           Dashboard header, roster, focus, totals, trend, dock
@@ -413,8 +413,9 @@ and only player-involved events (`isPullDiagnosticEvent`) are emitted.
 state) keeps those events for the current and previous pull, 20,000 each, without
 raw lines. A pull starts on the line 260 ACT-combat rising edge or the first
 active snapshot of a new encounter; announcements within 10 s are merged.
-`useDeathRecaps` re-reads it on a 1 s tick and recomputes
-`core/combat/deathRecap.ts` only when `revision` changed, so raid-rate lines
+`features/diagnostics/usePullLogViews.ts` (`useDeathRecaps`, `useAuraUptime`)
+re-reads it on a 1 s tick and recomputes `core/combat/deathRecap.ts` /
+`core/combat/auraUptime.ts` only when `revision` changed, so raid-rate lines
 never re-render React or copy arrays. `useTimelineMarkers` does the same for
 `core/combat/timelineMarkers.ts` (deaths, inferred raid buffs, enemy casts of
 3 s or longer, line 33 wipe/victory). The dashboard `DpsTrendChart` draws them

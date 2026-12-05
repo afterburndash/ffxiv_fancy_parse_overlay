@@ -126,6 +126,8 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Prior-pull comparison: up to ten earlier pulls of the same encounter as grey
   lines, with progressive fading and a clear-history action.
 - Settings sheet with persisted preferences and reconnect.
+- Status uptime per party member in the Diagnostics sheet (lines 26/30,
+  merged across sources, this or previous pull).
 - Timeline markers on the dashboard DPS trend (deaths, inferred raid buffs,
   enemy casts ≥ 3 s, wipe/victory); dashboard only.
 - Diagnostics sheet with a death recap (last hits/heals within 10 s, sampled
@@ -244,8 +246,8 @@ Run again on 2026-12-05 (Windows, Node 26.13.1, npm 11.20.0):
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 37 files, 282 tests pass |
-| `npm run test:e2e` | 21 Playwright tests pass |
+| `npm test` | 38 files, 289 tests pass |
+| `npm run test:e2e` | 22 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
 | Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here). Direct CEF transport confirmed in-game 2026-12-05 (manual check: pulls, zone change, idle, reload) |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
