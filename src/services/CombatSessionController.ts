@@ -121,6 +121,7 @@ export class CombatSessionController {
     const store = useCombatStore.getState();
     store.resetSession({ preserveHistory });
     store.setSource(mode);
+    if (mode === 'live' && !preserveHistory) store.restorePullHistory();
     this.activeMode = mode;
 
     const source = await this.createSource(mode);

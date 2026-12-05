@@ -146,8 +146,8 @@ Priority is confidence against real ACT installations before adding a backend.
    - Per-encounter overlay visibility rules.
 
 6. **Pull comparison persistence**
-   - Persist completed pull histories in a bounded local store so a dashboard
-     reload does not lose the session.
+   - ~~Persist completed pull histories in a bounded local store~~ — shipped
+     2026-12-05 (newest 11 live pulls in `localStorage`).
    - Share history between dashboard windows without mixing two live sessions.
    - Add per-boss filtering, pull labels, and optional trend smoothing.
    - Provide explicit export/delete controls for retained fight data.

@@ -22,6 +22,7 @@ import type {
   ZoneInfo,
 } from '@/core/models/combat';
 import type { CombatEvent, DomainEvent } from '@/core/models/events';
+import { loadPullHistory, savePullHistory } from './pullHistoryStorage';
 
 const EMPTY_CONNECTION: ConnectionState = {
   status: 'idle',
@@ -80,6 +81,8 @@ interface CombatStoreState {
   applyEvent(event: DomainEvent): void;
   clearWarnings(): void;
   clearPullHistory(): void;
+  /** Load saved live pulls into the comparison history. */
+  restorePullHistory(): void;
   resetSession(options?: ResetSessionOptions): void;
 }
 
@@ -500,6 +503,8 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
           : undefined,
     })),
 
+  restorePullHistory: () => set({ pastPulls: loadPullHistory() }),
+
   resetSession: (options) =>
     set((state) => ({
       ...initialState(),
@@ -509,3 +514,11 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
         : null,
     })),
 }));
+
+// Persist live pull history only; simulated pulls are never saved. Clearing it
+// while live removes the saved copy too.
+useCombatStore.subscribe((state, previous) => {
+  if (state.pastPulls !== previous.pastPulls && state.source === 'live') {
+    savePullHistory(state.pastPulls);
+  }
+});

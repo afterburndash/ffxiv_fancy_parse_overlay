@@ -10,5 +10,9 @@ export const WARNING_LIMIT = 50;
 export const DPS_HISTORY_LIMIT = 1_500;
 export const PULL_HISTORY_LIMIT = 40;
 export const COMPARISON_PULL_LIMIT = 10;
+// The comparison chart shows at most 10 prior pulls plus the latest; saving
+// more would only spend localStorage quota (about 5 MB per origin).
+export const PERSISTED_PULL_LIMIT = COMPARISON_PULL_LIMIT + 1;
+export const PULL_HISTORY_STORAGE_KEY = 'ffxiv-combat-companion:pull-history';
 export const SIMULATION_AUTO_RESTART_MS = 6_000;
 export const SETTINGS_STORAGE_KEY = 'ffxiv-combat-companion:settings';

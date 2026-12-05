@@ -180,7 +180,11 @@ material, not a specification of the current build.
   lines, newest ten shown, scoped by encounter title.
 - **Retention:** 40 completed pulls in memory (10 displayed), 1500 DPS points,
   300 log lines, 50 warnings. Only the latest completed pull is retained for the
-  party table between attempts.
+  party table between attempts. The newest 11 live pulls are saved in `localStorage`
+  (`ffxiv-combat-companion:pull-history`)
+  and restored when the live source starts; simulated pulls are never saved, and
+  the clear-comparison button removes the saved copy. Restored pulls get
+  `saved-…` IDs because live IDs restart at `live-1` per adapter session.
 - **Settings sync:** `localStorage` key
   `ffxiv-combat-companion:settings`; same-origin windows rehydrate on `storage`
   events. OverlayPlugin CEF windows are separate origins and keep independent

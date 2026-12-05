@@ -306,9 +306,11 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 7. **Display settings sync is origin-scoped.** Dashboard and compact windows on
    the same browser origin sync; an OverlayPlugin CEF window keeps independent
    settings.
-8. **Pull comparison history is session-only.** It is held in memory, capped at
-   40 pulls (newest ten displayed), filtered by encounter title, and lost on
-   reload or data-source change. It is not shared between surfaces.
+8. **Pull comparison history is saved per window origin, not synced.** It is
+   held in memory (40 pulls, newest ten displayed, filtered by encounter title);
+   the newest 11 live pulls are saved to `localStorage` and restored on reload.
+   Simulated pulls are never saved. Open windows do not sync with each other,
+   and OverlayPlugin CEF windows keep separate storage. No export yet.
 9. **Only the latest completed pull is retained for the party table.** The full
    result is kept in memory until the next active pull or a data-source change;
    it is not a historical fight list yet.
@@ -319,8 +321,8 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 ## Recommended next actions
 
 1. ~~Validate the direct CEF transport~~ — validated in-game on 2026-12-05.
-2. Persist pull-comparison history with bounded retention and explicit delete
-   controls, then share it between dashboard windows without mixing sessions.
+2. ~~Persist pull-comparison history~~ — live pulls saved locally (2026-12-05);
+   cross-window sync and export remain.
 3. Add overlay scale/width presets for common game resolutions; opacity,
    typeface, text size, and density are already implemented.
 4. Add column and sort configuration for different overlay sizes.

@@ -73,8 +73,9 @@ same time:
 - Supports compact and expanded layouts, three themes, and configurable columns.
 - Plots a DPS trend that toggles between personal and raid DPS, with up to ten
   earlier pulls of the same encounter drawn as low-opacity grey comparison lines.
-- Keeps completed pull histories in memory for the current session and lets you
-  clear the comparison explicitly.
+- Saves the most recent live pulls in the browser's local storage so a reload
+  keeps the comparison chart, and lets you clear it explicitly. Simulated pulls
+  are never saved.
 - When a pull ends and ACT resets the live series, the chart falls back to the
   latest completed pull so it remains reviewable between attempts.
 - Retention covers the full party table as well: the final snapshot and roster are
@@ -100,7 +101,7 @@ job-colored line per party member for the displayed pull. Each completed pull of
 the same encounter is retained in memory, and the newest ten are drawn as grey
 lines beneath the active pull. Older lines are progressively fainter. Hovering the
 chart lists each pull's value at that elapsed time, and a clear button removes the
-comparison history for the session.
+comparison history, including the saved copy.
 
 ![DPS comparison across pulls](docs/assets/overlay-dps-comparison.png)
 
@@ -374,9 +375,10 @@ injection, or gameplay modification.
   open (except line 260, InCombat, which drives new-pull detection).
 - Theme/column sync between surfaces works for same-origin browser windows.
   OverlayPlugin CEF windows keep independent local settings.
-- Pull comparison history is session-only and in-memory: it is not written to
-  storage, shared between dashboard windows, or sent to a backend. Retained pulls
-  reset when the data source changes or the dashboard reloads. Up to ten prior
+- Pull comparison history keeps the newest 11 live pulls in this browser's local
+  storage (never uploaded). Open windows do not sync with each other, and the
+  in-game overlay keeps its own copy. History resets when the data source
+  changes. Up to ten prior
   pulls are shown, and only pulls with a matching encounter title are compared.
 - The production build uses ES modules and must be served over HTTP (for example
   `npm run preview`); opening `dist/*.html` from `file://` is blocked by Chromium.

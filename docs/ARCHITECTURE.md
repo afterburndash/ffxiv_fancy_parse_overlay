@@ -365,9 +365,13 @@ active points, matching prior pulls, metric, and theme colors. Previous series
 use grey with opacity increasing by recency; the active series alone uses the
 theme accent and area fill.
 
-History is deliberately in-memory for this milestone. It survives source
-reconnects in the same tab, is cleared when changing data sources or simulation
-scenarios, and is not persisted or shared between windows.
+History survives source reconnects in the same tab and is cleared when changing
+data sources or simulation scenarios. `src/store/pullHistoryStorage.ts` saves the
+newest 11 live pulls to `localStorage` whenever `pastPulls` changes while the
+source is live (a store subscription), validates them with Zod on load, and the
+session controller restores them when a live source starts fresh. Restored pulls
+get `saved-<completedAt>-<n>` IDs because live IDs restart at `live-1`. Open
+windows are not synced.
 
 ### Completed pull display
 
@@ -462,8 +466,8 @@ Same-origin dashboard/overlay windows rehydrate on `storage` events through
 - **New surfaces:** add an HTML entry to `build.rolldownOptions.input`, mount the
   shared stores/controller in its entry module, and compose existing view-model
   hooks. Keep OverlayPlugin access out of the new components.
-- **Persistent pull comparison:** promote `pastPulls` into a dedicated persisted
-  store or backend endpoint. The chart only needs the `PullHistoryEntry[]` shape,
+- **Persistent pull comparison:** `pastPulls` is saved locally today; a backend
+  endpoint could replace `pullHistoryStorage.ts`. The chart only needs the `PullHistoryEntry[]` shape,
   so rendering and selection code can remain unchanged.
 
 ## Testing strategy

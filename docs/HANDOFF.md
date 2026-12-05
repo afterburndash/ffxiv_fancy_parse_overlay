@@ -77,9 +77,9 @@ is occupied, free it first; the Playwright config starts its own dev server.
 ## Next steps, in priority order
 
 1. ~~Validate the direct CEF API transport~~ — done 2026-12-05.
-2. **Persist bounded pull history** with explicit delete controls, sharing it
-   between dashboard windows without mixing live sessions (`pastPulls` is
-   currently in-memory, 40 retained / 10 displayed).
+2. ~~Persist bounded pull history~~ — newest 11 live pulls saved locally
+   (2026-12-05). Open follow-ups: cross-window sync without mixing live
+   sessions, and export.
 3. **Add overlay scale/width presets** for common game resolutions. Opacity,
    typeface, text size, and row density already exist.
 4. **Improve diagnostics** (death recap, aura uptime, encounter timeline) only
@@ -94,8 +94,8 @@ is occupied, free it first; the Playwright config starts its own dev server.
   release; milestone names in the roadmap are already coherent.
 - **Untracked scratch items?** Recommended: leave them alone; ask before
   deleting or ignoring them.
-- **Which work to start first?** Recommended: persisted pull history; it also
-  fixes the empty DPS chart after an overlay reload.
+- **Which work to start first?** Recommended: fix the two failing compact-overlay
+  e2e tests (column alignment, opacity), then overlay scale/width presets.
 
 ## Working conventions (full list in `AGENTS.md`)
 
