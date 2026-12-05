@@ -61,8 +61,10 @@ is occupied, free it first; the Playwright config starts its own dev server.
   synchronized capture with zero protocol warnings. Evidence is the anonymized
   fixtures in `tests/fixtures/live/` plus normalization/roster-merge tests, not
   a reproducible CI run. Repeating it needs ACT and a live session.
-- The direct `window.OverlayPluginApi` (CEF) transport is covered by mocks only;
-  other ACT versions and OverlayPlugin field variance remain uncheckable here.
+- **Direct CEF transport (2026-12-05):** the compact overlay in OverlayPlugin
+  without `OVERLAY_WS` reported transport `cef` (settings-sheet footer) and
+  passed pulls, zone change, idle, and overlay reload. Manual check, no
+  fixtures. Other ACT versions and field variance remain uncheckable here.
 - Screenshots in `docs/assets/` are synthetic-data captures from earlier work.
 
 ## In progress / blocked / explicitly out of scope
@@ -74,9 +76,7 @@ is occupied, free it first; the Playwright config starts its own dev server.
 
 ## Next steps, in priority order
 
-1. **Validate the direct CEF API transport in a real OverlayPlugin install.**
-   WebSocket has real-session evidence; CEF has mocks only. This is the last
-   live-integration confidence gap.
+1. ~~Validate the direct CEF API transport~~ — done 2026-12-05.
 2. **Persist bounded pull history** with explicit delete controls, sharing it
    between dashboard windows without mixing live sessions (`pastPulls` is
    currently in-memory, 40 retained / 10 displayed).
@@ -94,8 +94,8 @@ is occupied, free it first; the Playwright config starts its own dev server.
   release; milestone names in the roadmap are already coherent.
 - **Untracked scratch items?** Recommended: leave them alone; ask before
   deleting or ignoring them.
-- **Which work to start first?** Recommended: CEF transport validation, since
-  it closes a real evidence gap before new features.
+- **Which work to start first?** Recommended: persisted pull history; it also
+  fixes the empty DPS chart after an overlay reload.
 
 ## Working conventions (full list in `AGENTS.md`)
 

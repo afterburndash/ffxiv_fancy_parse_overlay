@@ -39,7 +39,9 @@ gameplay modification. Keep it that way.
   capture showed the in-game CEF overlay and the headless compact overlay
   rendering identical values with zero protocol warnings. Anonymized
   single-player and eight-player payload fixtures are in `tests/fixtures/live/`.
-  Direct `window.OverlayPluginApi` CEF transport still has mock-only coverage.
+  Direct `window.OverlayPluginApi` CEF transport validated in-game on 2026-12-05 (pulls, zone
+  change, idle, overlay reload; footer of the compact settings sheet shows the
+  transport). Other ACT versions remain unchecked.
 - Latest verification results: see the table in
   [PROJECT_STATUS.md](PROJECT_STATUS.md#verification).
 - Two real ACT payload fixtures (single-player and eight-player) are covered by
@@ -318,8 +320,8 @@ assert canvas pixels in jsdom.
 
 1. **Validate live behavior in a real ACT + OverlayPlugin install** — done on
    2026-11-27 over WebSocket and in-game CEF; anonymized fixtures and tests
-   are committed. Direct `window.OverlayPluginApi` transport and further ACT
-   versions remain to be checked.
+   are committed. Direct `window.OverlayPluginApi` transport validated in-game on 2026-12-05;
+   further ACT versions remain to be checked.
 2. **Create the baseline commit** — already done; commit new work only when the
    user asks.
 3. **Harden encounter boundaries** — done for same-title back-to-back pulls via

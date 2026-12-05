@@ -121,7 +121,8 @@ For the current handoff state and immediate next actions, see
 Priority is confidence against real ACT installations before adding a backend.
 
 1. ~~Validate against real ACT sessions~~ — shipped above; direct
-   `window.OverlayPluginApi` transport and more ACT versions remain to check.
+   `window.OverlayPluginApi` transport validated in-game 2026-12-05; more ACT
+   versions remain to check.
 2. ~~Encounter boundary refinements~~ — shipped above; log-line based detection
    remains optional.
 

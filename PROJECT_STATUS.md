@@ -242,7 +242,7 @@ Run again on 2026-11-30 (Windows, Node 26.13.1, npm 11.20.0):
 | `npm test` | 30 files, 222 tests pass |
 | `npm run test:e2e` | 17 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
-| Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here) |
+| Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here). Direct CEF transport confirmed in-game 2026-12-05 (manual check: pulls, zone change, idle, reload) |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
 
 The e2e suite required a host-specific fix: `PLAYWRIGHT_BROWSERS_PATH` was
@@ -287,9 +287,9 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 
 ## Known limitations and risks
 
-1. **Direct OverlayPlugin API transport is still mock-tested only.** The live
-   validation used the WebSocket transport, including inside the in-game CEF
-   overlay; field variance across ACT versions remains to be confirmed.
+1. **Only one ACT/OverlayPlugin install has been validated.** WebSocket
+   (2026-11-27) and the direct CEF transport (2026-12-05) both passed in-game;
+   field variance across ACT versions remains to be confirmed.
 2. **Encounter identity is inferred.** There is no formal encounter ID in
    CombatData. Multiple signals reduce the risk, but a same-title pull with no
    duration or damage reset would still need log-based detection.
@@ -318,8 +318,7 @@ compatible with OverlayPlugin's Chromium 95 CEF.
 
 ## Recommended next actions
 
-1. Validate the direct `window.OverlayPluginApi` CEF transport in a real
-   OverlayPlugin install; WebSocket already has real-session evidence.
+1. ~~Validate the direct CEF transport~~ — validated in-game on 2026-12-05.
 2. Persist pull-comparison history with bounded retention and explicit delete
    controls, then share it between dashboard windows without mixing sessions.
 3. Add overlay scale/width presets for common game resolutions; opacity,

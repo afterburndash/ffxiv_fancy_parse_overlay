@@ -20,8 +20,8 @@ same time:
 > presentations, and the deterministic simulation are implemented and tested.
 > The live adapter passed a mocked OverlayPlugin API and a real ACT WebSocket
 > session on 2026-11-27 (in-game CEF and headless compact overlay matched with
-> zero protocol warnings). The direct `window.OverlayPluginApi` transport and
-> other ACT versions still have mock-only coverage. Screenshots use synthetic
+> zero protocol warnings). The direct `window.OverlayPluginApi` transport was
+> confirmed in-game on 2026-12-05; other ACT versions are unchecked. Screenshots use synthetic
 > data.
 
 ## What it does
@@ -350,8 +350,8 @@ injection, or gameplay modification.
 ## Known limitations
 
 - The live path was validated over WebSocket against a real ACT session, but the
-  direct CEF API transport and field variance across ACT versions still have
-  mock-only coverage.
+  direct CEF API transport was confirmed in-game on 2026-12-05; field variance
+  across ACT versions is unchecked.
 - Encounter boundaries are inferred from CombatData title, `isActive`,
   duration/cumulative-damage resets, and zone changes. Unusual ACT
   configurations may require further heuristics.

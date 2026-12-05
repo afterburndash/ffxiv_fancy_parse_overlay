@@ -43,6 +43,7 @@ import {
   VISUAL_MODE_OPTIONS,
 } from '@/features/settings/useSourceControls';
 import { useSettingsStore } from '@/store/settingsStore';
+import { useCombatStore } from '@/store/combatStore';
 
 interface CompactSettingsSheetProps {
   open: boolean;
@@ -197,6 +198,8 @@ export function CompactSettingsSheet({
   open,
   onClose,
 }: CompactSettingsSheetProps) {
+  // Visible text, not a tooltip: OverlayPlugin's CEF window renders no native tooltips.
+  const transport = useCombatStore((state) => state.connection.transport);
   const {
     theme,
     visualMode,
@@ -769,7 +772,7 @@ export function CompactSettingsSheet({
 
         <footer className="ol-settings-footer">
           <span className="ol-settings-footnote">
-            overlay.html · v{APP_VERSION}
+            overlay.html · v{APP_VERSION} · {transport}
           </span>
           <button
             type="button"
