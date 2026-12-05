@@ -50,6 +50,8 @@ export function buildTimelineMarkers(
 
   const markers: TimelineMarker[] = [];
   const bursts = new Map<string, BuffBurst>();
+  /** `status|source|target` → expiry (undefined = no known duration) for statuses currently up. */
+  const active = new Map<string, number | undefined>();
   const add = (id: string, at: number, kind: TimelineMarkerKind, label: string) => {
     if (at >= startedAt) markers.push({ id, elapsedMs: at - startedAt, kind, label });
   };
@@ -66,9 +68,26 @@ export function buildTimelineMarkers(
         }
         break;
 
+      case 'buff-remove':
+        if (event.targetId) {
+          active.delete(`${event.actionId ?? event.actionName}|${event.sourceId}|${event.targetId}`);
+        }
+        break;
+
       case 'buff': {
         if (!isPlayerId(event.sourceId) || !event.targetId) break;
         const key = `${event.actionId ?? event.actionName}|${event.sourceId}`;
+        // Auras (e.g. bard songs) re-send line 26 to refresh; only a fresh gain counts.
+        const activeKey = `${key}|${event.targetId}`;
+        const wasUp = active.has(activeKey);
+        const expiresAt = active.get(activeKey);
+        active.set(
+          activeKey,
+          event.durationMs !== undefined && event.durationMs > 0
+            ? event.timestamp + event.durationMs
+            : undefined,
+        );
+        if (wasUp && (expiresAt === undefined || expiresAt >= event.timestamp)) break;
         let burst = bursts.get(key);
         if (!burst || event.timestamp - burst.firstAt > groupMs) {
           burst = { firstAt: event.timestamp, firstId: event.id, targets: new Set(), marked: false };
