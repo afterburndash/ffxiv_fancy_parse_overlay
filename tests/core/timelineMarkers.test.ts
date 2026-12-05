@@ -58,68 +58,34 @@ describe('buildTimelineMarkers', () => {
     ]);
   });
 
-  it('infers a raid buff from one status reaching four players within the window', () => {
+  it('marks only allowlisted two-minute buffs, once per use', () => {
+    const paeon = { actionId: 0x8aa, actionName: "Army's Paeon", durationMs: 5_000 };
     const markers = buildTimelineMarkers({
       startedAt: START,
       events: [
         buff(10, 1),
         buff(10.2, 2),
         buff(10.4, 3),
-        buff(10.5, 4),
-        buff(10.6, 5),
-        // A single-target status from a player is not a raid buff.
-        buff(20, 1, { actionId: 1, actionName: 'Kardia' }),
-        // An enemy debuff on the party is not a raid buff.
-        buff(30, 1, { sourceId: BOSS }),
-        buff(30, 2, { sourceId: BOSS }),
-        buff(30, 3, { sourceId: BOSS }),
-        buff(30, 4, { sourceId: BOSS }),
+        // Re-gains of the same use are not new markers.
+        buff(14, 1),
+        // A single-target two-minute debuff on the boss counts.
+        buff(30, 0, { actionName: 'Chain Stratagem', sourceName: 'Aria Voss', targetId: BOSS }),
+        // Songs, heals and mitigation do not, however often they tick.
+        buff(40, 1, paeon),
+        buff(40, 2, paeon),
+        buff(43, 1, paeon),
+        buff(50, 1, { actionName: 'Kerachole' }),
+        // An enemy status on the party is not a raid buff.
+        buff(60, 1, { sourceId: BOSS }),
+        // The next use, two minutes later.
+        buff(130, 1),
       ],
     });
 
-    expect(markers).toEqual([
-      { id: expect.any(String), elapsedMs: 10_000, kind: 'raid-buff', label: 'Battle Litany · Nyx Ardent' },
-    ]);
-  });
-
-  it('does not count targets from separate applications far apart', () => {
-    const markers = buildTimelineMarkers({
-      startedAt: START,
-      events: [buff(10, 1), buff(10, 2), buff(15, 3), buff(15, 4)],
-    });
-    expect(markers).toEqual([]);
-  });
-
-  it('marks an aura once, not on every refresh, and again after it drops', () => {
-    const paeon = { actionId: 0x89, actionName: "Army's Paeon", durationMs: 5_000 };
-    const pulse = (seconds: number) => [1, 2, 3, 4].map((target) => buff(seconds, target, paeon));
-    const drop = (seconds: number) =>
-      [1, 2, 3, 4].map((target) =>
-        event(seconds, { eventType: 'buff-remove', ...paeon, sourceId: '10FF0007', targetId: `10FF000${target}` }),
-      );
-    const markers = buildTimelineMarkers({
-      startedAt: START,
-      events: [
-        ...pulse(10),
-        // Live song ticks every ~3 s: the old instance's line 30 lands ~0.2 s
-        // before or after the new line 26.
-        ...drop(12.8),
-        ...pulse(13),
-        ...pulse(16),
-        ...drop(16.2),
-        ...pulse(19),
-        ...drop(19.2),
-        // Removed for good, then the song is played again.
-        ...pulse(40),
-        // Expired without a line 30, then reapplied.
-        ...pulse(60),
-      ],
-    });
-
-    expect(markers.map((marker) => [marker.elapsedMs, marker.label])).toEqual([
-      [10_000, "Army's Paeon · Nyx Ardent"],
-      [40_000, "Army's Paeon · Nyx Ardent"],
-      [60_000, "Army's Paeon · Nyx Ardent"],
+    expect(markers.map((marker) => [marker.elapsedMs, marker.kind, marker.label])).toEqual([
+      [10_000, 'raid-buff', 'Battle Litany · Nyx Ardent'],
+      [30_000, 'raid-buff', 'Chain Stratagem · Aria Voss'],
+      [130_000, 'raid-buff', 'Battle Litany · Nyx Ardent'],
     ]);
   });
 

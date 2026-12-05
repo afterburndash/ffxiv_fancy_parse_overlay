@@ -93,8 +93,9 @@ same time:
   debuffs marked. Built from lines 26/30 without game data, so every status is
   listed; statuses gained before the pull and never removed are not seen.
 - Timeline markers on the dashboard DPS trend for the current pull: party
-  deaths (solid red), raid buffs (a player status that lands on four or more
-  players within 2 s), enemy casts of 3 s or longer, and wipe/victory. Hover a
+  deaths (solid red), two-minute raid buffs (Battle Litany, Brotherhood,
+  Searing Light, Technical Finish, Chain Stratagem and the like; songs, heals
+  and mitigation are left out), enemy casts of 3 s or longer, and wipe/victory. Hover a
   line for its label. The compact overlay does not show them.
 - Uses explicit placeholders (`—`) whenever a source has not reported a value.
 

@@ -424,7 +424,7 @@ active snapshot of a new encounter; announcements within 10 s are merged.
 re-reads it on a 1 s tick and recomputes `core/combat/deathRecap.ts` /
 `core/combat/auraUptime.ts` only when `revision` changed, so raid-rate lines
 never re-render React or copy arrays. `useTimelineMarkers` does the same for
-`core/combat/timelineMarkers.ts` (deaths, inferred raid buffs, enemy casts of
+`core/combat/timelineMarkers.ts` (deaths, allowlisted two-minute raid buffs, enemy casts of
 3 s or longer, line 33 wipe/victory). The dashboard `DpsTrendChart` draws them
 as an ECharts `markLine` series with an `sr-only` text list; the compact
 overlay passes `surface="overlay"` and neither ticks nor draws them.

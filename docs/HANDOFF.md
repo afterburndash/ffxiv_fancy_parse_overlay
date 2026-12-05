@@ -85,8 +85,8 @@ is occupied, free it first; the Playwright config starts its own dev server.
 4. **Diagnostics.** Death recap, dashboard timeline markers and status uptime
    shipped 2026-12-05 (always-on party log capture, `pullEventLog`). Open:
    enemy debuff uptime and a real ACT log fixture for lines 21/22/26/30.
-   Keep calculations in `core/combat/` with tests. Raid-buff markers are a
-   heuristic (one player's status on ≥ 4 players within 2 s).
+   Keep calculations in `core/combat/` with tests. Raid-buff markers come from
+   an allowlist of English two-minute buff names (`RAID_BUFFS`).
    The 21/22 effect decode is untested against a live log capture.
 5. **Confirm log-line pull detection in-game.** A line 33 wipe (`4000000F` /
    `40000010`) now splits a same-title re-pull once damage rises again
