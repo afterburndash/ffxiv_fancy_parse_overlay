@@ -11,8 +11,8 @@ TypeScript / Vite 8 source tree builds two pages: `index.html` (dashboard for a
 second monitor) and `overlay.html` (compact transparent in-game overlay). Both
 consume the same `CombatSource` boundary, normalized events, Zustand stores, and
 pure view models. Live ACT and deterministic simulation are interchangeable
-sources; simulation is labelled everywhere. Three visual presentations
-(Standard, Graphic Realism, Readout) share the same data pipeline.
+sources; simulation is labelled everywhere. Four visual presentations
+(Standard, Graphic Realism, Readout, Cockpit) share the same data pipeline.
 
 ## Non-negotiable rules
 
@@ -26,7 +26,8 @@ sources; simulation is labelled everywhere. Three visual presentations
    diagnostic warning, never a crash.
 5. No game injection, memory reading, input automation, gameplay modification,
    hidden uploads, or rotation advice. Keep the app read-only.
-6. `src/overlay/overlay.css` and `src/theme/readout-overlay.css` must stay CEF 95
+6. `src/overlay/overlay.css`, `src/theme/readout-overlay.css` and
+   `src/theme/cockpit-overlay.css` must stay CEF 95
    safe: no `@layer`, `color-mix()`, `oklch()`, or container queries. Compute
    translucent colors in TS with `hexToRgba`. Dashboard Tailwind is not shared.
 7. Commit only when the user explicitly asks. Do not push, rewrite history, or

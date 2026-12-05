@@ -1,6 +1,6 @@
 # Claude Takeover Brief
 
-**Prepared:** 2026-11-30 by a documentation handover audit.
+**Prepared:** 2026-11-30 by a documentation handover audit; refreshed 2026-12-05.
 **Audience:** an incoming Claude Code session. Read `AGENTS.md` for the
 non-negotiable rules and change recipes; this file is the orientation and
 evidence layer around it. `CLAUDE.md` at the repo root is the short auto-loaded
@@ -19,8 +19,8 @@ One React 19 / TypeScript / Vite 8 tree builds two independent pages:
 Both consume a shared framework-free `core/` domain layer, the same Zustand
 stores, and the same `CombatSource` boundary. Live ACT events and a deterministic
 simulation emit identical normalized `DomainEvent`s, so every UI path is
-testable without ACT. Three visual presentations — Standard, Graphic Realism,
-and Readout — swap rendering without duplicating data flow or integration.
+testable without ACT. Four visual presentations — Standard, Graphic Realism,
+Readout, and Cockpit — swap rendering without duplicating data flow or integration.
 
 The app does not inject into the game, read memory, automate input, modify
 gameplay, or upload data. Preserve that boundary.
@@ -110,7 +110,7 @@ is occupied, free it first; the Playwright config starts its own dev server.
   components render view models.
 - Missing values are `undefined` → `—`, never `0`. Prefer `encdps`/`enchps`.
 - Validate at the boundary with Zod; malformed payloads become warnings.
-- Keep `overlay.css` and `readout-overlay.css` CEF 95-safe; compute alpha in TS.
+- Keep `overlay.css`, `readout-overlay.css` and `cockpit-overlay.css` CEF 95-safe; compute alpha in TS.
 - Label simulation everywhere; keep raw payloads in memory and never upload.
 - Update `README.md`, `docs/ARCHITECTURE.md`, `docs/EVENT_SCHEMA.md`,
   `docs/DEVELOPMENT.md`, `docs/ROADMAP.md`, `PROJECT_STATUS.md`, `AGENTS.md`,
@@ -124,3 +124,5 @@ is occupied, free it first; the Playwright config starts its own dev server.
   overlay never loads it.
 - Both built pages use ES modules: serve `dist/` over HTTP (`npm run preview`);
   `file://` is blocked by Chromium.
+- Every push to `master` builds and deploys `dist/` to GitHub Pages
+  (`.github/workflows/pages.yml`). Sourcemaps are off (`vite.config.ts`).

@@ -16,7 +16,7 @@ same time:
 
 ![Dashboard](docs/assets/overlay-simulation.png)
 
-> **Status:** both surfaces, live OverlayPlugin integration, three visual
+> **Status:** both surfaces, live OverlayPlugin integration, four visual
 > presentations, and the deterministic simulation are implemented and tested.
 > The live adapter passed a mocked OverlayPlugin API and a real ACT WebSocket
 > session on 2026-11-27 (in-game CEF and headless compact overlay matched with
@@ -136,7 +136,7 @@ instead of blanking the overlay.
 
 ## Visual presentations
 
-Three presentations share one combat state, one set of calculations, and one
+Four presentations share one combat state, one set of calculations, and one
 ACT/OverlayPlugin integration. Switching only changes how the same data is
 drawn:
 
@@ -148,6 +148,10 @@ drawn:
 - **Readout** — a chart-led view with the DPS trend as the main block, a compact
   stats strip, job-tinted hairline damage-share rules, sentence-case labels and
   simulation controls in the page flow instead of a floating dock.
+- **Cockpit** — a DPS ladder: one large personal DPS readout and trend chart on
+  the dashboard, and a compact overlay of neutral bars with a job-colour edge
+  and the local player pinned. Crit, direct-hit and max-hit detail stay out of
+  the way.
 
 Switch from the dashboard with **Settings → Appearance → Visual presentation**,
 or from the compact overlay with **Settings → Presentation**. The choice is

@@ -94,6 +94,9 @@ For the current handoff state and immediate next actions, see
   telemetry chart styling, and a CEF-safe compact overlay variant.
 - Readout presentation: chart-led dashboard and quiet-row compact overlay with
   plain-CSS styling; both consume the same view models as Standard.
+- Cockpit presentation (DPS ladder) and a Standard overlay split view (slim
+  ladder beside the DPS chart).
+- GitHub Pages deploy of `dist/` on every push to `master`.
 - Limit Break appears as its own damage row, and the completed-pull roster is
   preserved across stale `PartyChanged` events between attempts.
 - Review pass (2026-11-30):
@@ -234,13 +237,13 @@ Implementation notes:
 | Bounded buffers | Overlay sessions can run for hours; memory must stay predictable. |
 | Lazy ECharts | The chart is optional; startup should stay light. |
 | Two HTML entry points | The compact overlay needs a transparent, narrow surface; the dashboard needs room for detail. Sharing all layers avoids duplication. |
-| In-memory pull comparison | Avoids persisting combat statistics before retention/privacy controls exist; session history supports active raiding without a backend. |
+| Local-only pull comparison | The newest live pulls are kept in `localStorage` (bounded) so comparison survives reloads; nothing leaves the machine and no backend is needed. |
 | Match prior pulls by encounter title | Prevents comparing a boss pull with an unrelated fight while still allowing repeated attempts at the same encounter. |
 | No backend in v0.1 | Keep the first milestone focused and runnable. |
 | Dedicated plain-CSS overlay bundle | OverlayPlugin's CEF 95 discards Tailwind 4's cascade layers and modern color functions; the dashboard keeps Tailwind. |
 | Independent opacity sliders | Operators need to dim the panel without making text unreadable; background, bars, and chrome are separate surfaces with separate defaults. |
 | `execCommand` before Clipboard API | OverlayPlugin's Chromium 95 blocks or ignores the newer clipboard path in some configurations; selecting the URL is the final fallback. |
-| Three presentations, one data pipeline | Standard, Graphic Realism, and Readout change only rendering; view models, stores, and integration stay shared. |
+| Four presentations, one data pipeline | Standard, Graphic Realism, Readout, and Cockpit change only rendering; view models, stores, and integration stay shared. |
 
 ## Risks
 

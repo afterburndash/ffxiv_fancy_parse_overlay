@@ -144,6 +144,9 @@ was refreshed from a fresh verification run on 2026-11-30; see
   view model, stores, calculations, and integration as Standard.
 - Readout presentation: chart-led dashboard and quiet-row compact overlay with
   their own CEF-safe stylesheets, sharing the same view models and integration.
+- Cockpit presentation: DPS-ladder dashboard (large personal DPS, trend, narrow
+  ladder) and compact overlay (neutral bars, job-colour edge, local player
+  pinned) with a CEF-safe `cockpit-overlay.css`.
 
 ### Compact overlay
 

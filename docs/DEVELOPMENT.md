@@ -232,8 +232,10 @@ npm run build
   sheet, and the simulation are lazy chunks).
 - `dist/assets/echarts-*.js` is a lazy chunk fetched only by the dashboard when a
   real DPS trend exists. The compact overlay never loads it.
-- Sourcemaps are generated for diagnostics; exclude them from distribution if
-  size matters.
+- Sourcemaps are disabled (`build.sourcemap: false`).
+- `.github/workflows/pages.yml` builds on every push to `master` (Node 22,
+  `npm ci && npm run build`) and deploys `dist/` to GitHub Pages; it can also
+  be run manually (`workflow_dispatch`).
 
 OverlayPlugin options:
 

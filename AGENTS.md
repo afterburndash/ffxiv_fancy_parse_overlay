@@ -138,7 +138,7 @@ Non-negotiable rules:
 | Persisted display settings | `src/store/settingsStore.ts` |
 | Dashboard UI | `src/features/overlay/`, `src/features/settings/`, `src/features/diagnostics/`, `src/features/graphic-realism/`, `src/features/readout/` |
 | Compact overlay UI | `src/features/compact/` |
-| Compact overlay stylesheets | `src/overlay/overlay.css`, `src/theme/readout-overlay.css` |
+| Compact overlay stylesheets | `src/overlay/overlay.css`, `src/theme/readout-overlay.css`, `src/theme/cockpit-overlay.css` |
 | Overlay entry | `src/overlay/main.tsx`, `src/overlay/OverlayApp.tsx` |
 | Shared helpers | `src/lib/` (`format`, `color`, `clipboard`, `pages`, `echarts`) |
 | Tests | `tests/` mirrors `src/` plus `tests/e2e/` |
@@ -228,9 +228,11 @@ These landed in the v0.4.0 working tree and are easy to break:
    payloads (solo and eight-player); no real player names are stored.
 7. **Encounter boundaries** — `src/integrations/overlayplugin/encounterIdentity.ts`
    is the single source of boundary rules used by the adapter.
-8. **Three presentations** — `visualMode` selects Standard, Graphic Realism, or
-   Readout. Readout lives in `src/features/readout/` with CEF-safe styling in
-   `src/theme/readout-overlay.css`; all three share one view-model data flow.
+8. **Four presentations** — `visualMode` selects Standard, Graphic Realism,
+   Readout, or Cockpit. Readout lives in `src/features/readout/` with CEF-safe
+   styling in `src/theme/readout-overlay.css`; Cockpit lives in
+   `src/features/cockpit/` with `src/theme/cockpit.css` and the CEF-safe
+   `src/theme/cockpit-overlay.css`. All four share one view-model data flow.
 
 ## Common change recipes
 

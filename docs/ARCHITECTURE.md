@@ -18,7 +18,8 @@ For the current handoff state, commands, and change recipes, see
 
 ## Non-goals for this milestone
 
-- Persistent fight history, report pages, sharing, or user accounts.
+- Server-side fight history, report pages, sharing, or user accounts (a
+  bounded set of recent pulls is kept only in local storage).
 - Full FFXIV log decoding or damage attribution from action-effect data.
 - Rotation suggestions, game automation, injection, or input simulation.
 - A configuration surface for every ACT/OverlayPlugin option.
@@ -109,13 +110,13 @@ so they keep independent display settings by design.
 
 ## Visual presentation themes
 
-Presentation mode (`visualMode: 'standard' | 'graphic-realism' | 'readout'`) is
+Presentation mode (`visualMode: 'standard' | 'graphic-realism' | 'readout' | 'cockpit'`) is
 a second, independent axis from the accent palette (`theme: abyss | nebula |
 frost`). Both live in the persisted `settingsStore`; `ThemeProvider` writes them
 to `data-visual` / `data-theme` on `<html>` and injects the matching presentation
 CSS. Standard is the default, so existing behavior is unchanged until the user
 opts in. `App` and `OverlayApp` select the presentation component for their
-surface; all three receive the same view-model props and callbacks.
+surface; all four receive the same view-model props and callbacks.
 
 The Graphic Realism tokens are defined once in `src/theme/graphicRealismTokens.ts`
 and emitted as `--gr-*` custom properties. Overridden shared variables let
@@ -140,6 +141,12 @@ Readout components live in `src/features/readout/` (`ReadoutDashboard`,
 `readout-overlay.css`. It puts the DPS trend first with quiet rows and a single
 accent; simulation controls sit in the page flow.
 
+Cockpit components live in `src/features/cockpit/` (`CockpitDashboard`,
+`CockpitOverlay`) and use `src/theme/cockpit.css` plus the CEF-safe
+`cockpit-overlay.css`. The dashboard shows a large personal DPS readout, the
+DPS trend and a narrow ladder; the overlay is a DPS ladder with neutral bars, a
+job-colour edge and the local player pinned.
+
 No parser, combat calculation, store data flow, or OverlayPlugin integration is
 duplicated or modified for any presentation.
 
@@ -158,6 +165,7 @@ src/
     diagnostics/       Diagnostics sheet, death recap and status uptime sections
     graphic-realism/   Alternative dashboard + compact overlay presentation
     readout/           Chart-led dashboard + quiet-row compact overlay
+    cockpit/           DPS-ladder dashboard + compact overlay
     overlay/           Dashboard header, roster, focus, totals, trend, dock
     settings/          Dashboard settings sheet and cross-window sync
   integrations/
