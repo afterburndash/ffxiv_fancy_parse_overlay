@@ -30,7 +30,7 @@ import {
   OVERLAY_EVENT_NAMES,
   type OverlayEventName,
 } from './events';
-import { shouldStartNewEncounter } from './encounterIdentity';
+import { isWipeDirectorCommand, shouldStartNewEncounter } from './encounterIdentity';
 import {
   normalizeChangeZone,
   normalizeCombatData,
@@ -165,6 +165,8 @@ export class OverlayPluginAdapter implements CombatSource {
   private startedAt: number | undefined;
   /** Set by a line 260 ACT-combat start; consumed by the next CombatData. */
   private actCombatStarted = false;
+  /** Set by a line 33 wipe; cleared when the next encounter split happens. */
+  private wipePending = false;
   private warningGates = new Map<string, { at: number; suppressed: number }>();
 
   constructor(options: OverlayPluginAdapterOptions = {}) {
@@ -201,6 +203,7 @@ export class OverlayPluginAdapter implements CombatSource {
     this.encounterCounter = 1;
     this.startedAt = this.now();
     this.actCombatStarted = false;
+    this.wipePending = false;
     this.warningGates.clear();
 
     const environment = detectOverlayEnvironment(this.scope);
@@ -385,6 +388,12 @@ export class OverlayPluginAdapter implements CombatSource {
           ) {
             this.actCombatStarted = true;
           }
+          if (
+            event.eventType === 'director' &&
+            isWipeDirectorCommand(event.directorCommand)
+          ) {
+            this.wipePending = true;
+          }
 
           this.emit({ type: 'log-line', event });
           return;
@@ -443,7 +452,10 @@ export class OverlayPluginAdapter implements CombatSource {
     this.actCombatStarted = false;
     if (!previous) return `live-${this.encounterCounter}`;
 
-    if (shouldStartNewEncounter(previous, snapshot, actCombatStarted)) {
+    if (
+      shouldStartNewEncounter(previous, snapshot, actCombatStarted, this.wipePending)
+    ) {
+      this.wipePending = false;
       this.encounterCounter += 1;
       return `live-${this.encounterCounter}`;
     }

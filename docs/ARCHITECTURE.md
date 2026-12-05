@@ -262,7 +262,14 @@ these is true:
 - `isActive` changed from `false` to `true`,
 - the reported duration dropped by more than one second,
 - cumulative encounter damage dropped by more than half,
-- the zone name changed.
+- the zone name changed,
+- log line 260 reported ACT combat turning on since the previous snapshot,
+- a line 33 wipe (`4000000F`, pre-6.2 `40000010`; cactbot's
+  `commonNetRegex.wipe`) arrived since the last split and cumulative damage
+  rose again (the post-wipe snapshots of the failed pull stay in it).
+
+Lines 33 and 260 are in `PULL_DIAGNOSTIC_LINE_TYPES`, so both boundary signals
+work while the Diagnostics sheet is closed.
 
 The ID (`live-N`) remains stable for the encounter's lifetime. The simulation
 uses `fixtureId#runNumber` and is explicit rather than inferred. The damage and

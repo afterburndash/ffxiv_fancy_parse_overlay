@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { EncounterSnapshot } from '@/core/models/combat';
-import { shouldStartNewEncounter } from '@/integrations/overlayplugin/encounterIdentity';
+import {
+  isWipeDirectorCommand,
+  shouldStartNewEncounter,
+} from '@/integrations/overlayplugin/encounterIdentity';
 
 function makeSnapshot(
   overrides: Partial<EncounterSnapshot> = {},
@@ -124,5 +127,29 @@ describe('shouldStartNewEncounter', () => {
     });
 
     expect(shouldStartNewEncounter(makeSnapshot(), ended)).toBe(true);
+  });
+
+  it('after a wipe, splits only once cumulative damage rises again', () => {
+    const wiped = makeSnapshot();
+    const idle = makeSnapshot({ durationMs: 31_000 });
+    const resumed = makeSnapshot({ durationMs: 32_000, totalDamage: 2_050_000 });
+
+    expect(shouldStartNewEncounter(wiped, idle, false, true)).toBe(false);
+    expect(shouldStartNewEncounter(idle, resumed, false, true)).toBe(true);
+    expect(shouldStartNewEncounter(idle, resumed, false, false)).toBe(false);
+    expect(
+      shouldStartNewEncounter(idle, makeSnapshot({ totalDamage: undefined }), false, true),
+    ).toBe(false);
+  });
+});
+
+describe('isWipeDirectorCommand', () => {
+  it('matches cactbot wipe commands only', () => {
+    expect(isWipeDirectorCommand('4000000F')).toBe(true);
+    expect(isWipeDirectorCommand('4000000f')).toBe(true);
+    expect(isWipeDirectorCommand('40000010')).toBe(true);
+    expect(isWipeDirectorCommand('40000003')).toBe(false);
+    expect(isWipeDirectorCommand('40000001')).toBe(false);
+    expect(isWipeDirectorCommand(undefined)).toBe(false);
   });
 });

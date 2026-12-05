@@ -123,8 +123,9 @@ Priority is confidence against real ACT installations before adding a backend.
 1. ~~Validate against real ACT sessions~~ — shipped above; direct
    `window.OverlayPluginApi` transport validated in-game 2026-12-05; more ACT
    versions remain to check.
-2. ~~Encounter boundary refinements~~ — shipped above; log-line based detection
-   remains optional.
+2. ~~Encounter boundary refinements~~ — shipped above, plus log-line pull
+   detection: a line 33 wipe splits a same-title re-pull once damage rises
+   again, even when ACT never resets (2026-12-05; needs an in-game check).
 
 3. **Metric quality**
    - Optionally display active DPS alongside encounter DPS.

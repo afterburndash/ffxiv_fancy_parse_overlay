@@ -262,7 +262,7 @@ handles this in modern browsers. If parsing fails, receipt time is used.
 | 25 | Actor defeated | 2/3 target, 4/5 source | `death` |
 | 26 | Status effect gained | 2 effect ID (hex), 3 effect, 4 duration (s), 5/6 source, 7/8 target | `buff` (`durationMs`) |
 | 30 | Status effect lost | 2 effect ID (hex), 3 effect, 5/6 source, 7/8 target | `buff-remove` |
-| 33 | Director (actor control) | 3 command (hex, e.g. `40000003` victory, `40000005` fade out) | `director` (`directorCommand`) |
+| 33 | Director (actor control) | 3 command (hex, e.g. `40000003` victory, `40000005` fade out, `4000000F`/`40000010` wipe) | `director` (`directorCommand`; wipe feeds new-pull detection) |
 | 260 | InCombat | 2 ACT in combat, 3 game in combat, 4/5 changed flags | `in-combat` (drives new-pull detection) |
 
 All other types become `unknown` events with a truncated summary. The raw line
@@ -329,7 +329,7 @@ and warnings are kept for the diagnostics sheet.
 
 CombatData is latest state only. If OverlayPlugin starts mid-fight, the first
 snapshot contains ACT's current totals, and earlier `LogLine` events are gone.
-The primary signal is log line 260 (InCombat, event type `in-combat`): an ACT-combat false→true transition starts a new pull. Fallback heuristics: title changes, false→true `isActive`, a
+The primary signal is log line 260 (InCombat, event type `in-combat`): an ACT-combat false→true transition starts a new pull. Second, a line 33 wipe (director `4000000F`, or pre-6.2 `40000010`; cactbot `commonNetRegex.wipe`) arms a split that fires on the first later snapshot whose cumulative damage rises, so a re-pull that ACT keeps in the same encounter (no 260, no reset) still gets a new ID. Fallback heuristics: title changes, false→true `isActive`, a
 duration reset, a cumulative-damage reset, or a zone change. `encounterIdentity.ts`
 owns these rules; this is intentionally conservative and has no formal encounter
 ID to rely on.

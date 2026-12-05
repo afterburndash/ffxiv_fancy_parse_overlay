@@ -51,7 +51,7 @@ was refreshed from a fresh verification run on 2026-11-30; see
   `startOverlayEvents()` again (`common.js` does not replay the subscription
   after a WebSocket reconnect).
 - Log line 260 (InCombat) is always parsed; an ACT-combat false→true
-  transition is the primary new-pull signal, with the title/`isActive`/
+  transition is the primary new-pull signal, then a line 33 wipe, with the title/`isActive`/
   duration/damage/zone heuristics as fallback. Party-involved lines
   (21/22/24/25/26/30), enemy casts (20) and line 33 are always parsed into a per-pull log
   (current + previous pull, 20,000 events each); other LogLines only while the
@@ -86,6 +86,9 @@ was refreshed from a fresh verification run on 2026-11-30; see
   resets, and zone changes, with guards for partially populated payloads.
 - Back-to-back pulls with the same title are split when ACT resets duration or
   cumulative damage without emitting an inactive snapshot.
+- A line 33 wipe (`4000000F`, pre-6.2 `40000010`) arms a split that fires when
+  cumulative damage rises again, covering re-pulls where ACT emits no 260 and
+  never resets. Not yet confirmed in-game.
 - On an encounter change the store archives the previous snapshot, never the
   new pull's first snapshot.
 

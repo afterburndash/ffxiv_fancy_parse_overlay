@@ -88,8 +88,10 @@ is occupied, free it first; the Playwright config starts its own dev server.
    Keep calculations in `core/combat/` with tests. Raid-buff markers are a
    heuristic (one player's status on ≥ 4 players within 2 s).
    The 21/22 effect decode is untested against a live log capture.
-5. **Consider optional log-line pull detection** for same-title pulls with no
-   duration or damage reset. `encounterIdentity.ts` owns boundary rules today.
+5. **Confirm log-line pull detection in-game.** A line 33 wipe (`4000000F` /
+   `40000010`) now splits a same-title re-pull once damage rises again
+   (`encounterIdentity.ts`). Wipe and re-pull one boss quickly, then check the
+   pull history shows two pulls. Unverified against a live log.
 6. **Only then** start the local backend described in `docs/ROADMAP.md`.
 
 ### Decision points that need the user

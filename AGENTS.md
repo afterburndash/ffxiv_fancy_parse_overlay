@@ -299,8 +299,9 @@ assert canvas pixels in jsdom.
   maps it to the primary-player row.
 - **Encounter identity is inferred** by `shouldStartNewEncounter` from a title
   change, false→true activation, a duration reset, a cumulative-damage reset,
-  or a zone change. Same-title back-to-back pulls are covered by the reset
-  signals; without log-line detection there is no further boundary signal.
+  or a zone change; log line 260 (ACT combat on) and a line 33 wipe followed by
+  rising damage also split. Same-title re-pulls without a reset rely on the
+  wipe line; open-world fights have no director lines.
 - **`CombatData` is a latest-state snapshot**, once per second while in combat.
   Silence out of combat is normal; do not treat it as a disconnect.
 - **Source resolution order:** URL `?mode=` → saved preference → OverlayPlugin
@@ -330,8 +331,7 @@ assert canvas pixels in jsdom.
 2. **Create the baseline commit** — already done; commit new work only when the
    user asks.
 3. **Harden encounter boundaries** — done for same-title back-to-back pulls via
-   duration and cumulative-damage resets, plus zone changes. Optional
-   log-line based pull detection remains a future improvement.
+   duration and cumulative-damage resets, plus zone changes, line 260 and line 33 wipes.
 4. **Persist pull history** with bounded retention and explicit delete controls,
    then share it between dashboard windows without mixing sessions.
 5. **Add overlay scale/width presets** for common game resolutions; opacity,

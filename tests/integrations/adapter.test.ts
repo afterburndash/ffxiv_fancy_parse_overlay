@@ -96,6 +96,13 @@ function inCombatLine(act: '0' | '1', actChanged: '0' | '1') {
   };
 }
 
+function directorLine(command: string) {
+  return {
+    type: 'LogLine',
+    rawLine: `33|2026-11-27T10:15:30.0000000+09:00|80037569|${command}|00|00|00|00`,
+  };
+}
+
 function encounterIds(events: readonly DomainEvent[]): string[] {
   return events
     .filter((event) => event.type === 'snapshot')
@@ -370,6 +377,38 @@ describe('OverlayPluginAdapter', () => {
     handler?.(combatData({ duration: '13', damage: '130000' }));
 
     expect(encounterIds(events)).toEqual(['live-1', 'live-1', 'live-2', 'live-2']);
+    adapter.stop();
+  });
+
+  it('splits a same-title re-pull after a line 33 wipe when ACT never resets', async () => {
+    // Diagnostics closed: boundary lines must still work.
+    const { adapter, api, events } = await startAdapter(() => false);
+    const handler = api.handlers.get('CombatData');
+    const logLine = api.handlers.get('LogLine');
+
+    handler?.(combatData({ duration: '30', damage: '2000000' }));
+    logLine?.(directorLine('4000000F'));
+    // Post-wipe snapshots of the failed pull: no damage gained, same encounter.
+    handler?.(combatData({ duration: '30', damage: '2000000' }));
+    // Re-pull without 260 or a reset: duration and damage keep accumulating.
+    handler?.(combatData({ duration: '45', damage: '2100000' }));
+    handler?.(combatData({ duration: '46', damage: '2200000' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-1', 'live-2', 'live-2']);
+    adapter.stop();
+  });
+
+  it('does not split again after a wipe once ACT reset already started the next pull', async () => {
+    const { adapter, api, events } = await startAdapter();
+    const handler = api.handlers.get('CombatData');
+    const logLine = api.handlers.get('LogLine');
+
+    handler?.(combatData({ duration: '30', damage: '2000000' }));
+    logLine?.(directorLine('40000010'));
+    handler?.(combatData({ duration: '01', damage: '1000' }));
+    handler?.(combatData({ duration: '02', damage: '5000' }));
+
+    expect(encounterIds(events)).toEqual(['live-1', 'live-2', 'live-2']);
     adapter.stop();
   });
 
