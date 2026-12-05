@@ -37,7 +37,10 @@ export function selectPullDisplay(
 
   return {
     snapshot: currentSnapshot,
-    party: currentParty,
+    // An ended encounter with no archive was not watched live (the overlay was
+    // reloaded after it), so the current roster may belong to a later party.
+    // Show ACT's combatant list unfiltered instead.
+    party: currentSnapshot?.active === false ? [] : currentParty,
     viewingCompletedPull: false,
   };
 }

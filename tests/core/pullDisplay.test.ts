@@ -74,6 +74,19 @@ describe('selectPullDisplay', () => {
     expect(display.viewingCompletedPull).toBe(false);
   });
 
+  it('ignores the current roster for an ended pull it never archived', () => {
+    // Overlay reloaded after a dungeon: ACT replays the 8-player pull while
+    // the roster has already collapsed to the local player.
+    const ended = snapshot({ active: false });
+    const solo = PARTY.slice(0, 1);
+
+    const display = selectPullDisplay(ended, solo, null);
+
+    expect(display.snapshot).toBe(ended);
+    expect(display.party).toEqual([]);
+    expect(display.viewingCompletedPull).toBe(false);
+  });
+
   it('falls back to the archive if the live snapshot has been reset', () => {
     const display = selectPullDisplay(null, [], COMPLETED);
 
