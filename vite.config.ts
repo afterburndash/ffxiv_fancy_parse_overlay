@@ -23,7 +23,7 @@ export default defineConfig({
     port: 4173,
   },
   build: {
-    sourcemap: true,
+    sourcemap: false,
     // ECharts is deliberately split into a lazy chunk and only fetched when a
     // real DPS trend exists. Its size does not affect initial overlay startup.
     chunkSizeWarningLimit: 600,
