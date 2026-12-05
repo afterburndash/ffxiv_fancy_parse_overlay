@@ -249,15 +249,15 @@ was refreshed from a fresh verification run on 2026-11-30; see
 
 Run again on 2026-12-05 (Windows, Node 26.13.1, npm 11.20.0):
 
-| Check | Result |
-| --- | --- |
-| `npm run typecheck` | Pass |
-| `npm run lint` | Pass, no warnings |
-| `npm test` | 38 files, 289 tests pass |
-| `npm run test:e2e` | 22 Playwright tests pass |
-| `npm run build` | Pass, two HTML entry points |
-| Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here). Direct CEF transport confirmed in-game 2026-12-05 (manual check: pulls, zone change, idle, reload) |
-| Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
+| Check               | Result                                                                                                                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck` | Pass                                                                                                                                                                                                                        |
+| `npm run lint`      | Pass, no warnings                                                                                                                                                                                                           |
+| `npm test`          | 38 files, 289 tests pass                                                                                                                                                                                                    |
+| `npm run test:e2e`  | 22 Playwright tests pass                                                                                                                                                                                                    |
+| `npm run build`     | Pass, two HTML entry points                                                                                                                                                                                                 |
+| Live validation     | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here). Direct CEF transport confirmed in-game 2026-12-05 (manual check: pulls, zone change, idle, reload) |
+| Visual inspection   | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/`                                                                                   |
 
 The e2e suite required a host-specific fix: `PLAYWRIGHT_BROWSERS_PATH` was
 pointed at an empty Hermes cache; setting it to `%LOCALAPPDATA%\ms-playwright`

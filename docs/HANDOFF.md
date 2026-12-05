@@ -11,9 +11,9 @@ summary.
 FFXIV Combat Companion is a read-only combat overlay for ACT + OverlayPlugin.
 One React 19 / TypeScript / Vite 8 tree builds two independent pages:
 
-| Page | Purpose |
-| --- | --- |
-| `index.html` | Detailed dashboard for a second monitor; ECharts DPS trend, party table, diagnostics, settings. |
+| Page           | Purpose                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `index.html`   | Detailed dashboard for a second monitor; ECharts DPS trend, party table, diagnostics, settings. |
 | `overlay.html` | Compact transparent panel for the game window; fixed-track stat table and its own CEF-safe CSS. |
 
 Both consume a shared framework-free `core/` domain layer, the same Zustand

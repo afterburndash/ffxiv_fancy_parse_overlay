@@ -61,9 +61,9 @@ For the current handoff state, commands, and change recipes, see
 
 The app has two independent HTML entry points built from one source tree:
 
-| Entry | Module | Purpose |
-| --- | --- | --- |
-| `index.html` | `src/main.tsx` → `App` | Detailed dashboard for a second monitor. |
+| Entry          | Module                                | Purpose                                          |
+| -------------- | ------------------------------------- | ------------------------------------------------ |
+| `index.html`   | `src/main.tsx` → `App`                | Detailed dashboard for a second monitor.         |
 | `overlay.html` | `src/overlay/main.tsx` → `OverlayApp` | Compact transparent overlay for the game window. |
 
 Each surface is a separate browser/CEF document with its own
@@ -214,7 +214,7 @@ torn-down source cannot mutate the new session.
 
 ```ts
 interface CombatSource {
-  readonly kind: 'live' | 'simulation';
+  readonly kind: "live" | "simulation";
   readonly simulationControls?: SimulationControls;
   start(): Promise<void>;
   stop(): void;

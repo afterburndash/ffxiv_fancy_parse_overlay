@@ -202,8 +202,8 @@ Force a mode explicitly:
    - the compact preview URL `http://127.0.0.1:4173/overlay.html` (recommended;
      works with both WebSocket and CEF transports), or
    - another HTTP URL serving `dist/overlay.html`.
-   Keep `npm run preview` running while using the preview URL. Chromium blocks
-   ES-module imports from `file://`, so do not open `dist/*.html` directly.
+     Keep `npm run preview` running while using the preview URL. Chromium blocks
+     ES-module imports from `file://`, so do not open `dist/*.html` directly.
 4. To position or resize the overlay, uncheck **Enable Clickthrough** and
    **Lock Overlay**, drag the overlay, then lock the overlay and re-enable
    clickthrough. The overlay defines no CEF drag region (that callback crashes
@@ -230,6 +230,7 @@ Force a mode explicitly:
    Chrome or Edge. The copy action uses the CEF-compatible `execCommand` path
    first, then the Clipboard API. If both are blocked, the URL field is selected
    so you can press **Ctrl+C**.
+
 7. Start a pull in FFXIV. CombatData arrives once per second while ACT considers
    combat active; silence out of combat is normal.
 
@@ -265,15 +266,15 @@ npm run build
 
 Connection states are surfaced in the header:
 
-| State | Meaning |
-| --- | --- |
-| `loading` | Loading the OverlayPlugin shared library. |
-| `waiting` | Listeners registered; no event or heartbeat yet. |
-| `connected` | Events or a `getVersion` heartbeat succeeded. |
-| `stale` | Heartbeats are failing, but recent events existed. |
-| `disconnected` | Repeated heartbeat failures and no recent events. |
-| `unavailable` | No OverlayPlugin transport, or `common.js` failed to load. |
-| `simulation` | Local synthetic source, not ACT. |
+| State          | Meaning                                                    |
+| -------------- | ---------------------------------------------------------- |
+| `loading`      | Loading the OverlayPlugin shared library.                  |
+| `waiting`      | Listeners registered; no event or heartbeat yet.           |
+| `connected`    | Events or a `getVersion` heartbeat succeeded.              |
+| `stale`        | Heartbeats are failing, but recent events existed.         |
+| `disconnected` | Repeated heartbeat failures and no recent events.          |
+| `unavailable`  | No OverlayPlugin transport, or `common.js` failed to load. |
+| `simulation`   | Local synthetic source, not ACT.                           |
 
 ## Simulation mode
 
@@ -295,17 +296,17 @@ labelling.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Vite dev server on `127.0.0.1:5173`. |
-| `npm run build` | Typecheck and build both entry points into `dist/`. |
-| `npm run preview` | Serve both built pages on `127.0.0.1:4173`. |
-| `npm run typecheck` | TypeScript project build with no emit. |
-| `npm run lint` | ESLint over the project. |
-| `npm test` | Vitest unit, normalization, store, simulation, and component tests. |
-| `npm run test:watch` | Vitest in watch mode. |
-| `npm run test:e2e:install` | Install Playwright Chromium once. |
-| `npm run test:e2e` | Playwright smoke tests against the dev server. |
+| Command                    | Purpose                                                             |
+| -------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`              | Vite dev server on `127.0.0.1:5173`.                                |
+| `npm run build`            | Typecheck and build both entry points into `dist/`.                 |
+| `npm run preview`          | Serve both built pages on `127.0.0.1:4173`.                         |
+| `npm run typecheck`        | TypeScript project build with no emit.                              |
+| `npm run lint`             | ESLint over the project.                                            |
+| `npm test`                 | Vitest unit, normalization, store, simulation, and component tests. |
+| `npm run test:watch`       | Vitest in watch mode.                                               |
+| `npm run test:e2e:install` | Install Playwright Chromium once.                                   |
+| `npm run test:e2e`         | Playwright smoke tests against the dev server.                      |
 
 ## Architecture at a glance
 

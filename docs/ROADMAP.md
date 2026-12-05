@@ -226,24 +226,24 @@ Implementation notes:
 
 ## Decision log
 
-| Decision | Rationale |
-| --- | --- |
-| Use OverlayPlugin `common.min.js` | Official integration path; avoids a custom ACT protocol. |
-| Keep React away from OverlayPlugin | One boundary, testable normalization, safe cleanup. |
-| Simulation is a full `CombatSource` | Exercises the real store/view-model pipeline and enables offline development. |
-| Zod at the boundary | ACT payload variance must not crash the overlay. |
-| Placeholders instead of zeros | Missing data and zero damage are different facts. |
-| `encdps` over `DPS` | Matches traditional overlay totals and avoids active-time distortion. |
-| Bounded buffers | Overlay sessions can run for hours; memory must stay predictable. |
-| Lazy ECharts | The chart is optional; startup should stay light. |
-| Two HTML entry points | The compact overlay needs a transparent, narrow surface; the dashboard needs room for detail. Sharing all layers avoids duplication. |
-| Local-only pull comparison | The newest live pulls are kept in `localStorage` (bounded) so comparison survives reloads; nothing leaves the machine and no backend is needed. |
-| Match prior pulls by encounter title | Prevents comparing a boss pull with an unrelated fight while still allowing repeated attempts at the same encounter. |
-| No backend in v0.1 | Keep the first milestone focused and runnable. |
-| Dedicated plain-CSS overlay bundle | OverlayPlugin's CEF 95 discards Tailwind 4's cascade layers and modern color functions; the dashboard keeps Tailwind. |
-| Independent opacity sliders | Operators need to dim the panel without making text unreadable; background, bars, and chrome are separate surfaces with separate defaults. |
-| `execCommand` before Clipboard API | OverlayPlugin's Chromium 95 blocks or ignores the newer clipboard path in some configurations; selecting the URL is the final fallback. |
-| Four presentations, one data pipeline | Standard, Graphic Realism, Readout, and Cockpit change only rendering; view models, stores, and integration stay shared. |
+| Decision                              | Rationale                                                                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Use OverlayPlugin `common.min.js`     | Official integration path; avoids a custom ACT protocol.                                                                                        |
+| Keep React away from OverlayPlugin    | One boundary, testable normalization, safe cleanup.                                                                                             |
+| Simulation is a full `CombatSource`   | Exercises the real store/view-model pipeline and enables offline development.                                                                   |
+| Zod at the boundary                   | ACT payload variance must not crash the overlay.                                                                                                |
+| Placeholders instead of zeros         | Missing data and zero damage are different facts.                                                                                               |
+| `encdps` over `DPS`                   | Matches traditional overlay totals and avoids active-time distortion.                                                                           |
+| Bounded buffers                       | Overlay sessions can run for hours; memory must stay predictable.                                                                               |
+| Lazy ECharts                          | The chart is optional; startup should stay light.                                                                                               |
+| Two HTML entry points                 | The compact overlay needs a transparent, narrow surface; the dashboard needs room for detail. Sharing all layers avoids duplication.            |
+| Local-only pull comparison            | The newest live pulls are kept in `localStorage` (bounded) so comparison survives reloads; nothing leaves the machine and no backend is needed. |
+| Match prior pulls by encounter title  | Prevents comparing a boss pull with an unrelated fight while still allowing repeated attempts at the same encounter.                            |
+| No backend in v0.1                    | Keep the first milestone focused and runnable.                                                                                                  |
+| Dedicated plain-CSS overlay bundle    | OverlayPlugin's CEF 95 discards Tailwind 4's cascade layers and modern color functions; the dashboard keeps Tailwind.                           |
+| Independent opacity sliders           | Operators need to dim the panel without making text unreadable; background, bars, and chrome are separate surfaces with separate defaults.      |
+| `execCommand` before Clipboard API    | OverlayPlugin's Chromium 95 blocks or ignores the newer clipboard path in some configurations; selecting the URL is the final fallback.         |
+| Four presentations, one data pipeline | Standard, Graphic Realism, Readout, and Cockpit change only rendering; view models, stores, and integration stay shared.                        |
 
 ## Risks
 

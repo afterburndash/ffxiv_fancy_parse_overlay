@@ -126,22 +126,22 @@ Non-negotiable rules:
 
 ## Where things live
 
-| Area | Files |
-| --- | --- |
-| Domain models and types | `src/core/models/` |
-| ACT field parsers and calculations | `src/core/combat/` (`partyViewModel`, `encounterSummary`, `pullDisplay`, `pullHistory`, `parsers`) |
-| Log-line and buffering | `src/core/events/` |
-| Live OverlayPlugin boundary | `src/integrations/overlayplugin/` (`adapter`, `schemas`, `normalize`, `events`, `commonLoader`, `config`) |
-| Simulation | `src/mocks/simulation/`, `src/mocks/fixtures/encounters/` |
-| Source lifecycle | `src/services/CombatSessionController.ts`, `src/services/sourceResolution.ts` |
-| Ephemeral combat state | `src/store/combatStore.ts` |
-| Persisted display settings | `src/store/settingsStore.ts` |
-| Dashboard UI | `src/features/overlay/`, `src/features/settings/`, `src/features/diagnostics/`, `src/features/graphic-realism/`, `src/features/readout/` |
-| Compact overlay UI | `src/features/compact/` |
-| Compact overlay stylesheets | `src/overlay/overlay.css`, `src/theme/readout-overlay.css`, `src/theme/cockpit-overlay.css` |
-| Overlay entry | `src/overlay/main.tsx`, `src/overlay/OverlayApp.tsx` |
-| Shared helpers | `src/lib/` (`format`, `color`, `clipboard`, `pages`, `echarts`) |
-| Tests | `tests/` mirrors `src/` plus `tests/e2e/` |
+| Area                               | Files                                                                                                                                    |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Domain models and types            | `src/core/models/`                                                                                                                       |
+| ACT field parsers and calculations | `src/core/combat/` (`partyViewModel`, `encounterSummary`, `pullDisplay`, `pullHistory`, `parsers`)                                       |
+| Log-line and buffering             | `src/core/events/`                                                                                                                       |
+| Live OverlayPlugin boundary        | `src/integrations/overlayplugin/` (`adapter`, `schemas`, `normalize`, `events`, `commonLoader`, `config`)                                |
+| Simulation                         | `src/mocks/simulation/`, `src/mocks/fixtures/encounters/`                                                                                |
+| Source lifecycle                   | `src/services/CombatSessionController.ts`, `src/services/sourceResolution.ts`                                                            |
+| Ephemeral combat state             | `src/store/combatStore.ts`                                                                                                               |
+| Persisted display settings         | `src/store/settingsStore.ts`                                                                                                             |
+| Dashboard UI                       | `src/features/overlay/`, `src/features/settings/`, `src/features/diagnostics/`, `src/features/graphic-realism/`, `src/features/readout/` |
+| Compact overlay UI                 | `src/features/compact/`                                                                                                                  |
+| Compact overlay stylesheets        | `src/overlay/overlay.css`, `src/theme/readout-overlay.css`, `src/theme/cockpit-overlay.css`                                              |
+| Overlay entry                      | `src/overlay/main.tsx`, `src/overlay/OverlayApp.tsx`                                                                                     |
+| Shared helpers                     | `src/lib/` (`format`, `color`, `clipboard`, `pages`, `echarts`)                                                                          |
+| Tests                              | `tests/` mirrors `src/` plus `tests/e2e/`                                                                                                |
 
 Detailed references:
 
@@ -205,9 +205,9 @@ These landed in the v0.4.0 working tree and are easy to break:
    - `overlayBarOpacity` → the `barOpacity` prop, scaling each bar's gradient
      from ~2.5% alpha on the left to full color on the right; 100% gives a fully
      colored right edge, independent of panel alpha.
-   The pre-mount inline script in `overlay.html` applies the first two to avoid a
-   flash; keep it in sync if these settings change. `OverlayApp` also applies all
-   appearance settings after mount.
+     The pre-mount inline script in `overlay.html` applies the first two to avoid a
+     flash; keep it in sync if these settings change. `OverlayApp` also applies all
+     appearance settings after mount.
 2. **White text with a dark text shadow** — metrics, player names, max-hit
    text, and column headers all use opaque white and the same shadow for
    legibility over colored bars. Keep name and max-hit cells positioned above
@@ -222,7 +222,7 @@ These landed in the v0.4.0 working tree and are easy to break:
    pets/summons out.
 5. **Completed-pull retention** — `combatStore` archives the final snapshot and
    roster; `selectPullDisplay` shows it until the next active pull. On an
-   encounter change it archives the *previous* snapshot, never the new pull's
+   encounter change it archives the _previous_ snapshot, never the new pull's
    first snapshot.
 6. **Live fixtures** — `tests/fixtures/live/` holds anonymized real ACT
    payloads (solo and eight-player); no real player names are stored.
