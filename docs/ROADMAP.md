@@ -153,9 +153,12 @@ Priority is confidence against real ACT installations before adding a backend.
    - Provide explicit export/delete controls for retained fight data.
 
 7. **Combat diagnostics**
-   - Decode selected line 21/22 effect entries using a tested layout.
-   - Buff uptime and death recap from log events.
-   - Encounter timeline markers.
+   - ~~Decode selected line 21/22 effect entries using a tested layout.~~ Done
+     2026-12-05 (damage/heal/instant death received by players; cactbot layout).
+   - ~~Death recap~~ — done 2026-12-05 (Diagnostics sheet, current/previous pull).
+   - Encounter timeline markers (deaths, raid buffs, boss casts, line 33
+     wipe/victory) on the dashboard DPS trend.
+   - Buff/aura uptime from lines 26/30 (all statuses, no game data).
 
 8. **Accessibility and resilience**
    - Keyboard traversal and focus trap polish for sheets.

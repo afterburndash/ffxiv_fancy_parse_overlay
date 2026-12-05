@@ -52,8 +52,10 @@ was refreshed from a fresh verification run on 2026-11-30; see
   after a WebSocket reconnect).
 - Log line 260 (InCombat) is always parsed; an ACT-combat false→true
   transition is the primary new-pull signal, with the title/`isActive`/
-  duration/damage/zone heuristics as fallback. Other LogLines are parsed and
-  captured only while the Diagnostics sheet is open.
+  duration/damage/zone heuristics as fallback. Party-involved lines
+  (21/22/24/25/26/30) and line 33 are always parsed into a per-pull log
+  (current + previous pull, 20,000 events each); other LogLines only while the
+  Diagnostics sheet is open.
 - `Last10DPS`/`Last30DPS`/`Last60DPS` are normalized; local-player cards show
   "Last 10s" (simulation fills it too).
 - Warnings are rate-limited to one per event type per 5 s with a suppressed count.
@@ -124,8 +126,9 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Prior-pull comparison: up to ten earlier pulls of the same encounter as grey
   lines, with progressive fading and a clear-history action.
 - Settings sheet with persisted preferences and reconnect.
-- Diagnostics sheet with counters, warnings, recent log lines, and raw
-  CombatData.
+- Diagnostics sheet with a death recap (last hits/heals within 10 s, sampled
+  HP, active statuses; this or previous pull), counters, warnings, recent log
+  lines, and raw CombatData.
 - Placeholders for every unavailable statistic.
 - Experimental Graphic Realism presentation: a centralized token system, a
   presentation switch on both surfaces, instrument-style roster/focus/totals,
@@ -233,14 +236,14 @@ was refreshed from a fresh verification run on 2026-11-30; see
 
 ## Verification
 
-Run again on 2026-11-30 (Windows, Node 26.13.1, npm 11.20.0):
+Run again on 2026-12-05 (Windows, Node 26.13.1, npm 11.20.0):
 
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 30 files, 222 tests pass |
-| `npm run test:e2e` | 17 Playwright tests pass |
+| `npm test` | 36 files, 274 tests pass |
+| `npm run test:e2e` | 20 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
 | Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here). Direct CEF transport confirmed in-game 2026-12-05 (manual check: pulls, zone change, idle, reload) |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |
@@ -295,8 +298,10 @@ compatible with OverlayPlugin's Chromium 95 CEF.
    duration or damage reset would still need log-based detection.
 3. **Live starts mid-fight.** CombatData is latest state; earlier log lines are
    unavailable if the overlay opens after the pull.
-4. **Log coverage is intentionally small.** Types 20/21/22/25/26/30 are decoded
-   for diagnostics only, and 21/22 damage effects are not interpreted.
+4. **Log coverage is intentionally small.** Types 20/21/22/24/25/26/30/33/260 are
+   decoded for diagnostics only. 21/22 effects are decoded only for damage/heals
+   received (death recap); the layout follows cactbot's LogGuide and has no live
+   fixture yet. HP on 21/22 is ACT's memory sample and can lag the hit.
 5. **`common.min.js` requires network access by default.** Vendor it with
    `VITE_OVERLAYPLUGIN_COMMON_URL` for offline overlays.
 6. **Compact metric columns use fixed track widths.** Resizing widens only the

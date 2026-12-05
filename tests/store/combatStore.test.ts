@@ -7,7 +7,7 @@ import {
 } from '@/config/app';
 import type { EncounterSnapshot } from '@/core/models/combat';
 import type { CombatEvent } from '@/core/models/events';
-import { useCombatStore } from '@/store/combatStore';
+import { pullEventLog, useCombatStore } from '@/store/combatStore';
 
 function makeLogEvent(index: number): CombatEvent {
   return {
@@ -62,6 +62,55 @@ describe('combatStore', () => {
       `log-${LOG_BUFFER_LIMIT + 39}`,
     );
     expect(state.counters.logLines).toBe(LOG_BUFFER_LIMIT + 40);
+  });
+
+  it('records player deaths per pull, starting a pull on line 260 or an active snapshot', () => {
+    const store = useCombatStore.getState();
+    const death: CombatEvent = {
+      id: 'death-1',
+      timestamp: 1_700_000_005_000,
+      eventType: 'death',
+      targetId: '10FF0001',
+      summary: 'death',
+    };
+
+    store.applyEvent({
+      type: 'log-line',
+      event: {
+        id: 'combat-on',
+        timestamp: 1_700_000_000_000,
+        eventType: 'in-combat',
+        inActCombat: true,
+        actCombatChanged: true,
+        summary: '260',
+      },
+    });
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(0, { active: true }) });
+    store.applyEvent({ type: 'log-line', event: death });
+    store.applyEvent({ type: 'log-line', event: makeLogEvent(1) });
+
+    expect(pullEventLog.current.startedAt).toBe(1_700_000_000_000);
+    expect(pullEventLog.current.events.map((event) => event.id)).toEqual([
+      'combat-on',
+      'death-1',
+    ]);
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(120, {
+        encounterId: 'encounter-b',
+        active: true,
+        durationMs: 1_000,
+      }),
+    });
+    expect(pullEventLog.previous?.events.map((event) => event.id)).toEqual([
+      'combat-on',
+      'death-1',
+    ]);
+    expect(pullEventLog.current.events).toEqual([]);
+
+    store.resetSession();
+    expect(pullEventLog.previous).toBeNull();
   });
 
   it('bounds protocol warnings', () => {

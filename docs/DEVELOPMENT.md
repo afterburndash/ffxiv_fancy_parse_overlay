@@ -310,8 +310,9 @@ tags.
 ## Debugging
 
 - Open **Diagnostics** from the header (activity icon).
-- Live ACT log lines are captured only while Diagnostics is open; open it before
-  reproducing an issue.
+- Party hits, deaths and statuses are always recorded for death recaps; every
+  other ACT log line type is captured only while Diagnostics is open, so open it
+  before reproducing an issue.
 - Check source, transport, last event/heartbeat, counters, warnings, recent log
   lines, and the latest raw CombatData.
 - `Copy diagnostics` writes a JSON summary to the clipboard (not uploaded).

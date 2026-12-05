@@ -256,27 +256,42 @@ handles this in modern browsers. If parsing fails, receipt time is used.
 | Type | Meaning | Fields used (zero-based) | Domain event |
 | --- | --- | --- | --- |
 | 20 | Action started casting | 2/3 source, 4 action ID (hex), 5 action, 6/7 target | `cast` |
-| 21 | Action ability | 2/3 source, 4 action ID (hex), 5 action, 6/7 target | `ability` |
+| 21 | Action ability | 2/3 source, 4 action ID (hex), 5 action, 6/7 target, 8–23 effect pairs, 24/25 target HP/max HP | `ability` (`effects`, `targetHp`, `targetMaxHp`) |
 | 22 | Action ability (AoE variant) | Same as 21 | `ability` |
+| 24 | DoT/HoT tick | 2/3 target, 4 `DoT`/`HoT`, 6 amount (hex), 7/8 target HP/max HP, 17/18 source | `tick` (`effects`) |
 | 25 | Actor defeated | 2/3 target, 4/5 source | `death` |
-| 26 | Status effect gained | 2 effect ID (hex), 3 effect, 5/6 source, 7/8 target | `buff` |
+| 26 | Status effect gained | 2 effect ID (hex), 3 effect, 4 duration (s), 5/6 source, 7/8 target | `buff` (`durationMs`) |
 | 30 | Status effect lost | 2 effect ID (hex), 3 effect, 5/6 source, 7/8 target | `buff-remove` |
+| 33 | Director (actor control) | 3 command (hex, e.g. `40000003` victory, `40000005` fade out) | `director` (`directorCommand`) |
 | 260 | InCombat | 2 ACT in combat, 3 game in combat, 4/5 changed flags | `in-combat` (drives new-pull detection) |
 
 All other types become `unknown` events with a truncated summary. The raw line
-array and `rawLine` are preserved. Live LogLines are parsed and captured only while
-the Diagnostics sheet is open (`logCaptureEnabled` -> adapter option
-`shouldCaptureLogDetails`); line 260 is always parsed. Normalized events no
+array and `rawLine` are preserved. Live LogLines of types 21/22/24/25/26/30/33/260 are always parsed; other types are parsed only while the Diagnostics sheet is open
+(`logCaptureEnabled` -> adapter option `shouldCaptureLogDetails`). With the
+sheet closed, only events passing `isPullDiagnosticEvent` are emitted: hits and
+ticks with decoded effects on a player (`10xxxxxx` id), player deaths and
+statuses, line 33 and line 260. Normalized events no
 longer carry `rawData`. Adapter warnings are limited to one per event type per
 5 s, with a suppressed count in the message.
 
-### Deliberate omission: damage from 21/22
+### Line 21/22 effect decoding (partial, by design)
 
-Fields from index 9 onward on lines 21/22 are encoded action-effect entries, not
-a single damage value. Decoding them requires the full effect-pair layout,
-including flags, hit counts, and special values. This milestone does **not**
-extract damage from those fields, so it cannot report a wrong number. Damage
-totals come from CombatData only.
+Field indices follow cactbot's
+[LogGuide.md](https://github.com/OverlayPlugin/cactbot/blob/main/docs/LogGuide.md)
+generated "Network Log Line Structure" blocks (its hand-written line 21 table
+omits the timestamp and is one index lower). `core/events/actionEffects.ts`
+iterates the eight `[flags, value]` pairs at indices 8–23 and keeps only:
+
+| Flags low byte | Meaning | Severity bits |
+| --- | --- | --- |
+| `03`, `05`, `06` | Damage (normal, blocked, parried) | `(flags >> 8) & 0x20` crit, `& 0x40` direct hit |
+| `04` | Heal | `(flags >> 16) & 0x20` crit |
+| `33` | Instant death | — (amount `undefined`) |
+
+The value is padded to bytes `ABCD`; the amount is `AB`, or `DAB` when
+`value & 0x4000` ("big damage"; `423F400F` → 999,999). Effects feed death
+recaps only. Damage **totals and attribution still come from CombatData**; the
+app does not sum log-line damage per source.
 
 ## Validation and failure handling
 
@@ -301,7 +316,8 @@ On failure the adapter:
 
 | Data | Limit | Rationale |
 | --- | --- | --- |
-| Recent log events | 300 | Diagnostics and future trigger analysis. |
+| Recent log events | 300 | Diagnostics sheet list. |
+| Pull diagnostic events | 20,000 per pull, current + previous pull | Death recaps; raw `line`/`rawLine` dropped (~4 MB worst case), memory only. |
 | Protocol warnings | 50 | Prevent malformed streams from growing memory. |
 | DPS history | 1500 | 25 minutes at one snapshot per second. |
 | Raw CombatData | Latest only | Full payload can be large. |

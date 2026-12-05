@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GILDED_CRUCIBLE_RAID } from '@/mocks/fixtures/encounters/gildedCrucible';
 import { SimulationEngine } from '@/mocks/simulation';
-import type { DomainEvent } from '@/core/models/events';
+import type { CombatEvent, DomainEvent } from '@/core/models/events';
+import { buildDeathRecaps } from '@/core/combat/deathRecap';
 import type { EncounterSnapshot } from '@/core/models/combat';
 
 function lastSnapshot(events: readonly DomainEvent[]): EncounterSnapshot | undefined {
@@ -146,6 +147,33 @@ describe('SimulationEngine', () => {
     }
 
     engine.stop();
+  });
+
+  it('emits decodable damage-taken lines that build a death recap', () => {
+    const engine = new SimulationEngine(GILDED_CRUCIBLE_RAID, {
+      autoRestartMs: 0,
+    });
+    const events: DomainEvent[] = [];
+    engine.subscribe((event) => events.push(event));
+
+    engine.start();
+    vi.advanceTimersByTime(166_000);
+    engine.stop();
+
+    const logEvents = events.flatMap((event): CombatEvent[] =>
+      event.type === 'log-line' ? [event.event] : [],
+    );
+    const recap = buildDeathRecaps({ startedAt: undefined, events: logEvents }).find(
+      (item) => item.victimName === 'Nyx Ardent',
+    );
+
+    expect(recap?.hits.length).toBeGreaterThan(1);
+    expect(recap?.hits.at(-1)).toMatchObject({
+      kind: 'damage',
+      amount: 120_000,
+      sourceName: 'The Gilded Warden',
+      hpPercent: 18,
+    });
   });
 
   it('completes the encounter and reports a complete phase', () => {

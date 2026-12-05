@@ -1,5 +1,11 @@
-import type { CombatEvent, CombatEventType } from '@/core/models/events';
+import type {
+  ActionEffect,
+  CombatEvent,
+  CombatEventType,
+} from '@/core/models/events';
+import { decodeActionEffects } from './actionEffects';
 import {
+  parseActNumber,
   parseBoolean,
   parseHexId,
   parseLogTimestamp,
@@ -28,6 +34,11 @@ interface ParsedLogLineFields {
   inActCombat?: boolean;
   inGameCombat?: boolean;
   actCombatChanged?: boolean;
+  effects?: readonly ActionEffect[];
+  targetHp?: number;
+  targetMaxHp?: number;
+  durationMs?: number;
+  directorCommand?: string;
 }
 
 function field(line: readonly string[], index: number): string | undefined {
@@ -45,11 +56,11 @@ function truncate(value: string, length = 96): string {
 /**
  * Decode the small set of network log lines needed for diagnostics.
  *
- * This is intentionally not a full FFXIV log parser. Action effect data on
- * lines 21/22 is a list of encoded effect pairs; deriving damage from it is a
- * future combat-analytics concern. The original line array and raw string are
- * always retained on the normalized event. Line 260 also feeds encounter
- * boundary detection.
+ * This is intentionally not a full FFXIV log parser. Field indices follow
+ * cactbot's LogGuide.md "Network Log Line Structure" blocks. Lines 21/22 decode
+ * only the damage/heal effects on the target (for death recaps), not damage
+ * attribution. The original line array and raw string are retained on the
+ * normalized event. Line 260 also feeds encounter boundary detection.
  */
 function parseKnownLine(
   networkType: number,
@@ -79,7 +90,8 @@ function parseKnownLine(
 
     case 21:
     case 22: {
-      // 21/22|timestamp|sourceId|source|actionId|action|targetId|target|flags|effects|...
+      // 21/22|timestamp|sourceId|source|actionId|action|targetId|target|
+      //   8–23: eight flags/value effect pairs|24 targetHp|25 targetMaxHp|...
       const sourceId = field(line, 2);
       const sourceName = field(line, 3);
       const actionId = parseHexId(field(line, 4));
@@ -95,7 +107,34 @@ function parseKnownLine(
         targetName,
         actionId,
         actionName,
+        effects: decodeActionEffects(line),
+        targetHp: parseActNumber(field(line, 24)),
+        targetMaxHp: parseActNumber(field(line, 25)),
         summary: `${networkType} · ${label(sourceName, sourceId)} → ${label(targetName, targetId)} · ${actionName ?? 'Unknown action'}`,
+      };
+    }
+
+    case 24: {
+      // 24|timestamp|targetId|target|DoT/HoT|effectId|amount(hex)|hp|maxHp|...|17 sourceId|18 source
+      const targetId = field(line, 2);
+      const targetName = field(line, 3);
+      const which = field(line, 4)?.toUpperCase();
+      const amountHex = field(line, 6);
+      const amount = amountHex ? parseHexId(amountHex) : undefined;
+      const kind = which === 'DOT' ? 'damage' : which === 'HOT' ? 'heal' : undefined;
+
+      return {
+        eventType: 'tick',
+        sourceId: field(line, 17),
+        sourceName: field(line, 18),
+        targetId,
+        targetName,
+        effects: kind
+          ? [{ kind, amount, critical: false, directHit: false }]
+          : [],
+        targetHp: parseActNumber(field(line, 7)),
+        targetMaxHp: parseActNumber(field(line, 8)),
+        summary: `24 · ${label(targetName, targetId)} ${which ?? 'tick'} ${amount ?? '—'}`,
       };
     }
 
@@ -125,6 +164,8 @@ function parseKnownLine(
       const targetId = field(line, 7);
       const targetName = field(line, 8);
 
+      const durationSeconds = parseActNumber(field(line, 4));
+
       return {
         eventType: 'buff',
         sourceId,
@@ -133,6 +174,10 @@ function parseKnownLine(
         targetName,
         actionId,
         actionName,
+        durationMs:
+          durationSeconds !== undefined && durationSeconds >= 0
+            ? durationSeconds * 1000
+            : undefined,
         summary: `26 · ${label(targetName, targetId)} gained ${actionName ?? 'an effect'}`,
       };
     }
@@ -155,6 +200,17 @@ function parseKnownLine(
         actionId,
         actionName,
         summary: `30 · ${label(targetName, targetId)} lost ${actionName ?? 'an effect'}`,
+      };
+    }
+
+    case 33: {
+      // 33|timestamp|instance|command|data0|data1|data2|data3
+      const directorCommand = field(line, 3)?.toUpperCase();
+
+      return {
+        eventType: 'director',
+        directorCommand,
+        summary: `33 · director ${directorCommand ?? '—'}`,
       };
     }
 
@@ -230,6 +286,11 @@ export function parseLogLine(
       inActCombat: fields.inActCombat,
       inGameCombat: fields.inGameCombat,
       actCombatChanged: fields.actCombatChanged,
+      effects: fields.effects,
+      targetHp: fields.targetHp,
+      targetMaxHp: fields.targetMaxHp,
+      durationMs: fields.durationMs,
+      directorCommand: fields.directorCommand,
     },
   };
 }

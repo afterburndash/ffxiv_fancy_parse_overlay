@@ -179,7 +179,8 @@ material, not a specification of the current build.
   encounter DPS; Current = rolling five-second damage delta. Prior pulls are grey
   lines, newest ten shown, scoped by encounter title.
 - **Retention:** 40 completed pulls in memory (10 displayed), 1500 DPS points,
-  300 log lines, 50 warnings. Only the latest completed pull is retained for the
+  300 log lines, 50 warnings, 20,000 diagnostic events for each of the current
+  and previous pull (`pullEventLog`, mutable, outside Zustand state). Only the latest completed pull is retained for the
   party table between attempts. The newest 11 live pulls are saved in `localStorage`
   (`ffxiv-combat-companion:pull-history`)
   and restored when the live source starts; simulated pulls are never saved, and
@@ -335,8 +336,9 @@ assert canvas pixels in jsdom.
    then share it between dashboard windows without mixing sessions.
 5. **Add overlay scale/width presets** for common game resolutions; opacity,
    typeface, text size, and density are already implemented.
-6. **Improve diagnostics/reporting** (death recap, aura uptime, timeline) only
-   after live validation.
+6. **Improve diagnostics/reporting:** death recap shipped 2026-12-05; next are
+   encounter timeline markers, then aura uptime (`core/combat/`, reading
+   `pullEventLog`).
 7. **Do not start the Fastify/SQLite/Drizzle backend** until the live overlay is
    stable. The proposed schema is in `docs/ROADMAP.md`.
 

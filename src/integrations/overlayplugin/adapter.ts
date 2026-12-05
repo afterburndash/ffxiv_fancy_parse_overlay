@@ -10,6 +10,10 @@ import type {
   DomainEvent,
   DomainEventListener,
 } from '@/core/models/events';
+import {
+  isPullDiagnosticEvent,
+  PULL_DIAGNOSTIC_LINE_TYPES,
+} from '@/core/events/diagnosticFilter';
 import { createId } from '@/lib/id';
 import { loadOverlayPluginCommon } from './commonLoader';
 import {
@@ -67,8 +71,9 @@ export interface OverlayPluginAdapterOptions {
   now?: () => number;
   scope?: Window;
   /**
-   * When this returns false, LogLine payloads are dropped before parsing,
-   * except line 260 which drives encounter boundaries.
+   * When this returns false, only LogLines needed for pull diagnostics and
+   * encounter boundaries (see `PULL_DIAGNOSTIC_LINE_TYPES`) are parsed, and
+   * only events involving a player target are emitted.
    */
   shouldCaptureLogDetails?: () => boolean;
 }
@@ -345,9 +350,11 @@ export class OverlayPluginAdapter implements CombatSource {
         }
 
         case 'LogLine': {
+          const captureAll = this.shouldCaptureLogDetails();
+          const lineType = logLineType(payload);
           if (
-            !this.shouldCaptureLogDetails() &&
-            logLineType(payload) !== '260'
+            !captureAll &&
+            (lineType === undefined || !PULL_DIAGNOSTIC_LINE_TYPES.has(lineType))
           ) {
             return;
           }
@@ -369,6 +376,8 @@ export class OverlayPluginAdapter implements CombatSource {
           }
 
           const { event } = result;
+          if (!captureAll && !isPullDiagnosticEvent(event)) return;
+
           if (
             event.eventType === 'in-combat' &&
             event.inActCombat === true &&

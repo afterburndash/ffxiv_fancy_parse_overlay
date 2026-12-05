@@ -47,4 +47,19 @@ test.describe('simulation smoke test', () => {
     await expect(dialog.getByText('Event counters')).toBeVisible();
     await expect(dialog.getByText('Latest raw CombatData')).toBeVisible();
   });
+
+  test('shows a death recap for the simulated party death', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/?mode=simulation&overlay=1');
+    // The raid scenario scripts a party death at 2:45.
+    await expect(page.getByText('00:01', { exact: true }).first()).toBeVisible();
+    await page.clock.runFor(170_000);
+
+    await page.getByRole('button', { name: 'Open diagnostics' }).click();
+    const recap = page.getByRole('region', { name: 'Death recap' });
+    await expect(recap.getByText('Nyx Ardent')).toBeVisible();
+    await expect(recap.getByText('killed by The Gilded Warden')).toBeVisible();
+    await expect(recap.getByText('−120,000')).toBeVisible();
+  });
 });
+

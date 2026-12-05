@@ -2,10 +2,13 @@ import { create } from 'zustand';
 import {
   DPS_HISTORY_LIMIT,
   LOG_BUFFER_LIMIT,
+  PULL_EVENT_LIMIT,
   PULL_HISTORY_LIMIT,
   WARNING_LIMIT,
 } from '@/config/app';
 import { appendBounded } from '@/core/events/boundedBuffer';
+import { isPullDiagnosticEvent } from '@/core/events/diagnosticFilter';
+import { PullEventLog } from '@/core/events/pullEventLog';
 import { buildDpsPoint } from '@/core/combat/encounterSummary';
 import type {
   CompletedPull,
@@ -288,7 +291,44 @@ function applyCompletedPull(
   return next;
 }
 
-export const useCombatStore = create<CombatStoreState>()((set) => ({
+/**
+ * Diagnostic events for the current and previous pull. Kept outside Zustand
+ * state so raid-rate log lines are not copied per append; readers poll
+ * `revision` (see `usePullReview`).
+ */
+export const pullEventLog = new PullEventLog(PULL_EVENT_LIMIT);
+
+function recordPullEvent(
+  event: DomainEvent,
+  previousSnapshot: EncounterSnapshot | null,
+): void {
+  if (event.type === 'snapshot') {
+    const { snapshot } = event;
+    const newPullStarting =
+      snapshot.active === true &&
+      (previousSnapshot === null ||
+        previousSnapshot.active !== true ||
+        previousSnapshot.encounterId !== snapshot.encounterId);
+    if (newPullStarting) {
+      pullEventLog.startPull(snapshot.receivedAt - (snapshot.durationMs ?? 0));
+    }
+    return;
+  }
+
+  if (event.type !== 'log-line') return;
+
+  const line = event.event;
+  if (
+    line.eventType === 'in-combat' &&
+    line.inActCombat === true &&
+    line.actCombatChanged === true
+  ) {
+    pullEventLog.startPull(line.timestamp);
+  }
+  if (isPullDiagnosticEvent(line)) pullEventLog.push(line);
+}
+
+export const useCombatStore = create<CombatStoreState>()((set, get) => ({
   ...initialState(),
   logCaptureEnabled: false,
 
@@ -296,7 +336,8 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
 
   setLogCaptureEnabled: (logCaptureEnabled) => set({ logCaptureEnabled }),
 
-  applyEvent: (event) =>
+  applyEvent: (event) => {
+    recordPullEvent(event, get().snapshot);
     set((state) => {
       switch (event.type) {
         case 'snapshot': {
@@ -487,7 +528,8 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
             },
           };
       }
-    }),
+    });
+  },
 
   clearWarnings: () => set({ warnings: [] }),
 
@@ -505,14 +547,16 @@ export const useCombatStore = create<CombatStoreState>()((set) => ({
 
   restorePullHistory: () => set({ pastPulls: loadPullHistory() }),
 
-  resetSession: (options) =>
+  resetSession: (options) => {
+    if (!options?.preserveHistory) pullEventLog.clear();
     set((state) => ({
       ...initialState(),
       pastPulls: options?.preserveHistory ? state.pastPulls : [],
       lastCompletedPull: options?.preserveHistory
         ? state.lastCompletedPull
         : null,
-    })),
+    }));
+  },
 }));
 
 // Persist live pull history only; simulated pulls are never saved. Clearing it

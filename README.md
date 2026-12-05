@@ -85,6 +85,9 @@ same time:
   a scripted death and revive, speed controls, and clear simulation labelling.
 - Keeps a bounded diagnostics view of warnings, recent log lines, and the raw
   CombatData payload.
+- Death recap (Diagnostics sheet): for each party death in this or the previous
+  pull, the last hits and heals within 10 s (crit/direct hit, ACT's sampled HP)
+  and the statuses the player had.
 - Uses explicit placeholders (`—`) whenever a source has not reported a value.
 
 Both surfaces share the same combat sources, normalization, store, and
@@ -329,8 +332,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design,
   encounter duration/totals exist.
 - `encdps`/`enchps` are used for overlay consistency instead of ACT's shorter
   active-time `DPS`/`HPS`.
-- Log line types 21/22 contain encoded action-effect pairs; this milestone does
-  **not** guess damage amounts from them. Raw lines are retained for future work.
+- Log line types 21/22 are decoded only for damage and heals a party member
+  received (death recap). Damage totals and per-player numbers come from ACT's
+  CombatData, never from summed log lines.
 - Raw payloads stay in memory for diagnostics and are never uploaded.
 
 ## Third-party tool policy
@@ -356,8 +360,8 @@ injection, or gameplay modification.
 - Encounter boundaries are inferred from CombatData title, `isActive`,
   duration/cumulative-damage resets, and zone changes. Unusual ACT
   configurations may require further heuristics.
-- Only a small set of network log lines is decoded (20/21/22/25/26/30), and those
-  are used for diagnostics rather than damage attribution.
+- Only a small set of network log lines is decoded (20/21/22/24/25/26/30/33/260),
+  and those are used for diagnostics rather than damage attribution.
 - No backend, persistence, historical fights, or sharing yet. The architecture
   keeps those behind the `CombatSource` boundary.
 - Job icons from an MIT-licensed collection are bundled locally; the art is
@@ -371,8 +375,9 @@ injection, or gameplay modification.
 - ACT numbers with a decimal comma (for example `327394,16`) are not parsed and
   show `—` instead of a wrong value; commas are accepted only as thousands
   separators.
-- Live ACT log lines are parsed and kept only while the Diagnostics sheet is
-  open (except line 260, InCombat, which drives new-pull detection).
+- Live ACT log lines that involve a party member (hits taken, deaths, statuses)
+  plus lines 33 and 260 are always parsed and kept in memory for the current and
+  previous pull; every other line type only while the Diagnostics sheet is open.
 - Theme/column sync between surfaces works for same-origin browser windows.
   OverlayPlugin CEF windows keep independent local settings.
 - Pull comparison history keeps the newest 11 live pulls in this browser's local

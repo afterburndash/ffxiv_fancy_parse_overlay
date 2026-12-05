@@ -151,11 +151,11 @@ src/
   config/              App-wide limits and constants
   core/
     combat/            ACT parsers, party/encounter calculations, pull history
-    events/            Bounded buffer, LogLine parser
+    events/            Bounded buffer, LogLine parser, effect decoder, pull event log
     models/            Framework-free domain types and job metadata
   features/
     compact/           Compact header, party rows, footer, overlay settings
-    diagnostics/       Diagnostics sheet
+    diagnostics/       Diagnostics sheet, death recap section
     graphic-realism/   Alternative dashboard + compact overlay presentation
     readout/           Chart-led dashboard + quiet-row compact overlay
     overlay/           Dashboard header, roster, focus, totals, trend, dock
@@ -405,8 +405,17 @@ Ephemeral, non-persisted state:
 
 The raw payload is retained only on the latest snapshot. Archived pulls drop
 per-member series data except the newest. `logCaptureEnabled` is true only while
-the Diagnostics sheet is open; the adapter's `shouldCaptureLogDetails` reads it,
-and LogLines (except 260) are otherwise neither parsed nor captured.
+the Diagnostics sheet is open; the adapter's `shouldCaptureLogDetails` reads it.
+Otherwise only `PULL_DIAGNOSTIC_LINE_TYPES` (21/22/24/25/26/30/33/260) are parsed
+and only player-involved events (`isPullDiagnosticEvent`) are emitted.
+
+`pullEventLog` (a mutable `PullEventLog` exported by the store, outside Zustand
+state) keeps those events for the current and previous pull, 20,000 each, without
+raw lines. A pull starts on the line 260 ACT-combat rising edge or the first
+active snapshot of a new encounter; announcements within 10 s are merged.
+`useDeathRecaps` re-reads it on a 1 s tick and recomputes
+`core/combat/deathRecap.ts` only when `revision` changed, so raid-rate lines
+never re-render React or copy arrays.
 `useOverlayViewModel` does not subscribe to logs/warnings/counters/history;
 `useDashboardViewModel` serves the dashboard. Diagnostics content mounts only
 while open. `core/combat/statusView.ts` is the single source for connection,

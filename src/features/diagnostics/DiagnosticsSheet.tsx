@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { formatNumber, formatRelativeTime } from '@/lib/format';
 import { useNow } from '@/features/overlay/useNow';
+import { DeathRecapSection } from './DeathRecapSection';
 
 interface DiagnosticsSheetProps {
   open: boolean;
@@ -64,7 +65,8 @@ function Counter({
 /**
  * The sheet subscribes to log lines, warnings and counters, which change on
  * every LogLine. Mount that content only while open, and ask the live adapter
- * to record log lines only for that time.
+ * to record every log line type only for that time (party hits, deaths and
+ * statuses for death recaps are always recorded).
  */
 export function DiagnosticsSheet({ open, onClose }: DiagnosticsSheetProps) {
   const setLogCaptureEnabled = useCombatStore(
@@ -168,7 +170,7 @@ function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>)
       open
       onClose={onClose}
       title="Diagnostics"
-      description="Protocol health, recent warnings, and the latest normalized payload."
+      description="Death recaps, protocol health, recent warnings, and the latest normalized payload."
       width="lg"
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -191,6 +193,8 @@ function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>)
       }
     >
       <div className="space-y-6">
+        <DeathRecapSection />
+
         <section>
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-xs font-semibold text-foreground">Connection</h3>
@@ -329,7 +333,8 @@ function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>)
             </h3>
           </div>
           <p className="mt-1 text-[10px] text-faint">
-            Live ACT log lines are captured only while this panel is open.
+            Every live ACT log line type is captured only while this panel is
+            open; party hits, deaths and statuses are always recorded.
           </p>
 
           {recentLogs.length === 0 ? (

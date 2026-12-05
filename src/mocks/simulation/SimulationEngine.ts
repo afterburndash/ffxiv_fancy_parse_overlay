@@ -51,6 +51,20 @@ function jitterFor(seed: number, index: number, second: number): number {
   return 0.92 + (hash % 161) / 1000;
 }
 
+const SIMULATED_MAX_HP = 100_000;
+
+/** Encode a damage amount as a line 21 effect value (cactbot "Ability Damage"). */
+function encodeDamageValue(amount: number): string {
+  const value =
+    amount <= 0xffff
+      ? amount * 0x10000
+      : ((amount >>> 8) & 0xff) * 0x1000000 +
+        (amount & 0xff) * 0x10000 +
+        0x4000 +
+        ((amount >>> 16) & 0xff);
+  return value.toString(16).toUpperCase();
+}
+
 function multiplierAt(
   windows: readonly SimulationWindow[],
   elapsedMs: number,
@@ -256,6 +270,7 @@ export class SimulationEngine {
       ) {
         runtime.alive = false;
         runtime.deaths += 1;
+        this.emitDamageTakenLog(actor, 120_000, 18, second);
         this.emitDeathLog(actor);
       } else if (
         !runtime.alive &&
@@ -288,6 +303,20 @@ export class SimulationEngine {
 
     if (second % 2 === 0) {
       this.emitAbilityLog(second);
+    }
+
+    if (second % 3 === 0) {
+      const alive = this.actors.filter((runtime) => runtime.alive);
+      const runtime = alive[(second / 3) % alive.length];
+      if (runtime) {
+        const jitter = jitterFor(this.runSeed + 31, alive.length, second);
+        this.emitDamageTakenLog(
+          runtime.actor,
+          Math.round(runtime.actor.damageTakenPerSecond * 3 * jitter),
+          Math.round(55 + (jitter - 0.92) * 250),
+          second,
+        );
+      }
     }
 
     if (second % 30 === 0) {
@@ -431,6 +460,34 @@ export class SimulationEngine {
       '0',
       '0',
       ...Array.from({ length: 44 }, () => '0'),
+    ];
+
+    this.emitParsedLog(line);
+  }
+
+  private emitDamageTakenLog(
+    target: SimulatedActor,
+    amount: number,
+    hpPercent: number,
+    second: number,
+  ): void {
+    const boss = this.fixture.boss;
+    const actionName = boss.casts[second % boss.casts.length] ?? 'Attack';
+    const effects = ['3', encodeDamageValue(amount)];
+    const line = [
+      '21',
+      new Date(this.now()).toISOString(),
+      boss.actorId,
+      boss.name,
+      '7',
+      actionName,
+      target.actorId,
+      target.name,
+      ...effects,
+      ...Array.from({ length: 16 - effects.length }, () => '0'),
+      String(Math.round((SIMULATED_MAX_HP * hpPercent) / 100)),
+      String(SIMULATED_MAX_HP),
+      ...Array.from({ length: 28 }, () => '0'),
     ];
 
     this.emitParsedLog(line);

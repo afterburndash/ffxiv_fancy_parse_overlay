@@ -82,8 +82,10 @@ is occupied, free it first; the Playwright config starts its own dev server.
    sessions, and export.
 3. **Add overlay scale/width presets** for common game resolutions. Opacity,
    typeface, text size, and row density already exist.
-4. **Improve diagnostics** (death recap, aura uptime, encounter timeline) only
-   after the above; keep new calculations in `core/combat/` with tests.
+4. **Improve diagnostics.** Death recap shipped 2026-12-05 (Diagnostics sheet,
+   always-on party log capture, `pullEventLog`). Next: encounter timeline
+   markers, then aura uptime; keep calculations in `core/combat/` with tests.
+   The 21/22 effect decode is untested against a live log capture.
 5. **Consider optional log-line pull detection** for same-title pulls with no
    duration or damage reset. `encounterIdentity.ts` owns boundary rules today.
 6. **Only then** start the local backend described in `docs/ROADMAP.md`.

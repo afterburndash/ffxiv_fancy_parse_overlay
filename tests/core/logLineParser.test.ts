@@ -179,4 +179,93 @@ describe('parseLogLine', () => {
     if (!result.ok) return;
     expect(result.event.timestamp).toBe(RECEIVED_AT);
   });
+
+  it('decodes damage effects and target HP on lines 21/22', () => {
+    const line = [
+      '22',
+      '2026-11-27T10:15:30.0000000+09:00',
+      '4000BEEF',
+      'The Gilded Warden',
+      '200',
+      'Gilded Ruin',
+      '10FF0001',
+      'Aria Voss',
+      '1E',
+      '0',
+      '4003',
+      '47280000',
+      ...Array.from({ length: 12 }, () => '0'),
+      '48000',
+      '100000',
+    ];
+
+    const result = parse(line);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.event.effects).toEqual([
+      { kind: 'damage', amount: 18216, critical: false, directHit: true },
+    ]);
+    expect(result.event.targetHp).toBe(48_000);
+    expect(result.event.targetMaxHp).toBe(100_000);
+  });
+
+  it('parses DoT ticks, buff durations and director commands', () => {
+    const tick = parse([
+      '24',
+      '2026-11-27T10:15:30.0000000+09:00',
+      '10FF0001',
+      'Aria Voss',
+      'DoT',
+      '0',
+      '1D1B',
+      '40000',
+      '100000',
+      '10000',
+      '10000',
+      '',
+      '',
+      '0',
+      '0',
+      '0',
+      '0',
+      '4000BEEF',
+      'The Gilded Warden',
+    ]);
+    expect(tick.ok && tick.event).toMatchObject({
+      eventType: 'tick',
+      targetName: 'Aria Voss',
+      sourceName: 'The Gilded Warden',
+      effects: [{ kind: 'damage', amount: 0x1d1b }],
+      targetHp: 40_000,
+    });
+
+    const buff = parse([
+      '26',
+      '2026-11-27T10:15:30.0000000+09:00',
+      '312F',
+      'Battle Litany',
+      '15.00',
+      '10FF0007',
+      'Nyx Ardent',
+      '10FF0001',
+      'Aria Voss',
+      '00',
+    ]);
+    expect(buff.ok && buff.event.durationMs).toBe(15_000);
+
+    const director = parse([
+      '33',
+      '2026-11-27T10:15:30.0000000+09:00',
+      '80034E6C',
+      '40000003',
+      '0',
+      '0',
+      '0',
+      '0',
+    ]);
+    expect(director.ok && director.event).toMatchObject({
+      eventType: 'director',
+      directorCommand: '40000003',
+    });
+  });
 });

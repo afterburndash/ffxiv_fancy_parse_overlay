@@ -176,7 +176,8 @@ export class CombatSessionController {
 
     return new OverlayPluginAdapter({
       scope: this.scope,
-      // Diagnostic log lines are only recorded while the diagnostics sheet is open.
+      // Every log line type is recorded only while the diagnostics sheet is open;
+      // party-diagnostic lines (death recaps) are always recorded.
       shouldCaptureLogDetails: () =>
         useCombatStore.getState().logCaptureEnabled,
     });

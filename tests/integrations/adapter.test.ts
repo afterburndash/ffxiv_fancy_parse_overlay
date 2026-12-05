@@ -373,15 +373,27 @@ describe('OverlayPluginAdapter', () => {
     adapter.stop();
   });
 
-  it('skips LogLine details when capture is off but still honors line 260', async () => {
+  it('keeps only player-involved diagnostic lines when capture is off, and line 260', async () => {
     const { adapter, api, events } = await startAdapter(() => false);
     const handler = api.handlers.get('CombatData');
     const logLine = api.handlers.get('LogLine');
 
     logLine?.({ type: 'LogLine', rawLine: '25|2026-11-27T10:15:30.0000000+09:00|a|b|c|d' });
+    logLine?.({ type: 'LogLine', rawLine: '20|2026-11-27T10:15:30.0000000+09:00|4000BEEF|Boss|200|Cast|10FF0001|Aria' });
+    logLine?.({
+      type: 'LogLine',
+      rawLine: '21|2026-11-27T10:15:30.0000000+09:00|10FF0001|Aria|1D0F|Hit|4000BEEF|Boss|3|47280000',
+    });
     logLine?.({ type: 'LogLine', line: 'not-an-array' });
     expect(events.some((event) => event.type === 'log-line')).toBe(false);
     expect(events.some((event) => event.type === 'warning')).toBe(false);
+
+    logLine?.({
+      type: 'LogLine',
+      rawLine: '25|2026-11-27T10:15:30.0000000+09:00|10FF0001|Aria|4000BEEF|Boss',
+    });
+    expect(events.filter((event) => event.type === 'log-line')).toHaveLength(1);
+    events.length = 0;
 
     handler?.(combatData({ duration: '10', damage: '100000' }));
     logLine?.(inCombatLine('1', '1'));

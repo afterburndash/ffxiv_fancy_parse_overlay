@@ -15,8 +15,8 @@ import type {
  *
  * OverlayPlugin's raw `LogLine` is a pipe-delimited network line. We retain the
  * original split line and raw string, and expose only fields that can be parsed
- * confidently. Damage amounts inside line 21/22 are action-effect pairs, not a
- * single number, so they are intentionally not decoded in this milestone.
+ * confidently. Line 21/22 effect pairs are decoded into `effects` for damage
+ * and heals a target received; there is no per-source damage attribution.
  */
 export type CombatEventType =
   | 'ability'
@@ -25,7 +25,17 @@ export type CombatEventType =
   | 'buff'
   | 'buff-remove'
   | 'in-combat'
+  | 'tick'
+  | 'director'
   | 'unknown';
+
+/** One decoded damage/heal entry from a line 21/22 effect pair or a line 24 tick. */
+export interface ActionEffect {
+  kind: 'damage' | 'heal' | 'instant-death';
+  amount?: number;
+  critical: boolean;
+  directHit: boolean;
+}
 
 export interface CombatEvent {
   id: string;
@@ -50,6 +60,15 @@ export interface CombatEvent {
   inGameCombat?: boolean;
   /** Line 260: whether ACT's combat flag changed on this line. */
   actCombatChanged?: boolean;
+  /** Lines 21/22/24: decoded damage and heal effects on the target. */
+  effects?: readonly ActionEffect[];
+  /** Lines 21/22/24: target HP as sampled by ACT; may lag the hit. */
+  targetHp?: number;
+  targetMaxHp?: number;
+  /** Line 26: status duration. */
+  durationMs?: number;
+  /** Line 33: director command, upper-case hex (e.g. `40000003` victory). */
+  directorCommand?: string;
 }
 
 export type DomainEvent =
