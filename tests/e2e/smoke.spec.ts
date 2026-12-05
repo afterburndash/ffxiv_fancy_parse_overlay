@@ -61,5 +61,17 @@ test.describe('simulation smoke test', () => {
     await expect(recap.getByText('killed by The Gilded Warden')).toBeVisible();
     await expect(recap.getByText('−120,000')).toBeVisible();
   });
+
+  test('marks deaths, raid buffs and boss casts on the DPS trend', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/?mode=simulation&overlay=1');
+    await expect(page.getByText('00:01', { exact: true }).first()).toBeVisible();
+    await page.clock.runFor(170_000);
+
+    const markers = page.getByText(/^Timeline markers:/);
+    await expect(markers).toContainText('Nyx Ardent died');
+    await expect(markers).toContainText('Battle Litany · ');
+    await expect(markers).toContainText('Gilded');
+  });
 });
 

@@ -82,9 +82,10 @@ is occupied, free it first; the Playwright config starts its own dev server.
    sessions, and export.
 3. **Add overlay scale/width presets** for common game resolutions. Opacity,
    typeface, text size, and row density already exist.
-4. **Improve diagnostics.** Death recap shipped 2026-12-05 (Diagnostics sheet,
-   always-on party log capture, `pullEventLog`). Next: encounter timeline
-   markers, then aura uptime; keep calculations in `core/combat/` with tests.
+4. **Improve diagnostics.** Death recap and dashboard timeline markers shipped
+   2026-12-05 (always-on party log capture, `pullEventLog`). Next: aura uptime;
+   keep calculations in `core/combat/` with tests. Raid-buff markers are a
+   heuristic (one player's status on ≥ 4 players within 2 s).
    The 21/22 effect decode is untested against a live log capture.
 5. **Consider optional log-line pull detection** for same-title pulls with no
    duration or damage reset. `encounterIdentity.ts` owns boundary rules today.

@@ -65,7 +65,7 @@ export interface CombatEvent {
   /** Lines 21/22/24: target HP as sampled by ACT; may lag the hit. */
   targetHp?: number;
   targetMaxHp?: number;
-  /** Line 26: status duration. */
+  /** Line 26: status duration; line 20: cast time. */
   durationMs?: number;
   /** Line 33: director command, upper-case hex (e.g. `40000003` victory). */
   directorCommand?: string;

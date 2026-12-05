@@ -5,6 +5,7 @@ import type { CombatEvent } from '@/core/models/events';
  * sheet is closed. Everything else is dropped before validation.
  */
 export const PULL_DIAGNOSTIC_LINE_TYPES: ReadonlySet<string> = new Set([
+  '20',
   '21',
   '22',
   '24',
@@ -22,7 +23,8 @@ export function isPlayerId(id: string | undefined): boolean {
 
 /**
  * Whether a parsed event belongs in the per-pull diagnostic log: hits, ticks,
- * deaths and statuses involving a player target, plus encounter markers.
+ * deaths and statuses involving a player target, enemy casts, plus encounter
+ * markers.
  * Party damage on enemies is the bulk of raid traffic and is not kept.
  */
 export function isPullDiagnosticEvent(event: CombatEvent): boolean {
@@ -38,6 +40,8 @@ export function isPullDiagnosticEvent(event: CombatEvent): boolean {
     case 'buff':
     case 'buff-remove':
       return isPlayerId(event.targetId);
+    case 'cast':
+      return event.sourceId !== undefined && !isPlayerId(event.sourceId);
     case 'in-combat':
     case 'director':
       return true;

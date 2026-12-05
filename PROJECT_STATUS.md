@@ -53,7 +53,7 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Log line 260 (InCombat) is always parsed; an ACT-combat false→true
   transition is the primary new-pull signal, with the title/`isActive`/
   duration/damage/zone heuristics as fallback. Party-involved lines
-  (21/22/24/25/26/30) and line 33 are always parsed into a per-pull log
+  (21/22/24/25/26/30), enemy casts (20) and line 33 are always parsed into a per-pull log
   (current + previous pull, 20,000 events each); other LogLines only while the
   Diagnostics sheet is open.
 - `Last10DPS`/`Last30DPS`/`Last60DPS` are normalized; local-player cards show
@@ -126,6 +126,8 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Prior-pull comparison: up to ten earlier pulls of the same encounter as grey
   lines, with progressive fading and a clear-history action.
 - Settings sheet with persisted preferences and reconnect.
+- Timeline markers on the dashboard DPS trend (deaths, inferred raid buffs,
+  enemy casts ≥ 3 s, wipe/victory); dashboard only.
 - Diagnostics sheet with a death recap (last hits/heals within 10 s, sampled
   HP, active statuses; this or previous pull), counters, warnings, recent log
   lines, and raw CombatData.
@@ -242,8 +244,8 @@ Run again on 2026-12-05 (Windows, Node 26.13.1, npm 11.20.0):
 | --- | --- |
 | `npm run typecheck` | Pass |
 | `npm run lint` | Pass, no warnings |
-| `npm test` | 36 files, 274 tests pass |
-| `npm run test:e2e` | 20 Playwright tests pass |
+| `npm test` | 37 files, 282 tests pass |
+| `npm run test:e2e` | 21 Playwright tests pass |
 | `npm run build` | Pass, two HTML entry points |
 | Live validation | Real ACT WebSocket + in-game CEF; 0 protocol warnings; exact overlay value match (2026-11-27 evidence, not re-run here). Direct CEF transport confirmed in-game 2026-12-05 (manual check: pulls, zone change, idle, reload) |
 | Visual inspection | Dashboard, compact overlay, opacity settings, comparison-trend, current-DPS, member-DPS, and completed-pull screenshots in `docs/assets/` |

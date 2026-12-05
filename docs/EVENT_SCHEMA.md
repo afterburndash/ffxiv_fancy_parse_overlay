@@ -255,7 +255,7 @@ handles this in modern browsers. If parsing fails, receipt time is used.
 
 | Type | Meaning | Fields used (zero-based) | Domain event |
 | --- | --- | --- | --- |
-| 20 | Action started casting | 2/3 source, 4 action ID (hex), 5 action, 6/7 target | `cast` |
+| 20 | Action started casting | 2/3 source, 4 action ID (hex), 5 action, 6/7 target, 8 cast time (s) | `cast` (`durationMs`) |
 | 21 | Action ability | 2/3 source, 4 action ID (hex), 5 action, 6/7 target, 8–23 effect pairs, 24/25 target HP/max HP | `ability` (`effects`, `targetHp`, `targetMaxHp`) |
 | 22 | Action ability (AoE variant) | Same as 21 | `ability` |
 | 24 | DoT/HoT tick | 2/3 target, 4 `DoT`/`HoT`, 6 amount (hex), 7/8 target HP/max HP, 17/18 source | `tick` (`effects`) |
@@ -270,7 +270,7 @@ array and `rawLine` are preserved. Live LogLines of types 21/22/24/25/26/30/33/2
 (`logCaptureEnabled` -> adapter option `shouldCaptureLogDetails`). With the
 sheet closed, only events passing `isPullDiagnosticEvent` are emitted: hits and
 ticks with decoded effects on a player (`10xxxxxx` id), player deaths and
-statuses, line 33 and line 260. Normalized events no
+statuses, casts by a non-player source, line 33 and line 260. Normalized events no
 longer carry `rawData`. Adapter warnings are limited to one per event type per
 5 s, with a suppressed count in the message.
 
@@ -317,7 +317,7 @@ On failure the adapter:
 | Data | Limit | Rationale |
 | --- | --- | --- |
 | Recent log events | 300 | Diagnostics sheet list. |
-| Pull diagnostic events | 20,000 per pull, current + previous pull | Death recaps; raw `line`/`rawLine` dropped (~4 MB worst case), memory only. |
+| Pull diagnostic events | 20,000 per pull, current + previous pull | Death recaps and timeline markers; raw `line`/`rawLine` dropped (~4 MB worst case), memory only. |
 | Protocol warnings | 50 | Prevent malformed streams from growing memory. |
 | DPS history | 1500 | 25 minutes at one snapshot per second. |
 | Raw CombatData | Latest only | Full payload can be large. |

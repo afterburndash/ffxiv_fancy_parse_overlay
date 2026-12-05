@@ -28,7 +28,9 @@ describe('diagnosticFilter', () => {
     [{ eventType: 'buff-remove', targetId: ENEMY }, false],
     [{ eventType: 'in-combat' }, true],
     [{ eventType: 'director' }, true],
-    [{ eventType: 'cast', sourceId: ENEMY }, false],
+    [{ eventType: 'cast', sourceId: ENEMY }, true],
+    [{ eventType: 'cast', sourceId: PLAYER }, false],
+    [{ eventType: 'cast' }, false],
     [{ eventType: 'unknown' }, false],
   ] as [Partial<CombatEvent>, boolean][])('%o → %s', (overrides, expected) => {
     expect(isPullDiagnosticEvent(make(overrides))).toBe(expected);

@@ -336,9 +336,8 @@ assert canvas pixels in jsdom.
    then share it between dashboard windows without mixing sessions.
 5. **Add overlay scale/width presets** for common game resolutions; opacity,
    typeface, text size, and density are already implemented.
-6. **Improve diagnostics/reporting:** death recap shipped 2026-12-05; next are
-   encounter timeline markers, then aura uptime (`core/combat/`, reading
-   `pullEventLog`).
+6. **Improve diagnostics/reporting:** death recap and timeline markers shipped
+   2026-12-05; next is aura uptime (`core/combat/`, reading `pullEventLog`).
 7. **Do not start the Fastify/SQLite/Drizzle backend** until the live overlay is
    stable. The proposed schema is in `docs/ROADMAP.md`.
 

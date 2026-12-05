@@ -1,0 +1,122 @@
+import { isPlayerId } from '@/core/events/diagnosticFilter';
+import type { PullLog } from '@/core/events/pullEventLog';
+
+export type TimelineMarkerKind =
+  | 'death'
+  | 'raid-buff'
+  | 'boss-cast'
+  | 'wipe'
+  | 'victory';
+
+export interface TimelineMarker {
+  id: string;
+  elapsedMs: number;
+  kind: TimelineMarkerKind;
+  label: string;
+}
+
+export interface TimelineMarkerOptions {
+  /** Enemy casts shorter than this are routine and not marked. */
+  minCastMs?: number;
+  /** A player status counts as a raid buff once it lands on this many players. */
+  raidBuffTargets?: number;
+  /** Same-kind markers this close together collapse into one. */
+  groupMs?: number;
+}
+
+/** Line 33 director commands (cactbot LogGuide, line 33). */
+const WIPE_COMMANDS = new Set(['40000005', '40000010']);
+const VICTORY_COMMANDS = new Set(['40000002', '40000003']);
+
+interface BuffBurst {
+  firstAt: number;
+  firstId: string;
+  targets: Set<string>;
+  marked: boolean;
+}
+
+/**
+ * Encounter markers for the DPS trend: party deaths, raid buffs, notable enemy
+ * casts, and wipe/victory. Raid buffs are inferred without game data: one
+ * player's status reaching `raidBuffTargets` players within `groupMs`.
+ * Elapsed time is relative to `log.startedAt`; without it there are no markers.
+ */
+export function buildTimelineMarkers(
+  log: PullLog,
+  { minCastMs = 3_000, raidBuffTargets = 4, groupMs = 2_000 }: TimelineMarkerOptions = {},
+): TimelineMarker[] {
+  const { startedAt } = log;
+  if (startedAt === undefined) return [];
+
+  const markers: TimelineMarker[] = [];
+  const bursts = new Map<string, BuffBurst>();
+  const add = (id: string, at: number, kind: TimelineMarkerKind, label: string) => {
+    if (at >= startedAt) markers.push({ id, elapsedMs: at - startedAt, kind, label });
+  };
+
+  for (const event of log.events) {
+    switch (event.eventType) {
+      case 'death':
+        add(event.id, event.timestamp, 'death', `${event.targetName ?? 'Party member'} died`);
+        break;
+
+      case 'cast':
+        if (event.durationMs !== undefined && event.durationMs >= minCastMs) {
+          add(event.id, event.timestamp, 'boss-cast', event.actionName ?? 'Enemy cast');
+        }
+        break;
+
+      case 'buff': {
+        if (!isPlayerId(event.sourceId) || !event.targetId) break;
+        const key = `${event.actionId ?? event.actionName}|${event.sourceId}`;
+        let burst = bursts.get(key);
+        if (!burst || event.timestamp - burst.firstAt > groupMs) {
+          burst = { firstAt: event.timestamp, firstId: event.id, targets: new Set(), marked: false };
+          bursts.set(key, burst);
+        }
+        burst.targets.add(event.targetId);
+        if (!burst.marked && burst.targets.size >= raidBuffTargets) {
+          burst.marked = true;
+          add(
+            burst.firstId,
+            burst.firstAt,
+            'raid-buff',
+            `${event.actionName ?? 'Raid buff'} · ${event.sourceName ?? '—'}`,
+          );
+        }
+        break;
+      }
+
+      case 'director':
+        if (event.directorCommand && WIPE_COMMANDS.has(event.directorCommand)) {
+          add(event.id, event.timestamp, 'wipe', 'Wipe');
+        } else if (event.directorCommand && VICTORY_COMMANDS.has(event.directorCommand)) {
+          add(event.id, event.timestamp, 'victory', 'Victory');
+        }
+        break;
+
+      default:
+        break;
+    }
+  }
+
+  markers.sort((left, right) => left.elapsedMs - right.elapsedMs);
+
+  // Collapse same-kind clusters (e.g. several deaths to one mechanic).
+  const grouped: TimelineMarker[] = [];
+  const lastByKind = new Map<TimelineMarkerKind, TimelineMarker>();
+  for (const marker of markers) {
+    const previous = lastByKind.get(marker.kind);
+    if (previous && marker.elapsedMs - previous.elapsedMs <= groupMs) {
+      if (!previous.label.split(' / ').includes(marker.label)) {
+        previous.label = `${previous.label} / ${marker.label}`;
+      }
+      continue;
+    }
+    const copy = { ...marker };
+    grouped.push(copy);
+    lastByKind.set(marker.kind, copy);
+  }
+
+  return grouped;
+}

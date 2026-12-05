@@ -379,7 +379,7 @@ describe('OverlayPluginAdapter', () => {
     const logLine = api.handlers.get('LogLine');
 
     logLine?.({ type: 'LogLine', rawLine: '25|2026-11-27T10:15:30.0000000+09:00|a|b|c|d' });
-    logLine?.({ type: 'LogLine', rawLine: '20|2026-11-27T10:15:30.0000000+09:00|4000BEEF|Boss|200|Cast|10FF0001|Aria' });
+    logLine?.({ type: 'LogLine', rawLine: '20|2026-11-27T10:15:30.0000000+09:00|10FF0002|Nyx|1D0F|Cure|10FF0001|Aria' });
     logLine?.({
       type: 'LogLine',
       rawLine: '21|2026-11-27T10:15:30.0000000+09:00|10FF0001|Aria|1D0F|Hit|4000BEEF|Boss|3|47280000',

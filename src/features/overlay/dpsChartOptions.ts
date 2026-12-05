@@ -8,6 +8,10 @@ import {
   type DpsMetric,
   type DpsTrendMode,
 } from '@/core/combat/dpsSeries';
+import type {
+  TimelineMarker,
+  TimelineMarkerKind,
+} from '@/core/combat/timelineMarkers';
 import { hexToRgba } from '@/lib/color';
 import { formatCompact, formatDuration, formatRate } from '@/lib/format';
 
@@ -18,6 +22,8 @@ export interface DpsChartColors {
   accent: string;
   muted: string;
   foreground: string;
+  /** Death markers; falls back to `foreground`. */
+  danger?: string;
   gridLine: string;
   /** Graphic Realism overrides. Standard callers omit them. */
   primary?: string;
@@ -33,6 +39,8 @@ export interface DpsChartOptionInput {
   mode: DpsTrendMode;
   scope: DpsChartScope;
   durationMs?: number;
+  /** Current-pull encounter markers drawn as vertical lines. */
+  markers?: readonly TimelineMarker[];
   colors: DpsChartColors;
   presentation?: DpsChartPresentation;
   /** Multiplies chart text and the margins that hold it. Defaults to 1. */
@@ -134,6 +142,7 @@ export function buildDpsChartOption({
   mode,
   scope,
   durationMs,
+  markers = [],
   colors,
   presentation = 'standard',
   textScale = 1,
@@ -216,6 +225,50 @@ export function buildDpsChartOption({
     z: 3,
   };
 
+  const markerColors: Record<TimelineMarkerKind, string> = {
+    death: colors.danger ?? colors.foreground,
+    'raid-buff': primaryColor,
+    'boss-cast': axisColor,
+    wipe: colors.foreground,
+    victory: colors.foreground,
+  };
+  const markerSeries = markers.length === 0
+    ? []
+    : [
+        {
+          name: 'Timeline',
+          type: 'line' as const,
+          data: [],
+          z: 4,
+          markLine: {
+            symbol: 'none',
+            animation: false,
+            label: { show: false },
+            emphasis: {
+              label: {
+                show: true,
+                formatter: '{b}',
+                position: 'insideEndTop' as const,
+                color: colors.foreground,
+                fontSize: 10 * textScale,
+              },
+            },
+            data: markers.map((marker) => ({
+              name: marker.label,
+              xAxis: marker.elapsedMs,
+              lineStyle: {
+                width: 1,
+                type: marker.kind === 'death' ? ('solid' as const) : ('dashed' as const),
+                color: colorWithAlpha(
+                  markerColors[marker.kind],
+                  marker.kind === 'boss-cast' ? 0.35 : 0.75,
+                ),
+              },
+            })),
+          },
+        },
+      ];
+
   return {
     animationDuration: 280,
     animationEasing: 'cubicOut',
@@ -281,6 +334,9 @@ export function buildDpsChartOption({
         },
       },
     },
-    series: memberView ? memberSeries : [...previousSeries, currentSeries],
+    series: [
+      ...(memberView ? memberSeries : [...previousSeries, currentSeries]),
+      ...markerSeries,
+    ],
   };
 }

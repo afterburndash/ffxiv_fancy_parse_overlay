@@ -334,4 +334,32 @@ describe('telemetry chart presentation', () => {
     expect(current?.lineStyle.width).toBe(2.4);
     expect(standard.series.at(-1)?.lineStyle.width).toBe(2.2);
   });
+
+  it('draws timeline markers as a separate mark-line series, deaths solid', () => {
+    const option = build({
+      markers: [
+        { id: 'a', elapsedMs: 1_000, kind: 'death', label: 'Aria Voss died' },
+        { id: 'b', elapsedMs: 1_500, kind: 'boss-cast', label: 'Gilded Ruin' },
+      ],
+    }) as unknown as {
+      series: Array<{
+        name: string;
+        markLine?: {
+          data: Array<{ name: string; xAxis: number; lineStyle: { type: string } }>;
+        };
+      }>;
+    };
+
+    expect(option.series).toHaveLength(4);
+    const timeline = option.series.at(-1);
+    expect(timeline?.name).toBe('Timeline');
+    expect(
+      timeline?.markLine?.data.map((line) => [line.xAxis, line.name, line.lineStyle.type]),
+    ).toEqual([
+      [1_000, 'Aria Voss died', 'solid'],
+      [1_500, 'Gilded Ruin', 'dashed'],
+    ]);
+    expect(build({ markers: [] }).series).toHaveLength(3);
+  });
 });
+

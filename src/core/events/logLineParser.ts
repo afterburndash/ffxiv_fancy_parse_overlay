@@ -75,6 +75,7 @@ function parseKnownLine(
       const actionName = field(line, 5);
       const targetId = field(line, 6);
       const targetName = field(line, 7);
+      const castSeconds = parseActNumber(field(line, 8));
 
       return {
         eventType: 'cast',
@@ -84,6 +85,10 @@ function parseKnownLine(
         targetName,
         actionId,
         actionName,
+        durationMs:
+          castSeconds !== undefined && castSeconds >= 0
+            ? castSeconds * 1000
+            : undefined,
         summary: `20 · ${label(sourceName, sourceId)} started casting ${actionName ?? 'an action'}`,
       };
     }

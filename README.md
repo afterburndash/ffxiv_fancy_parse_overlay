@@ -88,6 +88,10 @@ same time:
 - Death recap (Diagnostics sheet): for each party death in this or the previous
   pull, the last hits and heals within 10 s (crit/direct hit, ACT's sampled HP)
   and the statuses the player had.
+- Timeline markers on the dashboard DPS trend for the current pull: party
+  deaths (solid red), raid buffs (a player status that lands on four or more
+  players within 2 s), enemy casts of 3 s or longer, and wipe/victory. Hover a
+  line for its label. The compact overlay does not show them.
 - Uses explicit placeholders (`—`) whenever a source has not reported a value.
 
 Both surfaces share the same combat sources, normalization, store, and

@@ -4,7 +4,7 @@ import type { EChartsType } from 'echarts/core';
 import type { DpsPoint, PullHistoryEntry } from '@/core/models/combat';
 import type { ThemeId } from '@/store/settingsStore';
 import { Segmented } from '@/components/ui/segmented';
-import { formatRate } from '@/lib/format';
+import { formatDuration, formatRate } from '@/lib/format';
 import { getJobDefinition } from '@/core/models/jobs';
 import {
   buildDpsChartOption,
@@ -12,6 +12,7 @@ import {
   DPS_TREND_MODE_LABELS,
 } from './dpsChartOptions';
 import { useDpsTrend } from './useDpsTrend';
+import { useTimelineMarkers } from './useTimelineMarkers';
 import type {
   DpsChartColors,
   DpsChartPresentation,
@@ -55,6 +56,7 @@ function readChartColors(presentation: DpsChartPresentation): DpsChartColors {
   return {
     accent: cssVariable(['--accent', '--ol-accent'], '#7ee7f5'),
     muted: cssVariable(['--muted', '--ol-muted'], '#93a6b9'),
+    danger: cssVariable(['--danger', '--ol-danger'], '#f58f8f'),
     foreground: cssVariable(['--foreground', '--ol-text'], '#e8f1f8'),
     gridLine: cssVariable(['--grid-line'], 'rgba(255,255,255,0.055)'),
     ...(presentation === 'telemetry'
@@ -90,6 +92,8 @@ export function DpsTrendChart({
 }: DpsTrendChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<EChartsType | null>(null);
+  // Encounter markers are a dashboard feature; the compact overlay stays lean.
+  const markers = useTimelineMarkers(surface === 'dashboard');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   );
@@ -160,6 +164,7 @@ export function DpsTrendChart({
           mode,
           scope,
           durationMs,
+          markers,
           presentation,
           textScale,
           tight: surface === 'overlay',
@@ -177,6 +182,7 @@ export function DpsTrendChart({
     mode,
     scope,
     durationMs,
+    markers,
     theme,
     presentation,
     surface,
@@ -198,6 +204,14 @@ export function DpsTrendChart({
         }
         className={overlay ? 'ol-trend-canvas' : 'h-[176px] w-full'}
       />
+      {markers.length > 0 ? (
+        <p className="sr-only">
+          Timeline markers:{' '}
+          {markers
+            .map((marker) => `${formatDuration(marker.elapsedMs)} ${marker.label}`)
+            .join('; ')}
+        </p>
+      ) : null}
 
       {status === 'loading' ? (
         <div

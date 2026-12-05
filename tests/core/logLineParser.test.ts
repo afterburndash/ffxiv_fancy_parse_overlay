@@ -61,6 +61,7 @@ describe('parseLogLine', () => {
     expect(result.event.eventType).toBe('cast');
     expect(result.event.actionName).toBe('Gilded Ruin');
     expect(result.event.targetName).toBe('Aria Voss');
+    expect(result.event.durationMs).toBe(3_000);
   });
 
   it('parses death, buff and buff-removal lines with the correct field order', () => {

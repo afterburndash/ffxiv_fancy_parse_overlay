@@ -406,7 +406,7 @@ Ephemeral, non-persisted state:
 The raw payload is retained only on the latest snapshot. Archived pulls drop
 per-member series data except the newest. `logCaptureEnabled` is true only while
 the Diagnostics sheet is open; the adapter's `shouldCaptureLogDetails` reads it.
-Otherwise only `PULL_DIAGNOSTIC_LINE_TYPES` (21/22/24/25/26/30/33/260) are parsed
+Otherwise only `PULL_DIAGNOSTIC_LINE_TYPES` (20/21/22/24/25/26/30/33/260) are parsed
 and only player-involved events (`isPullDiagnosticEvent`) are emitted.
 
 `pullEventLog` (a mutable `PullEventLog` exported by the store, outside Zustand
@@ -415,7 +415,11 @@ raw lines. A pull starts on the line 260 ACT-combat rising edge or the first
 active snapshot of a new encounter; announcements within 10 s are merged.
 `useDeathRecaps` re-reads it on a 1 s tick and recomputes
 `core/combat/deathRecap.ts` only when `revision` changed, so raid-rate lines
-never re-render React or copy arrays.
+never re-render React or copy arrays. `useTimelineMarkers` does the same for
+`core/combat/timelineMarkers.ts` (deaths, inferred raid buffs, enemy casts of
+3 s or longer, line 33 wipe/victory). The dashboard `DpsTrendChart` draws them
+as an ECharts `markLine` series with an `sr-only` text list; the compact
+overlay passes `surface="overlay"` and neither ticks nor draws them.
 `useOverlayViewModel` does not subscribe to logs/warnings/counters/history;
 `useDashboardViewModel` serves the dashboard. Diagnostics content mounts only
 while open. `core/combat/statusView.ts` is the single source for connection,

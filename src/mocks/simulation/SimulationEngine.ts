@@ -520,34 +520,31 @@ export class SimulationEngine {
     this.emitParsedLog(line);
   }
 
+  /** A party-wide raid buff: one line 26 per living party member. */
   private emitBuffLog(): void {
     const source =
       this.actors.find((runtime) => runtime.actor.job === 'DRG')?.actor ??
       this.actors[0]?.actor;
-    const target =
-      this.actors.find(
-        (runtime) => runtime.actor.name === this.fixture.primaryPlayerName,
-      )?.actor ?? this.actors[0]?.actor;
-
-    if (!source || !target) return;
+    if (!source) return;
 
     const timestamp = new Date(this.now()).toISOString();
-    const line = [
-      '26',
-      timestamp,
-      '312F',
-      'Battle Litany',
-      '15.00',
-      source.actorId,
-      source.name,
-      target.actorId,
-      target.name,
-      '00',
-      '100000',
-      '100000',
-    ];
-
-    this.emitParsedLog(line);
+    for (const runtime of this.actors) {
+      if (!runtime.alive) continue;
+      this.emitParsedLog([
+        '26',
+        timestamp,
+        '312F',
+        'Battle Litany',
+        '15.00',
+        source.actorId,
+        source.name,
+        runtime.actor.actorId,
+        runtime.actor.name,
+        '00',
+        '100000',
+        '100000',
+      ]);
+    }
   }
 
   private emitDeathLog(target: SimulatedActor): void {

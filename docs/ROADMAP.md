@@ -156,8 +156,8 @@ Priority is confidence against real ACT installations before adding a backend.
    - ~~Decode selected line 21/22 effect entries using a tested layout.~~ Done
      2026-12-05 (damage/heal/instant death received by players; cactbot layout).
    - ~~Death recap~~ — done 2026-12-05 (Diagnostics sheet, current/previous pull).
-   - Encounter timeline markers (deaths, raid buffs, boss casts, line 33
-     wipe/victory) on the dashboard DPS trend.
+   - ~~Encounter timeline markers~~ — done 2026-12-05 (deaths, inferred raid
+     buffs, enemy casts ≥ 3 s, line 33 wipe/victory; dashboard DPS trend).
    - Buff/aura uptime from lines 26/30 (all statuses, no game data).
 
 8. **Accessibility and resilience**
