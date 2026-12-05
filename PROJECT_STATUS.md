@@ -141,8 +141,8 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Responsive transparent panel for OverlayPlugin that fills the resizable overlay
   window: job, name, damage share, DPS, CH, DH, `!!!`, max hit, and deaths, plus
   encounter/connection state and a raid-DPS footer.
-- Job and name are left-anchored; every metric column uses a fixed right-aligned
-  track so resizing only widens the name column.
+- Job and name are left-anchored; every metric column uses a fixed-width track
+  with centered text, so resizing only widens the name column.
 - Tight numeric column spacing, bold numeric values, and a shortened **Dead**
   column for better readability and lower horizontal footprint.
 - Compact header with a smaller brand mark, tighter line heights, and reduced

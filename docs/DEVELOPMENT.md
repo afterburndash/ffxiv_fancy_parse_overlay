@@ -98,7 +98,7 @@ Run `npm run test:e2e:install` once per machine before the first e2e run.
   even when the panel background is translucent. Keep text opaque and rely on its
   dark shadow for contrast over colored bars.
 - The compact stat grid deliberately uses fixed tracks for every metric and a
-  single flexible name track. Keep numeric columns right-aligned and avoid adding
+  single flexible name track. Keep metric text centered in its fixed track and avoid adding
   a second `fr` track, or columns will drift toward the center as the overlay is
   resized.
 - Damage bars use job colors from `core/models/jobs`, matching the FFLogs job
@@ -335,7 +335,7 @@ Then verify:
 - the compact overlay fills its OverlayPlugin window and uses a transparent
   background in overlay mode,
 - compact column toggles take effect,
-- metric columns stay right-aligned while the overlay is resized,
+- metric column text is centered and row density changes row height,
 - font, text-size, and row-density presets apply immediately and persist,
 - background, damage-bar, and header/footer opacity change independently and
   persist without reducing text contrast,

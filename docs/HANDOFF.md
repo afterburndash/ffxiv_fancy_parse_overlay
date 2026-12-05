@@ -94,8 +94,7 @@ is occupied, free it first; the Playwright config starts its own dev server.
   release; milestone names in the roadmap are already coherent.
 - **Untracked scratch items?** Recommended: leave them alone; ask before
   deleting or ignoring them.
-- **Which work to start first?** Recommended: fix the two failing compact-overlay
-  e2e tests (column alignment, opacity), then overlay scale/width presets.
+- **Which work to start first?** Recommended: overlay scale/width presets.
 
 ## Working conventions (full list in `AGENTS.md`)
 

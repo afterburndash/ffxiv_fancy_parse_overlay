@@ -272,7 +272,7 @@ test.describe('compact overlay', () => {
     );
   });
 
-  test('anchors metric columns to the right and changes row density', async ({
+  test('centers metric columns and changes row density', async ({
     page,
   }) => {
     await page.goto('/overlay.html?mode=simulation&overlay=1');
@@ -294,9 +294,10 @@ test.describe('compact overlay', () => {
     });
 
     expect(alignment.name).toBe('left');
-    expect(alignment.share).toBe('right');
-    expect(alignment.maxHit).toBe('right');
-    expect(alignment.deaths).toBe('right');
+    // Metric text is centered within fixed-width tracks (c36b645).
+    expect(alignment.share).toBe('center');
+    expect(alignment.maxHit).toBe('center');
+    expect(alignment.deaths).toBe('center');
 
     const compactHeight = await page
       .locator('.ol-row')
@@ -352,7 +353,8 @@ test.describe('compact overlay', () => {
           ),
         ),
       )
-      .toBe('0.275');
+      // Header/footer opacity maps 1:1 to the slider (no 0.55 scale since c36b645).
+      .toBe('0.5');
 
     await page.getByRole('button', { name: 'Close panel' }).click();
     const bar = page.locator('.ol-row-bar').first();
