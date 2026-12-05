@@ -172,7 +172,9 @@ export function DpsTrendChart({
         }),
         animation,
       },
-      { notMerge: true },
+      // Replace only series (their count varies); notMerge would rebuild the
+      // tooltip component every data tick and hide a hovered tooltip.
+      { replaceMerge: ['series'] },
     );
   }, [
     status,

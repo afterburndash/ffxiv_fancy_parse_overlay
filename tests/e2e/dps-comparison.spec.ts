@@ -48,4 +48,22 @@ test.describe('pull comparison trend', () => {
     await membersToggle.click();
     await expect(membersToggle).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test('keeps the hover tooltip open across live data updates', async ({
+    page,
+  }) => {
+    await page.goto('/?mode=simulation&overlay=1');
+    const chart = page.getByRole('img', { name: /view across the current/ });
+    await expect(chart.locator('canvas')).toBeVisible({ timeout: 15_000 });
+
+    const box = await chart.boundingBox();
+    if (!box) throw new Error('chart has no bounding box');
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2);
+
+    const tooltip = chart.getByText(/Personal DPS · Total ·/);
+    await expect(tooltip).toBeVisible();
+    // Simulation pushes a snapshot every second; the tooltip must survive several.
+    await page.waitForTimeout(3_500);
+    await expect(tooltip).toBeVisible();
+  });
 });
