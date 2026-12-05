@@ -106,6 +106,19 @@ describe('buildTimelineMarkers', () => {
     ]);
   });
 
+  it('treats a gain after the buff ended as a new use (Ley Lines charges)', () => {
+    const ley = { actionName: 'Ley Lines', sourceName: 'Afterburn Dash', durationMs: 20_000 };
+    const markers = buildTimelineMarkers({
+      startedAt: START,
+      events: [buff(10, 7, ley), buff(36, 7, ley)],
+    });
+
+    expect(markers.map((marker) => [marker.elapsedMs, marker.durationMs])).toEqual([
+      [10_000, 20_000],
+      [36_000, 20_000],
+    ]);
+  });
+
   it('collapses same-kind markers within the group window', () => {
     const markers = buildTimelineMarkers({
       startedAt: START,

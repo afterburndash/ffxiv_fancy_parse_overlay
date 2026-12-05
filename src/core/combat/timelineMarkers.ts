@@ -30,8 +30,9 @@ const WIPE_COMMANDS = new Set(['40000005', '40000010']);
 const VICTORY_COMMANDS = new Set(['40000002', '40000003']);
 
 /**
- * Two-minute party buffs (and enemy debuffs) worth aligning to. Songs, heals,
- * mitigation and personal buffs are deliberately left out.
+ * Two-minute party buffs (and enemy debuffs) worth aligning to, plus Ley Lines
+ * as the Black Mage's burst window. Songs, heals, mitigation and other personal
+ * buffs are deliberately left out.
  * shortcut: English status names, matched by name; switch to status IDs for other clients.
  */
 const RAID_BUFFS = new Set([
@@ -43,14 +44,21 @@ const RAID_BUFFS = new Set([
   'Divination',
   'Dokumori',
   'Embolden',
+  'Ley Lines',
   'Radiant Finale',
   'Searing Light',
   'Starry Muse',
   'Technical Finish',
 ]);
 
-/** A re-gain of the same buff from the same player within this window is the same use. */
-const RAID_BUFF_REUSE_MS = 60_000;
+/**
+ * A re-gain while the buff is still up (plus this grace) is the same use, e.g.
+ * a party member re-entering range. Later gains are a new use (Ley Lines has
+ * two charges).
+ */
+const RAID_BUFF_REGAIN_GRACE_MS = 1_000;
+/** Same-use window for gains that report no duration. */
+const RAID_BUFF_UNTIMED_USE_MS = 60_000;
 
 /**
  * Encounter markers for the DPS trend: party deaths, raid buffs, notable enemy
@@ -66,8 +74,8 @@ export function buildTimelineMarkers(
   if (startedAt === undefined) return [];
 
   const markers: TimelineMarker[] = [];
-  /** `status|source` → the marker for that use, and when it was first gained. */
-  const lastRaidBuff = new Map<string, { at: number; marker?: TimelineMarker }>();
+  /** `status|source` → the current use: first gain, latest expiry, and its marker. */
+  const lastRaidBuff = new Map<string, { at: number; endsAt?: number; marker?: TimelineMarker }>();
   const add = (id: string, at: number, kind: TimelineMarkerKind, label: string) => {
     if (at < startedAt) return undefined;
     const marker: TimelineMarker = { id, elapsedMs: at - startedAt, kind, label };
@@ -91,18 +99,17 @@ export function buildTimelineMarkers(
         if (!isPlayerId(event.sourceId) || !event.actionName || !RAID_BUFFS.has(event.actionName)) break;
         const key = `${event.actionName}|${event.sourceId}`;
         let use = lastRaidBuff.get(key);
-        if (!use || event.timestamp - use.at >= RAID_BUFF_REUSE_MS) {
+        const useEndsAt = use && (use.endsAt ?? use.at + RAID_BUFF_UNTIMED_USE_MS);
+        if (!use || useEndsAt === undefined || event.timestamp > useEndsAt + RAID_BUFF_REGAIN_GRACE_MS) {
           const marker = add(event.id, event.timestamp, 'raid-buff', `${event.actionName} · ${event.sourceName ?? '—'}`);
           if (marker) marker.status = event.actionName;
           use = { at: event.timestamp, marker };
           lastRaidBuff.set(key, use);
         }
         // The buff is up until the latest expiry of any gain in this use.
-        if (use.marker && event.durationMs !== undefined && event.durationMs > 0) {
-          use.marker.durationMs = Math.max(
-            use.marker.durationMs ?? 0,
-            event.timestamp + event.durationMs - use.at,
-          );
+        if (event.durationMs !== undefined && event.durationMs > 0) {
+          use.endsAt = Math.max(use.endsAt ?? 0, event.timestamp + event.durationMs);
+          if (use.marker) use.marker.durationMs = use.endsAt - use.at;
         }
         break;
       }

@@ -1,8 +1,8 @@
 # Raid buff status icons
 
 The PNGs in this directory are the in-game status icons (48x64, `_hr1`) for the
-two-minute raid buffs in `core/combat/timelineMarkers.ts`, exported on
-2026-12-05 from the XIVAPI v2 asset endpoint
+two-minute raid buffs in `core/combat/timelineMarkers.ts` (Ley Lines: status
+737), exported on 2026-12-05 from the XIVAPI v2 asset endpoint
 (`https://v2.xivapi.com/api/asset?path=<icon path>&format=png`). Icon paths
 come from the `Status` sheet, for example Battle Litany is status 786, icon
 `ui/icon/212000/212578_hr1.tex`.

@@ -97,7 +97,7 @@ same time:
   line for its label.
 - Raid buff alignment lanes below the dashboard DPS trend: one lane per
   player's two-minute buff (Battle Litany, Brotherhood, Searing Light,
-  Technical Finish, Chain Stratagem and the like), labelled with the in-game
+  Technical Finish, Chain Stratagem and the like, plus Black Mage's Ley Lines), labelled with the in-game
   status icon, with a bar for each window it was up. Songs, heals and
   mitigation are left out. Hovering the chart lists the buffs up at that
   moment. The compact overlay shows neither markers nor lanes.
