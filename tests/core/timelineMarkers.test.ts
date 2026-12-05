@@ -93,17 +93,25 @@ describe('buildTimelineMarkers', () => {
   it('marks an aura once, not on every refresh, and again after it drops', () => {
     const paeon = { actionId: 0x89, actionName: "Army's Paeon", durationMs: 5_000 };
     const pulse = (seconds: number) => [1, 2, 3, 4].map((target) => buff(seconds, target, paeon));
+    const drop = (seconds: number) =>
+      [1, 2, 3, 4].map((target) =>
+        event(seconds, { eventType: 'buff-remove', ...paeon, sourceId: '10FF0007', targetId: `10FF000${target}` }),
+      );
     const markers = buildTimelineMarkers({
       startedAt: START,
       events: [
         ...pulse(10),
+        // Live song ticks every ~3 s: the old instance's line 30 lands ~0.2 s
+        // before or after the new line 26.
+        ...drop(12.8),
         ...pulse(13),
         ...pulse(16),
-        ...[1, 2, 3, 4].map((target) =>
-          event(18, { eventType: 'buff-remove', ...paeon, sourceId: '10FF0007', targetId: `10FF000${target}` }),
-        ),
-        // Expired without a line 30, then reapplied.
+        ...drop(16.2),
+        ...pulse(19),
+        ...drop(19.2),
+        // Removed for good, then the song is played again.
         ...pulse(40),
+        // Expired without a line 30, then reapplied.
         ...pulse(60),
       ],
     });

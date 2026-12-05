@@ -28,6 +28,9 @@ export interface TimelineMarkerOptions {
 const WIPE_COMMANDS = new Set(['40000005', '40000010']);
 const VICTORY_COMMANDS = new Set(['40000002', '40000003']);
 
+/** A status re-gained this soon after its removal or expiry is a refresh, not a new application. */
+const REFRESH_GRACE_MS = 1_000;
+
 interface BuffBurst {
   firstAt: number;
   firstId: string;
@@ -50,7 +53,7 @@ export function buildTimelineMarkers(
 
   const markers: TimelineMarker[] = [];
   const bursts = new Map<string, BuffBurst>();
-  /** `status|source|target` → expiry (undefined = no known duration) for statuses currently up. */
+  /** `status|source|target` → expiry or removal time (undefined = up, no known duration). */
   const active = new Map<string, number | undefined>();
   const add = (id: string, at: number, kind: TimelineMarkerKind, label: string) => {
     if (at >= startedAt) markers.push({ id, elapsedMs: at - startedAt, kind, label });
@@ -68,11 +71,14 @@ export function buildTimelineMarkers(
         }
         break;
 
-      case 'buff-remove':
-        if (event.targetId) {
-          active.delete(`${event.actionId ?? event.actionName}|${event.sourceId}|${event.targetId}`);
-        }
+      case 'buff-remove': {
+        // Song auras re-gain every ~3 s with a line 30 for the old instance logged
+        // just before or after the new line 26, so removals are unreliable for
+        // timed statuses; those end by expiry. Only untimed statuses end here.
+        const activeKey = `${event.actionId ?? event.actionName}|${event.sourceId}|${event.targetId}`;
+        if (event.targetId && active.get(activeKey) === undefined) active.set(activeKey, event.timestamp);
         break;
+      }
 
       case 'buff': {
         if (!isPlayerId(event.sourceId) || !event.targetId) break;
@@ -87,7 +93,7 @@ export function buildTimelineMarkers(
             ? event.timestamp + event.durationMs
             : undefined,
         );
-        if (wasUp && (expiresAt === undefined || expiresAt >= event.timestamp)) break;
+        if (wasUp && (expiresAt === undefined || expiresAt + REFRESH_GRACE_MS >= event.timestamp)) break;
         let burst = bursts.get(key);
         if (!burst || event.timestamp - burst.firstAt > groupMs) {
           burst = { firstAt: event.timestamp, firstId: event.id, targets: new Set(), marked: false };
