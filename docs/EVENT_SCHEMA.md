@@ -270,7 +270,9 @@ array and `rawLine` are preserved. Live LogLines of types 21/22/24/25/26/30/33/2
 (`logCaptureEnabled` -> adapter option `shouldCaptureLogDetails`). With the
 sheet closed, only events passing `isPullDiagnosticEvent` are emitted: hits and
 ticks with decoded effects on a player (`10xxxxxx` id), player deaths and
-statuses, casts by a non-player source, line 33 and line 260. Normalized events no
+statuses, status gains a player applies to anyone (so raid debuffs on the boss
+such as Chain Stratagem reach the timeline), casts by a non-player source,
+line 33 and line 260. Normalized events no
 longer carry `rawData`. Adapter warnings are limited to one per event type per
 5 s, with a suppressed count in the message.
 

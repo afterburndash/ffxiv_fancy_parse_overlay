@@ -23,8 +23,8 @@ export function isPlayerId(id: string | undefined): boolean {
 
 /**
  * Whether a parsed event belongs in the per-pull diagnostic log: hits, ticks,
- * deaths and statuses involving a player target, enemy casts, plus encounter
- * markers.
+ * deaths and statuses involving a player target, status gains a player applied
+ * (to anyone), enemy casts, plus encounter markers.
  * Party damage on enemies is the bulk of raid traffic and is not kept.
  */
 export function isPullDiagnosticEvent(event: CombatEvent): boolean {
@@ -36,8 +36,11 @@ export function isPullDiagnosticEvent(event: CombatEvent): boolean {
         event.effects !== undefined &&
         event.effects.length > 0
       );
-    case 'death':
     case 'buff':
+      // Player-applied statuses on enemies too: raid debuffs (Chain
+      // Stratagem, Dokumori) land on the boss.
+      return isPlayerId(event.targetId) || isPlayerId(event.sourceId);
+    case 'death':
     case 'buff-remove':
       return isPlayerId(event.targetId);
     case 'cast':

@@ -25,6 +25,9 @@ describe('diagnosticFilter', () => {
     [{ eventType: 'death', targetId: PLAYER }, true],
     [{ eventType: 'death', targetId: ENEMY }, false],
     [{ eventType: 'buff', targetId: PLAYER }, true],
+    // A party debuff on the boss (Chain Stratagem) is kept; enemy-on-enemy is not.
+    [{ eventType: 'buff', sourceId: PLAYER, targetId: ENEMY }, true],
+    [{ eventType: 'buff', sourceId: ENEMY, targetId: ENEMY }, false],
     [{ eventType: 'buff-remove', targetId: ENEMY }, false],
     [{ eventType: 'in-combat' }, true],
     [{ eventType: 'director' }, true],
