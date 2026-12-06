@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import { Activity, PanelsTopLeft, Pause, Play, RotateCcw, Settings2 } from 'lucide-react';
 import type { SimulationSpeed } from '@/core/models/combat';
 import type { LayoutMode, ThemeId } from '@/store/settingsStore';
@@ -157,6 +158,7 @@ export function ReadoutDashboard({
               >
                 <PanelsTopLeft aria-hidden="true" />
               </button>
+              <DungeonRunToggle className="ro-icon-button" />
               <button
                 type="button"
                 className="ro-icon-button"

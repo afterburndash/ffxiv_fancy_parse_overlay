@@ -42,6 +42,13 @@ same time:
 - Keeps the just-completed pull's party statistics on screen after combat ends,
   until ACT reports an active snapshot for the next pull. A new party roster
   received while instancing does not change the view before that point.
+- **Dungeon run totals** (on by default; a setting in both settings sheets): in
+  a dungeon, identified from bundled game data by zone ID, the stats add up
+  every pull since you entered, titled "Run total · N pulls". DPS is recomputed
+  over combat time only; crit/direct-hit rates show `—` because they cannot be
+  combined across pulls. The DPS trend chart still shows single pulls. While in
+  a dungeon, a header button (Σ / crosshair) flips between the run total and
+  the latest pull's full detail.
 - Typeface options (Segoe UI, Bahnschrift, Consolas), four text-size presets, and
   three row-density presets; **Large** text with **Compact** rows is the default
   for high-resolution displays.

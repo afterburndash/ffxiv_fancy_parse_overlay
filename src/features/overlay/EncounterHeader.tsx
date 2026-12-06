@@ -1,3 +1,4 @@
+import { useDungeonRunToggle } from './useDungeonRunToggle';
 import {
   Activity,
   FlaskConical,
@@ -52,6 +53,7 @@ export function EncounterHeader({
   onOpenDiagnostics,
   onOpenCompactOverlay,
 }: EncounterHeaderProps) {
+  const runToggle = useDungeonRunToggle();
   const toneClasses = TONE_CLASSES[connectionTone(connection.status)];
   const combat = combatStateLabel(summary, simulation);
   const zoneName = summary.zoneName ?? 'Zone unknown';
@@ -148,6 +150,17 @@ export function EncounterHeader({
         >
           <PanelsTopLeft className="size-4" />
         </Button>
+        {runToggle.available ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={runToggle.label}
+            title={runToggle.label}
+            onClick={runToggle.toggle}
+          >
+            <runToggle.Icon className="size-4" />
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="icon"

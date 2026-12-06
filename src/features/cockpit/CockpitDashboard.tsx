@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import { Activity, PanelsTopLeft, Pause, Play, RotateCcw, Settings2 } from 'lucide-react';
 import type { SimulationSpeed } from '@/core/models/combat';
 import type { LayoutMode, ThemeId } from '@/store/settingsStore';
@@ -71,6 +72,7 @@ export function CockpitDashboard({
           <button type="button" className="ck-icon" aria-label="Open compact overlay" title="Open compact overlay" onClick={onOpenCompactOverlay}>
             <PanelsTopLeft aria-hidden="true" />
           </button>
+          <DungeonRunToggle className="ck-icon" />
           <button type="button" className="ck-icon" aria-label="Open settings" title="Settings" onClick={onOpenSettings}>
             <Settings2 aria-hidden="true" />
           </button>

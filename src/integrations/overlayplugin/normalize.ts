@@ -6,6 +6,7 @@ import type {
   PrimaryPlayer,
   ZoneInfo,
 } from '@/core/models/combat';
+import { lookupZoneContentKind } from '@/core/combat/zoneContent';
 import type { CombatEvent } from '@/core/models/events';
 import { parseLogLine, type LogLineParseResult } from '@/core/events/logLineParser';
 import {
@@ -180,9 +181,11 @@ export function normalizeChangeZone(
   payload: RawChangeZone,
   receivedAt: number,
 ): ZoneInfo {
+  const id = parseActNumber(payload.zoneID);
   return {
-    id: parseActNumber(payload.zoneID),
+    id,
     name: readNonEmptyString(payload.zoneName),
+    contentKind: lookupZoneContentKind(id),
     changedAt: receivedAt,
   };
 }

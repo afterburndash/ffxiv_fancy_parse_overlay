@@ -833,3 +833,43 @@ describe('combatStore', () => {
     ).toEqual(['Aria Voss', 'Elowen Ash']);
   });
 });
+
+describe('combatStore dungeon run', () => {
+  beforeEach(() => {
+    useCombatStore.getState().resetSession();
+  });
+
+  function enter(id: number, contentKind?: 'dungeon' | 'raid') {
+    useCombatStore.getState().applyEvent({
+      type: 'zone',
+      zone: { id, name: `Zone ${id}`, contentKind, changedAt: id },
+    });
+  }
+
+  function runPull(encounterId: string) {
+    const store = useCombatStore.getState();
+    const combatants = [{ id: 'Aria', name: 'Aria', damage: 1_000 }];
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(0, { encounterId, active: true, combatants }) });
+    store.applyEvent({ type: 'snapshot', snapshot: makeSnapshot(5, { encounterId, active: false, combatants }) });
+  }
+
+  it('collects completed pulls while in a dungeon', () => {
+    enter(1036, 'dungeon');
+    runPull('pull-1');
+    runPull('pull-2');
+
+    const run = useCombatStore.getState().dungeonRun;
+    expect(run?.zoneName).toBe('Zone 1036');
+    expect(run?.pulls.map((p) => p.snapshot.encounterId)).toEqual(['pull-1', 'pull-2']);
+  });
+
+  it('starts fresh in a new dungeon and stops outside dungeons', () => {
+    enter(1036, 'dungeon');
+    runPull('pull-1');
+    enter(1037, 'dungeon');
+    expect(useCombatStore.getState().dungeonRun?.pulls).toEqual([]);
+
+    enter(1002, 'raid');
+    expect(useCombatStore.getState().dungeonRun).toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import {
   Pause,
   Play,
@@ -92,6 +93,7 @@ export function ReadoutOverlay({
           <span className="roc-duration">
             {formatDuration(summary.durationMs)}
           </span>
+          <DungeonRunToggle className="roc-control" />
           <button
             type="button"
             className="roc-control"

@@ -10,6 +10,7 @@ import { appendBounded } from '@/core/events/boundedBuffer';
 import { isPullDiagnosticEvent } from '@/core/events/diagnosticFilter';
 import { PullEventLog } from '@/core/events/pullEventLog';
 import { buildDpsPoint } from '@/core/combat/encounterSummary';
+import { addRunPull, type DungeonRun } from '@/core/combat/dungeonRun';
 import type {
   CompletedPull,
   ConnectionState,
@@ -69,6 +70,8 @@ interface CombatStoreState {
   pastPulls: readonly PullHistoryEntry[];
   /** Final party/stat snapshot retained between pulls. */
   lastCompletedPull: CompletedPull | null;
+  /** Pulls completed during the current dungeon visit; null outside dungeons. */
+  dungeonRun: DungeonRun | null;
   /** Completed pull the user explicitly cleared; prevents immediate re-archiving. */
   clearedEncounterId?: string;
   counters: EventCounters;
@@ -105,6 +108,7 @@ function initialState(): Pick<
   | 'dpsHistory'
   | 'pastPulls'
   | 'lastCompletedPull'
+  | 'dungeonRun'
   | 'clearedEncounterId'
   | 'counters'
   | 'lastSnapshotAt'
@@ -124,6 +128,7 @@ function initialState(): Pick<
     dpsHistory: [],
     pastPulls: [],
     lastCompletedPull: null,
+    dungeonRun: null,
     clearedEncounterId: undefined,
     counters: EMPTY_COUNTERS,
     lastSnapshotAt: undefined,
@@ -410,6 +415,13 @@ export const useCombatStore = create<CombatStoreState>()((set, get) => ({
             }
           }
 
+          const dungeonRun =
+            state.dungeonRun &&
+            lastCompletedPull &&
+            lastCompletedPull !== state.lastCompletedPull
+              ? addRunPull(state.dungeonRun, lastCompletedPull)
+              : state.dungeonRun;
+
           // Once a new active pull starts, stop showing the archived result.
           const newPullStarting =
             event.snapshot.active === true &&
@@ -437,6 +449,7 @@ export const useCombatStore = create<CombatStoreState>()((set, get) => ({
             dpsHistory,
             pastPulls,
             lastCompletedPull,
+            dungeonRun,
             lastSnapshotAt: event.snapshot.receivedAt,
             counters: {
               ...state.counters,
@@ -475,6 +488,17 @@ export const useCombatStore = create<CombatStoreState>()((set, get) => ({
         case 'zone':
           return {
             zone: event.zone,
+            // Same zone again (e.g. a repeated ChangeZone) keeps the run going.
+            dungeonRun:
+              event.zone.contentKind !== 'dungeon'
+                ? null
+                : state.dungeonRun && state.zone?.id === event.zone.id
+                  ? state.dungeonRun
+                  : {
+                      startedAt: event.zone.changedAt,
+                      zoneName: event.zone.name,
+                      pulls: [],
+                    },
             counters: {
               ...state.counters,
               zoneChanges: state.counters.zoneChanges + 1,
@@ -555,6 +579,7 @@ export const useCombatStore = create<CombatStoreState>()((set, get) => ({
       lastCompletedPull: options?.preserveHistory
         ? state.lastCompletedPull
         : null,
+      dungeonRun: options?.preserveHistory ? state.dungeonRun : null,
     }));
   },
 }));

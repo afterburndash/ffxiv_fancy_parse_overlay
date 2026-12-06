@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import type { ReactNode } from 'react';
 import { FlaskConical, Pause, Play, RotateCcw, Settings2, Swords } from 'lucide-react';
 import { JOB_ROLE_LABELS } from '@/core/models/jobs';
@@ -102,6 +103,7 @@ export function GRCompactOverlay({
             {connectionLabel(connection.status)}
           </span>
         </div>
+        <DungeonRunToggle className="grc-settings" />
         <button
           type="button"
           className="grc-settings"

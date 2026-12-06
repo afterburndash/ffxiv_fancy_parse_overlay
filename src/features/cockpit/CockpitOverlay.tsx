@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import { Pause, Play, RotateCcw, Settings2 } from 'lucide-react';
 import { JobBadge } from '@/components/JobBadge';
 import { emptyRosterMessage } from '@/core/combat/statusView';
@@ -45,6 +46,7 @@ export function CockpitOverlay({
         </h1>
         {isSimulated ? <span className="cko-sim">Sim</span> : null}
         <span className="cko-timer">{formatDuration(summary.durationMs)}</span>
+        <DungeonRunToggle className="cko-control" />
         <button
           type="button"
           className="cko-control"

@@ -67,6 +67,11 @@ const STAT_TOGGLES = [
     label: 'DPS trend',
     description: 'Show the raid DPS chart in expanded layout.',
   },
+  {
+    key: 'dungeonRunTotals' as const,
+    label: 'Dungeon run totals',
+    description: 'In dungeons, add up every pull since entering instead of showing only the latest pull.',
+  },
 ] as const;
 
 function SettingsSection({
@@ -128,6 +133,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
   const showDeaths = useSettingsStore((state) => state.showDeaths);
   const showDamageBars = useSettingsStore((state) => state.showDamageBars);
   const showTrend = useSettingsStore((state) => state.showTrend);
+  const dungeonRunTotals = useSettingsStore((state) => state.dungeonRunTotals);
   const {
     reconnecting,
     handleReconnect,
@@ -142,6 +148,7 @@ export function SettingsSheet({ open, onClose }: SettingsSheetProps) {
     showDeaths,
     showDamageBars,
     showTrend,
+    dungeonRunTotals,
   };
 
   return (

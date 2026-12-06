@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import { Columns2, FlaskConical, Settings2, Swords, Table2 } from 'lucide-react';
 import type { ConnectionState } from '@/core/models/combat';
 import type { EncounterViewModel } from '@/core/combat/encounterSummary';
@@ -97,6 +98,7 @@ export function CompactHeader({
         </button>
       ) : null}
 
+      <DungeonRunToggle className="ol-settings-button" />
       <button
         type="button"
         className="ol-settings-button"

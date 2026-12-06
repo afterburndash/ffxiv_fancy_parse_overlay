@@ -2,9 +2,11 @@ import { useMemo } from 'react';
 import { COMPARISON_PULL_LIMIT } from '@/config/app';
 import { buildEncounterSummary } from '@/core/combat/encounterSummary';
 import { buildPartyViewModel } from '@/core/combat/partyViewModel';
+import { combineDungeonRun } from '@/core/combat/dungeonRun';
 import { selectPullDisplay } from '@/core/combat/pullDisplay';
 import { buildTrendDisplay } from '@/core/combat/pullHistory';
 import { useCombatStore } from '@/store/combatStore';
+import { useSettingsStore } from '@/store/settingsStore';
 
 /**
  * Read combat state once and derive the view models with pure functions.
@@ -22,11 +24,18 @@ export function useOverlayViewModel() {
   const simulation = useCombatStore((state) => state.simulation);
   const lastCompletedPull = useCombatStore((state) => state.lastCompletedPull);
   const source = useCombatStore((state) => state.source);
+  const dungeonRun = useCombatStore((state) => state.dungeonRun);
+  const dungeonRunTotals = useSettingsStore((state) => state.dungeonRunTotals);
 
-  const display = useMemo(
-    () => selectPullDisplay(snapshot, party, lastCompletedPull),
-    [snapshot, party, lastCompletedPull],
-  );
+  const display = useMemo(() => {
+    const run =
+      dungeonRunTotals && dungeonRun
+        ? combineDungeonRun(dungeonRun, snapshot, party)
+        : undefined;
+    return run
+      ? { ...run, viewingCompletedPull: run.snapshot.active !== true }
+      : selectPullDisplay(snapshot, party, lastCompletedPull);
+  }, [snapshot, party, lastCompletedPull, dungeonRun, dungeonRunTotals]);
   const summary = useMemo(
     () => buildEncounterSummary(display.snapshot),
     [display.snapshot],

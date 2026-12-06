@@ -319,6 +319,15 @@ describe('normalizeChangeZone', () => {
     expect(zone.id).toBe(777);
     expect(zone.name).toBeUndefined();
   });
+
+  it('tags dungeon zones from game data', () => {
+    const zone = normalizeChangeZone(
+      { type: 'ChangeZone', zoneID: 1036, zoneName: 'Sastasha' },
+      RECEIVED_AT,
+    );
+
+    expect(zone.contentKind).toBe('dungeon');
+  });
 });
 
 describe('normalizePrimaryPlayer', () => {

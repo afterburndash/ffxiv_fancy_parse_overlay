@@ -1,3 +1,4 @@
+import { DungeonRunToggle } from '@/features/overlay/DungeonRunToggle';
 import { Activity, PanelsTopLeft, Settings2 } from 'lucide-react';
 import type {
   ConnectionState,
@@ -92,6 +93,7 @@ export function GRHeader({
           >
             <PanelsTopLeft aria-hidden="true" />
           </button>
+          <DungeonRunToggle className="gr-icon-button" />
           <button
             type="button"
             className="gr-icon-button"

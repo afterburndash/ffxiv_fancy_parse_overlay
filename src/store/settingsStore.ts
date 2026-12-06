@@ -95,6 +95,8 @@ interface DisplaySettings {
   showDeaths: boolean;
   showDamageBars: boolean;
   showTrend: boolean;
+  /** In dungeons, show every pull since entering combined instead of the latest pull. */
+  dungeonRunTotals: boolean;
   simulationScenarioId: string;
   simulationSpeed: SimulationSpeed;
   /** Compact overlay-only preferences. */
@@ -147,6 +149,7 @@ interface SettingsActions {
       | 'showDeaths'
       | 'showDamageBars'
       | 'showTrend'
+      | 'dungeonRunTotals'
       | 'overlayShowShare'
       | 'overlayShowBars'
       | 'overlayShowFooter',
@@ -166,6 +169,7 @@ export const DEFAULT_SETTINGS: DisplaySettings = {
   showDeaths: true,
   showDamageBars: true,
   showTrend: true,
+  dungeonRunTotals: true,
   simulationScenarioId: DEFAULT_SIMULATION_SCENARIO_ID,
   simulationSpeed: 1,
   overlayShowShare: true,

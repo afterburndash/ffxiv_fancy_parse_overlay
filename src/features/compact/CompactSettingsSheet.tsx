@@ -66,6 +66,11 @@ const COLUMN_TOGGLES = [
     label: 'Footer',
     description: 'Show party count, raid DPS, and simulation controls.',
   },
+  {
+    key: 'dungeonRunTotals' as const,
+    label: 'Dungeon run totals',
+    description: 'In dungeons, add up every pull since entering.',
+  },
 ] as const;
 
 const FONT_OPTIONS: readonly {
@@ -208,6 +213,7 @@ export function CompactSettingsSheet({
     overlayShowShare,
     overlayShowBars,
     overlayShowFooter,
+    dungeonRunTotals,
     overlayFont,
     overlayTextSize,
     overlayDensity,
@@ -234,6 +240,7 @@ export function CompactSettingsSheet({
       overlayShowShare: state.overlayShowShare,
       overlayShowBars: state.overlayShowBars,
       overlayShowFooter: state.overlayShowFooter,
+      dungeonRunTotals: state.dungeonRunTotals,
       overlayFont: state.overlayFont,
       overlayTextSize: state.overlayTextSize,
       overlayDensity: state.overlayDensity,
@@ -285,6 +292,7 @@ export function CompactSettingsSheet({
     overlayShowShare,
     overlayShowBars,
     overlayShowFooter,
+    dungeonRunTotals,
   };
 
   const opacityValues = {

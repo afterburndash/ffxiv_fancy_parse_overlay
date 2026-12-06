@@ -1,3 +1,4 @@
+import type { ZoneContentKind } from '@/core/combat/zoneContent';
 import type { Job } from './jobs';
 
 /**
@@ -95,6 +96,8 @@ export interface PrimaryPlayer {
 export interface ZoneInfo {
   id?: number;
   name?: string;
+  /** Duty category from bundled game data; undefined for overworld or unknown zones. */
+  contentKind?: ZoneContentKind;
   changedAt: number;
 }
 

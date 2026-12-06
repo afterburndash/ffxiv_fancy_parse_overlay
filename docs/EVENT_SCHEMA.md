@@ -157,6 +157,13 @@ Mapping:
 | `zoneName` (optional)       | `ZoneInfo.name`      |
 | receipt time                | `ZoneInfo.changedAt` |
 
+`ZoneInfo.contentKind` (`dungeon`, `trial`, `raid`, `ultimate`,
+`deep-dungeon`) is looked up from `zoneID` in the bundled
+`src/core/data/zoneContentKinds.json`, generated from XIVAPI game data
+(TerritoryType → ContentFinderCondition → ContentType). Regenerate it after
+each patch with `node scripts/generate-zone-content.mjs`; zones missing from the
+table stay `undefined`.
+
 OverlayPlugin's developer docs only list `zoneID`, but its current event source
 also includes `zoneName`. Both are handled; a missing name is not invented from
 an ID table.

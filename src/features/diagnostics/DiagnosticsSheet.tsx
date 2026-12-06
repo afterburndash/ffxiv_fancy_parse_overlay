@@ -1,3 +1,4 @@
+import { ZONE_CONTENT_LABELS } from '@/core/combat/zoneContent';
 import {
   Activity,
   Check,
@@ -241,6 +242,7 @@ function DiagnosticsContent({ onClose }: Pick<DiagnosticsSheetProps, 'onClose'>)
               <dt className="text-faint">Zone</dt>
               <dd className="mt-0.5 truncate font-medium text-foreground">
                 {zone?.name ?? snapshot?.zoneName ?? 'unknown'}
+                {zone?.contentKind ? ` · ${ZONE_CONTENT_LABELS[zone.contentKind]}` : ''}
               </dd>
             </div>
           </dl>
