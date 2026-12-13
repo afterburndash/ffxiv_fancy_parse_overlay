@@ -197,6 +197,15 @@ function appendPullHistory(
 }
 
 /**
+ * Members actually in the local party. OverlayPlugin keeps alliance members in
+ * `PartyChanged` with `inParty: false`, so the raw length stays high after
+ * an alliance raid's party has already collapsed to the local player.
+ */
+function inPartyCount(members: readonly PartyMember[]): number {
+  return members.filter((member) => member.inParty !== false).length;
+}
+
+/**
  * Build the final display snapshot for a completed pull.
  *
  * ACT sometimes sends a last `CombatData` with only the local player, or an
@@ -236,7 +245,7 @@ function createCompletedPull(
     // If the roster has already been reduced to the local player, leave it
     // empty so the view model can fall back to the archived combatants instead
     // of rendering a one-person party.
-    party: party.length > 1 ? [...party] : [],
+    party: inPartyCount(party) > 1 ? [...party] : [],
     completedAt,
   };
 }
@@ -264,7 +273,7 @@ function archiveEncounterChange(
 
   return {
     snapshot: { ...previous, active: false },
-    party: party.length > 1 ? [...party] : [],
+    party: inPartyCount(party) > 1 ? [...party] : [],
     completedAt,
   };
 }
@@ -287,7 +296,7 @@ function applyCompletedPull(
     return {
       ...next,
       party:
-        next.party.length >= current.party.length
+        inPartyCount(next.party) >= inPartyCount(current.party)
           ? next.party
           : current.party,
     };
@@ -463,8 +472,8 @@ export const useCombatStore = create<CombatStoreState>()((set, get) => ({
           // seconds before ACT ends the pull. Applying it immediately would
           // cut the table down to one row while the pull is still displayed.
           const collapsesMidPull =
-            event.members.length <= 1 &&
-            state.party.length >= 2 &&
+            inPartyCount(event.members) <= 1 &&
+            inPartyCount(state.party) >= 2 &&
             state.snapshot?.active === true;
           if (collapsesMidPull) {
             return {

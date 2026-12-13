@@ -246,6 +246,41 @@ describe('combatStore', () => {
     expect(useCombatStore.getState().pendingParty).toBeNull();
   });
 
+  it('holds back an alliance roster that keeps out-of-party members after leaving', () => {
+    const store = useCombatStore.getState();
+    const alliance = [
+      { id: '3', name: 'Cass Vey', job: 'SAM' as const, inParty: false },
+      { id: '4', name: 'Dorn Hale', job: 'SCH' as const, inParty: false },
+    ];
+    const full = [
+      { id: '1', name: 'Aria Voss', job: 'DRG' as const, inParty: true },
+      { id: '2', name: 'Elowen Ash', job: 'WHM' as const, inParty: true },
+      ...alliance,
+    ];
+
+    const combatants = [{ id: '1', name: 'Aria Voss', damage: 1_000 }];
+
+    store.applyEvent({ type: 'party', members: full, receivedAt: 1 });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { active: true, combatants }),
+    });
+
+    // Solo again, but OverlayPlugin still lists the alliance as inParty: false.
+    store.applyEvent({
+      type: 'party',
+      members: [full[0]!, ...alliance],
+      receivedAt: 2,
+    });
+    expect(useCombatStore.getState().party).toEqual(full);
+
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(1, { active: false, combatants }),
+    });
+    expect(useCombatStore.getState().lastCompletedPull?.party).toEqual(full);
+  });
+
   it('does not pair a newly loaded party with the previous pull archive', () => {
     const store = useCombatStore.getState();
     const oldParty = [
