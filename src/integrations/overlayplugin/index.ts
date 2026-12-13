@@ -5,6 +5,7 @@ export {
   detectOverlayEnvironment,
   hasOverlayPluginApi,
   OVERLAY_EVENT_NAMES,
+  openWebsiteWithWs,
 } from './events';
 export type {
   OverlayEnvironment,

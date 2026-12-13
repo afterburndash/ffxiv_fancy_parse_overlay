@@ -366,7 +366,35 @@ test.describe('compact overlay', () => {
     expect(barBackground).toContain('rgb(65, 100, 205)');
   });
 
-  test('copies the dashboard URL instead of opening it inside CEF', async ({
+  test('opens the dashboard in the system browser from CEF', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.OverlayPluginApi = { ready: true };
+      const calls: unknown[] = [];
+      (window as unknown as { __calls: unknown[] }).__calls = calls;
+      window.callOverlayHandler = (message) => {
+        calls.push(message);
+        return Promise.resolve({});
+      };
+    });
+    await page.goto('/overlay.html?mode=simulation&overlay=1');
+
+    await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await page.getByRole('button', { name: 'Open dashboard in browser' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Opened in your browser' }),
+    ).toBeVisible();
+    const calls = await page.evaluate(
+      () => (window as unknown as { __calls: unknown[] }).__calls,
+    );
+    expect(calls).toContainEqual({
+      call: 'openWebsiteWithWS',
+      url: expect.stringMatching(/\/index\.html$/),
+    });
+  });
+
+  test('copies the dashboard URL when CEF cannot open a browser', async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -375,12 +403,9 @@ test.describe('compact overlay', () => {
     await page.goto('/overlay.html?mode=simulation&overlay=1');
 
     await page.getByRole('button', { name: 'Overlay settings' }).click();
+    await page.getByRole('button', { name: 'Open dashboard in browser' }).click();
     await expect(
-      page.getByRole('button', { name: 'Copy dashboard URL' }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Copy dashboard URL' }).click();
-    await expect(
-      page.getByRole('button', { name: 'Copied dashboard URL' }),
+      page.getByRole('button', { name: 'Could not open — URL copied' }),
     ).toBeVisible();
     await expect(page.locator('.ol-dashboard-url')).toHaveValue(
       /index\.html\?mode=simulation/,

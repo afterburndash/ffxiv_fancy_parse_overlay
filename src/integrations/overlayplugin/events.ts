@@ -71,3 +71,32 @@ export function hasOverlayPluginApi(scope: Window = window): boolean {
     typeof scope.startOverlayEvents === 'function'
   );
 }
+
+/**
+ * Ask OverlayPlugin to open `url` in the system's default browser. OverlayPlugin
+ * appends `OVERLAY_WS` for its own WSServer, so the page arrives connected.
+ * Resolves false when the API is missing or the handler reports an error (for
+ * example, WSServer is not running).
+ */
+export async function openWebsiteWithWs(
+  url: string,
+  scope: Window = window,
+): Promise<boolean> {
+  const call = scope.callOverlayHandler;
+  if (typeof call !== 'function') return false;
+
+  try {
+    const result: unknown = await call.call(scope, {
+      call: 'openWebsiteWithWS',
+      url,
+    });
+    if (typeof result === 'object' && result !== null && '$error' in result) {
+      console.warn('[OverlayPlugin] openWebsiteWithWS failed:', result.$error);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn('[OverlayPlugin] openWebsiteWithWS failed.', error);
+    return false;
+  }
+}

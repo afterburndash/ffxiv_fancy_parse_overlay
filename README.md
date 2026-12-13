@@ -197,6 +197,23 @@ Force a mode explicitly:
 
 ## Connecting to ACT
 
+### Quick start (hosted, no build needed)
+
+Every push to `master` is deployed to GitHub Pages. In ACT → Plugins →
+OverlayPlugin, create a new overlay (preset **Custom**, type **MiniParse**) and
+paste this into its **URL** field:
+
+```text
+https://afterburndash.github.io/ffxiv_fancy_parse_overlay/overlay.html
+```
+
+The second-monitor dashboard is at
+<https://afterburndash.github.io/ffxiv_fancy_parse_overlay/> (open it in a
+normal browser with `?OVERLAY_WS=...` appended, as in step 6 below). Then
+continue from step 4 below.
+
+### Running it yourself
+
 1. Install ACT with the OverlayPlugin addon.
 2. Build or run the app:
 
@@ -206,8 +223,11 @@ Force a mode explicitly:
    ```
 
 3. Create a new overlay in ACT → Plugins → OverlayPlugin using either:
-   - the compact preview URL `http://127.0.0.1:4173/overlay.html` (recommended;
-     works with both WebSocket and CEF transports), or
+   - the hosted URL
+     `https://afterburndash.github.io/ffxiv_fancy_parse_overlay/overlay.html`
+     (no local server needed),
+   - the compact preview URL `http://127.0.0.1:4173/overlay.html` (works with
+     both WebSocket and CEF transports), or
    - another HTTP URL serving `dist/overlay.html`.
      Keep `npm run preview` running while using the preview URL. Chromium blocks
      ES-module imports from `file://`, so do not open `dist/*.html` directly.
@@ -232,11 +252,14 @@ Force a mode explicitly:
    OverlayPlugin WebSocket server uses different settings.
 
    The full dashboard is a modern-browser surface. Do not open it through the
-   overlay's embedded CEF browser; when the compact overlay runs in CEF, its
-   **Views** setting copies the dashboard URL instead, ready to paste into
-   Chrome or Edge. The copy action uses the CEF-compatible `execCommand` path
-   first, then the Clipboard API. If both are blocked, the URL field is selected
-   so you can press **Ctrl+C**.
+   overlay's embedded CEF browser. When the compact overlay runs in CEF, its
+   **Views → Open dashboard in browser** button asks OverlayPlugin
+   (`openWebsiteWithWS`) to open the dashboard in your default browser, already
+   connected to WSServer — no copy and paste. If WSServer is not running, the
+   button copies the dashboard URL instead, ready to paste into Chrome or Edge.
+   The copy uses the CEF-compatible `execCommand` path first, then the
+   Clipboard API. If both are blocked, the URL field is selected so you can
+   press **Ctrl+C**.
 
 7. Start a pull in FFXIV. CombatData arrives once per second while ACT considers
    combat active; silence out of combat is normal.

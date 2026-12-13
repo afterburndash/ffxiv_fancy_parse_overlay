@@ -517,7 +517,7 @@ Same-origin dashboard/overlay windows rehydrate on `storage` events through
 - **End-to-end:** Playwright tests for dashboard rendering, runtime duration
   progression, settings/theme changes, diagnostics, compact overlay size and
   transparency, overlay column settings, font/text-size/density controls,
-  independent opacity changes, CEF-style dashboard URL copying, cross-window
+  independent opacity changes, CEF open-in-browser with dashboard URL copy fallback, cross-window
   theme sync, and pull-comparison history on the dashboard chart.
 
 ## Security and privacy

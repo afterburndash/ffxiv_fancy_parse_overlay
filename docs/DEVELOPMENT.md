@@ -206,7 +206,7 @@ The config starts `npm run dev -- --port 4174 --strictPort` automatically. Tests
 cover dashboard rendering, simulation duration progression, theme switching,
 diagnostics, compact overlay size/transparency, compact column settings, font
 and text-size controls, row density, right-anchored metric columns, independent
-opacity controls, CEF-style dashboard URL copying, same-origin theme sync between
+opacity controls, CEF open-in-browser with dashboard URL copy fallback, same-origin theme sync between
 dashboard and overlay windows, and prior-pull comparison lines using the short
 Comparison Drill scenario. Screenshots are captured only on failure by default.
 
@@ -306,8 +306,8 @@ tags.
 | Dashboard/overlay settings do not sync             | Different browser profiles, origins, or a CEF window                           | CEF uses separate local storage; configure each surface, or use same-origin browser windows.                                                       |
 | Overlay looks empty over the game                  | Document/panel transparency or theme choice                                    | Confirm the URL is overlay.html and the OverlayPlugin window is not fully transparent.                                                             |
 | Overlay shows unstyled serif text                  | An old build loaded only Tailwind CSS into OverlayPlugin's Chromium 95         | Rebuild and reload the overlay. The compact page now has a dedicated plain-CSS stylesheet that works in CEF 95.                                    |
-| Full dashboard opened from the overlay is unstyled | It was opened inside OverlayPlugin's embedded CEF browser                      | Use the overlay's **Copy dashboard URL** action and paste the URL into Chrome or Edge. The dashboard is a modern-browser surface.                  |
-| Copy dashboard URL fails                           | The embedded CEF blocked both clipboard paths                                  | The URL field is selected automatically; press **Ctrl+C** and paste into Chrome or Edge.                                                           |
+| Full dashboard opened from the overlay is unstyled | It was opened inside OverlayPlugin's embedded CEF browser                      | Use the overlay's **Open dashboard in browser** action (needs WSServer running), or paste the copied URL into Chrome or Edge.                      |
+| Dashboard URL copy fails                           | The embedded CEF blocked both clipboard paths                                  | The URL field is selected automatically; press **Ctrl+C** and paste into Chrome or Edge.                                                           |
 
 ## Debugging
 

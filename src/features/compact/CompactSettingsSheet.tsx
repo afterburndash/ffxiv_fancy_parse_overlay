@@ -23,7 +23,10 @@ import {
 } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useModalBehavior } from '@/components/ui/useModalBehavior';
-import { isEmbeddedOverlayBrowser } from '@/integrations/overlayplugin/events';
+import {
+  isEmbeddedOverlayBrowser,
+  openWebsiteWithWs,
+} from '@/integrations/overlayplugin/events';
 import { SIMULATION_SCENARIOS } from '@/mocks/fixtures/encounters';
 import { buildAbsolutePageHref, openPageInNewWindow } from '@/lib/pages';
 import { copyTextToClipboard } from '@/lib/clipboard';
@@ -266,7 +269,9 @@ export function CompactSettingsSheet({
     handleSourceChange,
     handleScenarioChange,
   } = useSourceControls();
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>(
+  const [copyState, setCopyState] = useState<
+    'idle' | 'opened' | 'copied' | 'error'
+  >(
     'idle',
   );
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -304,6 +309,15 @@ export function CompactSettingsSheet({
   const handleDashboardAction = async () => {
     if (!embeddedCef) {
       openPageInNewWindow('index.html');
+      return;
+    }
+
+    // OverlayPlugin appends its own OVERLAY_WS, so pass the bare dashboard URL.
+    const opened = await openWebsiteWithWs(
+      buildAbsolutePageHref('index.html', '', window.location.href),
+    );
+    if (opened) {
+      setCopyState('opened');
       return;
     }
 
@@ -727,7 +741,7 @@ export function CompactSettingsSheet({
             title="Views"
             description={
               embeddedCef
-                ? 'The embedded OverlayPlugin browser cannot render the full dashboard. Open the dashboard URL in Chrome or Edge.'
+                ? 'The embedded OverlayPlugin browser cannot render the full dashboard, so it opens in your default browser.'
                 : 'Use overlay.html as the ACT/OverlayPlugin URL. The dashboard holds the detailed view.'
             }
             icon={LayoutList}
@@ -739,20 +753,25 @@ export function CompactSettingsSheet({
                   className="ol-wide-button"
                   onClick={() => void handleDashboardAction()}
                 >
-                  {copyState === 'copied' ? (
+                  {copyState === 'opened' || copyState === 'copied' ? (
                     <Check aria-hidden="true" />
+                  ) : copyState === 'idle' ? (
+                    <ExternalLink aria-hidden="true" />
                   ) : (
                     <Copy aria-hidden="true" />
                   )}
-                  {copyState === 'copied'
-                    ? 'Copied dashboard URL'
-                    : copyState === 'error'
-                      ? 'URL selected — press Ctrl+C'
-                      : 'Copy dashboard URL'}
+                  {copyState === 'opened'
+                    ? 'Opened in your browser'
+                    : copyState === 'copied'
+                      ? 'Could not open — URL copied'
+                      : copyState === 'error'
+                        ? 'URL selected — press Ctrl+C'
+                        : 'Open dashboard in browser'}
                 </button>
                 <p className="ol-settings-note">
-                  Paste into Chrome or Edge. Live data needs OverlayPlugin&apos;s
-                  WSServer running, usually on port 10501.
+                  Opens in your default browser. Needs OverlayPlugin&apos;s
+                  WSServer running (usually port 10501); if it is off, the URL
+                  is copied instead for pasting into Chrome or Edge.
                 </p>
                 <textarea
                   ref={dashboardUrlRef}

@@ -189,8 +189,10 @@ was refreshed from a fresh verification run on 2026-11-30; see
 - Browser preview backdrop and setup hint when not running inside OverlayPlugin.
 - Dashboard header/settings entry points open the compact overlay and preserve
   `mode` / `OVERLAY_WS`.
-- In CEF, the compact overlay copies the dashboard URL instead of opening the
-  Tailwind dashboard inside the embedded browser. Copying tries
+- In CEF, the compact overlay opens the dashboard in the system default browser
+  via OverlayPlugin's `openWebsiteWithWS` handler (needs WSServer; it appends
+  `OVERLAY_WS`) instead of inside the embedded browser. If that fails, it copies
+  the dashboard URL. Copying tries
   `document.execCommand` first for CEF 95 compatibility, then the Clipboard API;
   if both fail, the URL is selected for manual Ctrl+C.
 - Theme/column settings sync across same-origin dashboard and overlay windows.
