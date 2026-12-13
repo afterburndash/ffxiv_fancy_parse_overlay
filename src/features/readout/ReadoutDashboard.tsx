@@ -68,6 +68,7 @@ export function ReadoutDashboard({
     isSimulated,
     trendPoints,
     trendPreviousPulls,
+    trendDurationMs,
     reviewingCompletedPull,
     clearPullHistory,
   } = vm;
@@ -283,7 +284,7 @@ export function ReadoutDashboard({
                   <DpsTrendChart
                     points={trendPoints}
                     previousPulls={trendPreviousPulls}
-                    durationMs={summary.durationMs}
+                    durationMs={trendDurationMs}
                     theme={settings.theme}
                     metric={metric}
                     mode={mode}

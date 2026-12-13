@@ -16,16 +16,15 @@ interface CompactSplitViewProps {
   showBars: boolean;
   barOpacity: number;
   nameStyle: NameStyle;
-  durationMs?: number;
 }
 
 /** Slim DPS ladder on the left, the dashboard's DPS trend on the right. */
-export function CompactSplitView({ durationMs, ...list }: CompactSplitViewProps) {
+export function CompactSplitView(list: CompactSplitViewProps) {
   return (
     <div className="ol-split" data-testid="compact-split">
       <CompactSplitList {...list} />
       <Suspense fallback={<div className="ol-trend" />}>
-        <CompactTrendPanel durationMs={durationMs} />
+        <CompactTrendPanel />
       </Suspense>
     </div>
   );

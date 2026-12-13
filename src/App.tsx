@@ -192,7 +192,7 @@ export default function App() {
               <DpsTrendCard
                 points={trendPoints}
                 previousPulls={trendPreviousPulls}
-                durationMs={summary.durationMs}
+                durationMs={vm.trendDurationMs}
                 theme={theme}
                 reviewingCompletedPull={reviewingCompletedPull}
                 onClearHistory={clearPullHistory}

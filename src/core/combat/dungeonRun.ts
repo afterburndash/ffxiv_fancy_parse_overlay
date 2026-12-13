@@ -13,8 +13,14 @@ export interface DungeonRun {
   pulls: readonly CompletedPull[];
 }
 
-/** Add or replace (same encounter re-archived) a completed pull in the run. */
+/**
+ * Add or replace (same encounter re-archived) a completed pull in the run.
+ * A pull that started before the run's zone change is ignored: ACT often ends
+ * the previous duty's encounter only after the next zone has loaded.
+ */
 export function addRunPull(run: DungeonRun, pull: CompletedPull): DungeonRun {
+  const startedAt = pull.completedAt - (pull.snapshot.durationMs ?? 0);
+  if (startedAt < run.startedAt) return run;
   const id = pull.snapshot.encounterId;
   return {
     ...run,

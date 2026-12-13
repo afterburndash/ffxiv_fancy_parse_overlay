@@ -91,6 +91,9 @@ export function useTrendDisplay() {
     trendPoints: trendDisplay.points,
     trendPreviousPulls: trendDisplay.previousPulls,
     reviewingCompletedPull: trendDisplay.reviewingCompletedPull,
+    // The series is the live pull's history, so the axis uses its duration,
+    // not a dungeon run total that spans many pulls.
+    trendDurationMs: snapshot?.durationMs,
     clearPullHistory,
   };
 }

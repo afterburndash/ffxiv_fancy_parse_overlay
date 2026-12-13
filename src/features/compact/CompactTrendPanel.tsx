@@ -7,10 +7,6 @@ import { useSettingsStore } from '@/store/settingsStore';
 import type { SegmentedOption } from '@/components/ui/segmented';
 import { OVERLAY_TEXT_SCALE } from './textScale';
 
-interface CompactTrendPanelProps {
-  durationMs?: number;
-}
-
 interface TrendSegmentsProps<T extends string> {
   value: T;
   options: readonly SegmentedOption<T>[];
@@ -56,7 +52,7 @@ function TrendSegments<T extends string>({
  * The dashboard's DPS trend, sized for the overlay. Metric, calculation and
  * scope are persisted so they survive an ACT reload.
  */
-export function CompactTrendPanel({ durationMs }: CompactTrendPanelProps) {
+export function CompactTrendPanel() {
   const {
     theme,
     textSize,
@@ -81,6 +77,7 @@ export function CompactTrendPanel({ durationMs }: CompactTrendPanelProps) {
   const {
     trendPoints,
     trendPreviousPulls,
+    trendDurationMs,
     clearPullHistory,
   } = useTrendDisplay();
   const trend = useDpsTrend(trendPoints, {
@@ -138,7 +135,7 @@ export function CompactTrendPanel({ durationMs }: CompactTrendPanelProps) {
             metric={trend.metric}
             mode={trend.mode}
             scope={trend.scope}
-            durationMs={durationMs}
+            durationMs={trendDurationMs}
             theme={theme}
             surface="overlay"
             textScale={OVERLAY_TEXT_SCALE[textSize]}

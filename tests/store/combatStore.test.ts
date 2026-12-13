@@ -863,6 +863,26 @@ describe('combatStore dungeon run', () => {
     expect(run?.pulls.map((p) => p.snapshot.encounterId)).toEqual(['pull-1', 'pull-2']);
   });
 
+  it('keeps a raid pull that ends after zoning into a dungeon out of the run', () => {
+    const store = useCombatStore.getState();
+    const combatants = [{ id: 'Aria', name: 'Aria', damage: 1_000 }];
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(0, { encounterId: 'raid', active: true, combatants }),
+    });
+    // ACT archives the raid encounter only after the dungeon has loaded.
+    store.applyEvent({
+      type: 'zone',
+      zone: { id: 1036, name: 'Zone 1036', contentKind: 'dungeon', changedAt: 1_700_000_000_500 },
+    });
+    store.applyEvent({
+      type: 'snapshot',
+      snapshot: makeSnapshot(5, { encounterId: 'raid', active: false, combatants }),
+    });
+
+    expect(useCombatStore.getState().dungeonRun?.pulls).toEqual([]);
+  });
+
   it('starts fresh in a new dungeon and stops outside dungeons', () => {
     enter(1036, 'dungeon');
     runPull('pull-1');

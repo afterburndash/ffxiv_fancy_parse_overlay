@@ -81,7 +81,6 @@ export function CompactOverlay({
             showBars={showBars}
             barOpacity={barOpacity}
             nameStyle={splitNames}
-            durationMs={summary.durationMs}
           />
         ) : (
           <CompactPartyList

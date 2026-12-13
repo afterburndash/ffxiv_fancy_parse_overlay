@@ -16,13 +16,22 @@ function pull(id: string, durationMs: number, damage: Record<string, number>): C
       maxHitAmount: amount / 10,
       maxHitName: `${name} hit`,
     })),
-    receivedAt: 1_000,
+    receivedAt: 1_000_000,
     source: 'live',
   };
-  return { snapshot, party: [], completedAt: 1_000 };
+  return { snapshot, party: [], completedAt: 1_000_000 };
 }
 
 const EMPTY_RUN: DungeonRun = { startedAt: 5, zoneName: 'Sastasha', pulls: [] };
+
+describe('addRunPull', () => {
+  it('ignores a pull that started before entering the dungeon', () => {
+    // Ended at 1_000_000 after 60s, so it began before a zone change at 950_000.
+    const raid = pull('raid', 60_000, { Aria: 1 });
+    const run = { ...EMPTY_RUN, startedAt: 950_000 };
+    expect(addRunPull(run, raid)).toBe(run);
+  });
+});
 
 describe('combineDungeonRun', () => {
   it('returns undefined before any pull', () => {

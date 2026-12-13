@@ -45,6 +45,7 @@ export function GraphicRealismDashboard({
     isSimulated,
     trendPoints,
     trendPreviousPulls,
+    trendDurationMs,
     reviewingCompletedPull,
     clearPullHistory,
   } = vm;
@@ -93,7 +94,7 @@ export function GraphicRealismDashboard({
           <GRTelemetry
             points={trendPoints}
             previousPulls={trendPreviousPulls}
-            durationMs={summary.durationMs}
+            durationMs={trendDurationMs}
             theme={settings.theme}
             reviewingCompletedPull={reviewingCompletedPull}
             onClearHistory={clearPullHistory}

@@ -51,7 +51,7 @@ export function CockpitDashboard({
   onSpeedChange,
 }: CockpitDashboardProps) {
   const { summary, partyView, connection, source, simulation, isSimulated } = vm;
-  const { trendPoints, trendPreviousPulls } = vm;
+  const { trendPoints, trendPreviousPulls, trendDurationMs } = vm;
   const trend = useDpsTrend(trendPoints);
   const me = partyView.localPlayer;
   const combat = combatStateLabel(summary, simulation);
@@ -119,7 +119,7 @@ export function CockpitDashboard({
                   <DpsTrendChart
                     points={trendPoints}
                     previousPulls={trendPreviousPulls}
-                    durationMs={summary.durationMs}
+                    durationMs={trendDurationMs}
                     theme={settings.theme}
                     metric={trend.metric}
                     mode={trend.mode}
